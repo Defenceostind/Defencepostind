@@ -142,6 +142,34 @@
         syncDashStocksPreview(activeDashRegion);
       }, dashPollMs);
     }
+
+    // 4. Comments Moderation Live Filters (by Post & Status) + Inline Reply Toggle
+    var cmtPostSel = document.getElementById('dpi-cmt-filter-post');
+    var cmtStatusSel = document.getElementById('dpi-cmt-filter-status');
+    var cmtList = document.getElementById('dpi-cmt-list');
+    if (cmtList && (cmtPostSel || cmtStatusSel)) {
+      var filterComments = function () {
+        var postVal = cmtPostSel ? cmtPostSel.value : 'all';
+        var stVal = cmtStatusSel ? cmtStatusSel.value : 'all';
+        var items = cmtList.querySelectorAll('.dpi-cmt-item');
+        for (var c = 0; c < items.length; c++) {
+          var matchPost = (postVal === 'all' || items[c].getAttribute('data-cmt-post') === postVal);
+          var matchSt = (stVal === 'all' || items[c].getAttribute('data-cmt-status') === stVal);
+          items[c].style.display = (matchPost && matchSt) ? '' : 'none';
+        }
+      };
+      if (cmtPostSel) cmtPostSel.addEventListener('change', filterComments);
+      if (cmtStatusSel) cmtStatusSel.addEventListener('change', filterComments);
+    }
+
+    var replyBtns = root.querySelectorAll('[data-toggle-reply]');
+    for (var rb = 0; rb < replyBtns.length; rb++) {
+      replyBtns[rb].addEventListener('click', function () {
+        var cid = this.getAttribute('data-toggle-reply');
+        var box = document.getElementById('dpi-reply-box-' + cid);
+        if (box) box.classList.toggle('is-hidden');
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

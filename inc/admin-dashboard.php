@@ -224,6 +224,98 @@ function defencepostind_handle_dashboard_quick_draft() {
 add_action( 'admin_post_dpi_dashboard_quick_draft', 'defencepostind_handle_dashboard_quick_draft' );
 
 /**
+ * Handle inline Comments Moderation actions (Approve, Unapprove, Spam, Trash, Quick Reply, Post Lock).
+ */
+function defencepostind_handle_dashboard_comment_action() {
+	if ( ! current_user_can( 'moderate_comments' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_dashboard_comment_action' );
+
+	$op         = isset( $_REQUEST['cmt_op'] ) ? sanitize_key( wp_unslash( $_REQUEST['cmt_op'] ) ) : '';
+	$comment_id = isset( $_REQUEST['comment_id'] ) ? absint( $_REQUEST['comment_id'] ) : 0;
+	$msg        = 'cmt_updated';
+
+	if ( $comment_id > 0 ) {
+		if ( 'approve' === $op ) {
+			wp_set_comment_status( $comment_id, 'approve' );
+		} elseif ( 'unapprove' === $op ) {
+			wp_set_comment_status( $comment_id, 'hold' );
+		} elseif ( 'spam' === $op ) {
+			wp_spam_comment( $comment_id );
+		} elseif ( 'trash' === $op ) {
+			wp_trash_comment( $comment_id );
+		} elseif ( 'reply' === $op ) {
+			$reply_text = isset( $_POST['dpi_reply_text'] ) ? trim( wp_kses_post( wp_unslash( $_POST['dpi_reply_text'] ) ) ) : '';
+			$parent     = get_comment( $comment_id );
+			if ( $parent && '' !== $reply_text ) {
+				$user = wp_get_current_user();
+				if ( '0' === (string) $parent->comment_approved ) {
+					wp_set_comment_status( $comment_id, 'approve' );
+				}
+				wp_insert_comment(
+					array(
+						'comment_post_ID'      => (int) $parent->comment_post_ID,
+						'comment_parent'       => $comment_id,
+						'comment_content'      => $reply_text,
+						'user_id'              => (int) $user->ID,
+						'comment_author'       => $user->display_name,
+						'comment_author_email' => $user->user_email,
+						'comment_approved'     => 1,
+					)
+				);
+				$msg = 'cmt_replied';
+			}
+		}
+	} elseif ( 'toggle_post_comments' === $op && current_user_can( 'edit_others_posts' ) ) {
+		$post_id = isset( $_POST['dpi_lock_post_id'] ) ? absint( $_POST['dpi_lock_post_id'] ) : 0;
+		$target  = isset( $_POST['dpi_lock_status'] ) && 'closed' === sanitize_key( wp_unslash( $_POST['dpi_lock_status'] ) ) ? 'closed' : 'open';
+		if ( $post_id > 0 && 'post' === get_post_type( $post_id ) ) {
+			wp_update_post(
+				array(
+					'ID'             => $post_id,
+					'comment_status' => $target,
+				)
+			);
+			$msg = 'closed' === $target ? 'cmt_post_closed' : 'cmt_post_opened';
+		}
+	}
+
+	do_action( 'litespeed_purge_all' );
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=' . $msg ) );
+	exit;
+}
+add_action( 'admin_post_dpi_dashboard_comment_action', 'defencepostind_handle_dashboard_comment_action' );
+
+/**
+ * Handle Hands-Free Comment Autopilot settings save from Dashboard.
+ */
+function defencepostind_handle_dashboard_comment_settings() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_dashboard_comment_settings' );
+
+	update_option( 'comment_registration', ! empty( $_POST['dpi_cmt_require_login'] ) ? 1 : 0 );
+	update_option( 'comment_moderation', ! empty( $_POST['dpi_cmt_manual_hold'] ) ? 1 : 0 );
+	update_option( 'comment_previously_approved', ! empty( $_POST['dpi_cmt_prev_approved'] ) ? 1 : 0 );
+
+	$max_links = isset( $_POST['dpi_cmt_max_links'] ) ? max( 0, min( 10, absint( $_POST['dpi_cmt_max_links'] ) ) ) : 1;
+	update_option( 'comment_max_links', $max_links );
+
+	$close_days = isset( $_POST['dpi_cmt_close_days'] ) ? max( 0, min( 365, absint( $_POST['dpi_cmt_close_days'] ) ) ) : 30;
+	update_option( 'close_comments_for_old_posts', $close_days > 0 ? 1 : 0 );
+	if ( $close_days > 0 ) {
+		update_option( 'close_comments_days_old', $close_days );
+	}
+
+	do_action( 'litespeed_purge_all' );
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=cmt_settings_saved' ) );
+	exit;
+}
+add_action( 'admin_post_dpi_dashboard_comment_settings', 'defencepostind_handle_dashboard_comment_settings' );
+
+/**
  * Handle 1-click Cache Purge & Flush Permalinks.
  */
 function defencepostind_handle_dashboard_system_action() {
@@ -541,6 +633,16 @@ function defencepostind_render_command_dashboard() {
 		$notice = __( 'Social channel live follower counts synced successfully.', 'defencepostind' );
 	} elseif ( 'poll_switched' === $msg_key ) {
 		$notice = __( 'Active live sidebar poll updated & LiteSpeed Cache purged.', 'defencepostind' );
+	} elseif ( 'cmt_updated' === $msg_key ) {
+		$notice = __( 'Comment status updated & LiteSpeed Cache purged.', 'defencepostind' );
+	} elseif ( 'cmt_replied' === $msg_key ) {
+		$notice = __( 'Official admin reply posted & LiteSpeed Cache purged.', 'defencepostind' );
+	} elseif ( 'cmt_post_closed' === $msg_key ) {
+		$notice = __( 'Comments locked (closed) for the selected article.', 'defencepostind' );
+	} elseif ( 'cmt_post_opened' === $msg_key ) {
+		$notice = __( 'Comments re-opened for the selected article.', 'defencepostind' );
+	} elseif ( 'cmt_settings_saved' === $msg_key ) {
+		$notice = __( 'Comment Autopilot & Login settings saved & cache purged.', 'defencepostind' );
 	} elseif ( 'draft_created' === $msg_key ) {
 		$did    = isset( $_GET['dpi_draft_id'] ) ? absint( $_GET['dpi_draft_id'] ) : 0;
 		$notice = __( 'Quick Draft saved!', 'defencepostind' ) . ( $did ? ' <a href="' . esc_url( get_edit_post_link( $did ) ) . '">' . esc_html__( 'Open in Editor &rarr;', 'defencepostind' ) . '</a>' : '' );
@@ -806,6 +908,182 @@ function defencepostind_render_command_dashboard() {
 						</div>
 					</form>
 				</details>
+
+				<?php if ( current_user_can( 'moderate_comments' ) ) : ?>
+					<?php
+					$dash_comments = get_comments(
+						array(
+							'number'  => 60,
+							'status'  => array( 'hold', 'approve' ),
+							'orderby' => 'comment_date_gmt',
+							'order'   => 'DESC',
+						)
+					);
+					$ab_opt       = get_option( 'antispam_bee', array() );
+					$ab_blocked   = ( is_array( $ab_opt ) && isset( $ab_opt['spam_count'] ) ) ? (int) $ab_opt['spam_count'] : 0;
+					$cmt_reg      = (bool) get_option( 'comment_registration', 0 );
+					$cmt_mod      = (bool) get_option( 'comment_moderation', 0 );
+					$cmt_prev     = (bool) get_option( 'comment_previously_approved', 1 );
+					$cmt_links    = (int) get_option( 'comment_max_links', 1 );
+					$cmt_close_on = (bool) get_option( 'close_comments_for_old_posts', 0 );
+					$cmt_close_d  = $cmt_close_on ? (int) get_option( 'close_comments_days_old', 30 ) : 0;
+					?>
+					<details class="dpi-cmd-acc-card">
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-admin-comments"></span>
+								<span><?php esc_html_e( 'Comments Moderation & Autopilot', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<?php if ( $data['commentsMod'] > 0 ) : ?>
+									<span class="dpi-cmd-acc-pill is-warn-pill"><?php echo (int) $data['commentsMod']; ?> <?php esc_html_e( 'Pending', 'defencepostind' ); ?></span>
+								<?php else : ?>
+									<span class="dpi-cmd-acc-pill"><?php echo (int) $data['commentsTotal']; ?> <?php esc_html_e( 'Approved', 'defencepostind' ); ?></span>
+								<?php endif; ?>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<div class="dpi-cmd-acc-body">
+							<div class="dpi-cmd-field-stack">
+								<div class="dpi-stk-head-bar">
+									<div style="min-width:0;">
+										<strong style="font-size:12px;"><?php echo (int) $data['commentsMod']; ?> <?php esc_html_e( 'Pending', 'defencepostind' ); ?> &bull; <?php echo (int) $data['commentsTotal']; ?> <?php esc_html_e( 'Approved', 'defencepostind' ); ?></strong>
+										<div class="dpi-cmd-muted" style="font-size:11px;"><?php esc_html_e( 'Antispam Bee blocked:', 'defencepostind' ); ?> <strong><?php echo esc_html( number_format_i18n( $ab_blocked ) ); ?></strong> <?php esc_html_e( 'spam', 'defencepostind' ); ?></div>
+									</div>
+									<a href="<?php echo esc_url( admin_url( 'edit-comments.php' ) ); ?>" class="button button-small" style="white-space:nowrap;flex-shrink:0;"><?php esc_html_e( 'All Comments', 'defencepostind' ); ?></a>
+								</div>
+
+								<!-- Filter Comments by Post & Status -->
+								<div class="dpi-cmd-inputs-2">
+									<div>
+										<label><?php esc_html_e( 'Filter by Article', 'defencepostind' ); ?></label>
+										<select id="dpi-cmt-filter-post">
+											<option value="all"><?php esc_html_e( 'All Articles', 'defencepostind' ); ?></option>
+											<?php foreach ( $data['recentPosts'] as $fp ) : ?>
+												<option value="<?php echo (int) $fp->ID; ?>"><?php echo esc_html( wp_trim_words( $fp->post_title ? $fp->post_title : '(Untitled)', 7 ) ); ?></option>
+											<?php endforeach; ?>
+										</select>
+									</div>
+									<div>
+										<label><?php esc_html_e( 'Filter by Status', 'defencepostind' ); ?></label>
+										<select id="dpi-cmt-filter-status">
+											<option value="all"><?php esc_html_e( 'All (Pending + Approved)', 'defencepostind' ); ?></option>
+											<option value="hold"><?php esc_html_e( 'Pending Review Only', 'defencepostind' ); ?></option>
+											<option value="approve"><?php esc_html_e( 'Approved Only', 'defencepostind' ); ?></option>
+										</select>
+									</div>
+								</div>
+
+								<!-- Scrollable Comments Queue -->
+								<div id="dpi-cmt-list" class="dpi-cmd-list dpi-cmd-list-vscroll">
+									<?php if ( empty( $dash_comments ) ) : ?>
+										<p class="dpi-cmd-muted" style="margin:4px 0;font-size:12px;"><?php esc_html_e( 'No comments yet. New reader comments will appear here for 1-click moderation.', 'defencepostind' ); ?></p>
+									<?php else : ?>
+										<?php foreach ( $dash_comments as $cmt ) : ?>
+											<?php
+											$is_hold    = ( '0' === (string) $cmt->comment_approved );
+											$cmt_state  = $is_hold ? 'hold' : 'approve';
+											$base_act   = admin_url( 'admin-post.php?action=dpi_dashboard_comment_action&comment_id=' . (int) $cmt->comment_ID );
+											$app_url    = wp_nonce_url( $base_act . '&cmt_op=' . ( $is_hold ? 'approve' : 'unapprove' ), 'dpi_dashboard_comment_action' );
+											$spam_url   = wp_nonce_url( $base_act . '&cmt_op=spam', 'dpi_dashboard_comment_action' );
+											$trash_url  = wp_nonce_url( $base_act . '&cmt_op=trash', 'dpi_dashboard_comment_action' );
+											?>
+											<div class="dpi-cmt-item" data-cmt-post="<?php echo (int) $cmt->comment_post_ID; ?>" data-cmt-status="<?php echo esc_attr( $cmt_state ); ?>">
+												<div class="dpi-cmt-head">
+													<div style="min-width:0;">
+														<strong style="font-size:12px;color:#0f172a;"><?php echo esc_html( $cmt->comment_author ); ?></strong>
+														<span class="dpi-cmd-status <?php echo $is_hold ? 'is-draft' : 'is-publish'; ?>" style="margin-left:5px;"><?php echo $is_hold ? esc_html__( 'Pending', 'defencepostind' ) : esc_html__( 'Approved', 'defencepostind' ); ?></span>
+													</div>
+													<span class="dpi-cmd-muted" style="font-size:10.5px;white-space:nowrap;"><?php echo esc_html( mysql2date( 'M j · g:i A', $cmt->comment_date ) ); ?></span>
+												</div>
+												<div class="dpi-cmt-post-ref">
+													<?php esc_html_e( 'On:', 'defencepostind' ); ?> <a href="<?php echo esc_url( get_permalink( (int) $cmt->comment_post_ID ) ); ?>" target="_blank" rel="noreferrer"><?php echo esc_html( wp_trim_words( get_the_title( (int) $cmt->comment_post_ID ), 8 ) ); ?></a>
+												</div>
+												<div class="dpi-cmt-body"><?php echo esc_html( wp_trim_words( wp_strip_all_tags( $cmt->comment_content ), 28 ) ); ?></div>
+												<div class="dpi-cmt-actions">
+													<a href="<?php echo esc_url( $app_url ); ?>" class="button button-small <?php echo $is_hold ? 'button-primary' : ''; ?>"><?php echo $is_hold ? esc_html__( 'Approve', 'defencepostind' ) : esc_html__( 'Unapprove', 'defencepostind' ); ?></a>
+													<button type="button" class="button button-small" data-toggle-reply="<?php echo (int) $cmt->comment_ID; ?>"><?php esc_html_e( 'Reply', 'defencepostind' ); ?></button>
+													<a href="<?php echo esc_url( $spam_url ); ?>" class="button button-small"><?php esc_html_e( 'Spam', 'defencepostind' ); ?></a>
+													<a href="<?php echo esc_url( $trash_url ); ?>" class="button button-small" style="color:#b91c1c;" onclick="return confirm('Move comment to Trash?');"><?php esc_html_e( 'Trash', 'defencepostind' ); ?></a>
+												</div>
+												<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmt-reply-form is-hidden" id="dpi-reply-box-<?php echo (int) $cmt->comment_ID; ?>">
+													<input type="hidden" name="action" value="dpi_dashboard_comment_action">
+													<input type="hidden" name="cmt_op" value="reply">
+													<input type="hidden" name="comment_id" value="<?php echo (int) $cmt->comment_ID; ?>">
+													<?php wp_nonce_field( 'dpi_dashboard_comment_action' ); ?>
+													<textarea name="dpi_reply_text" rows="2" required placeholder="<?php esc_attr_e( 'Write official editorial reply...', 'defencepostind' ); ?>"></textarea>
+													<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:5px;">
+														<button type="button" class="button button-small" data-toggle-reply="<?php echo (int) $cmt->comment_ID; ?>"><?php esc_html_e( 'Cancel', 'defencepostind' ); ?></button>
+														<button type="submit" class="button button-small button-primary"><?php esc_html_e( 'Post Reply', 'defencepostind' ); ?></button>
+													</div>
+												</form>
+											</div>
+										<?php endforeach; ?>
+									<?php endif; ?>
+								</div>
+
+								<!-- Per-Post Comment Lock + Hands-Free Autopilot Controls -->
+								<?php if ( $can_manage ) : ?>
+									<details class="dpi-stk-manual-details" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;">
+										<summary><?php esc_html_e( 'Autopilot Spam Rules & Per-Post Comment Lock', 'defencepostind' ); ?></summary>
+										<div class="dpi-cmd-field-stack" style="margin-top:8px;">
+											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-field-stack">
+												<input type="hidden" name="action" value="dpi_dashboard_comment_settings">
+												<?php wp_nonce_field( 'dpi_dashboard_comment_settings' ); ?>
+												<label class="dpi-cmd-toggle">
+													<input type="checkbox" name="dpi_cmt_require_login" value="1" <?php checked( $cmt_reg ); ?>>
+													<span class="dpi-cmd-switch"></span>
+													<span><?php esc_html_e( 'Require Login to Comment', 'defencepostind' ); ?></span>
+												</label>
+												<label class="dpi-cmd-toggle">
+													<input type="checkbox" name="dpi_cmt_manual_hold" value="1" <?php checked( $cmt_mod ); ?>>
+													<span class="dpi-cmd-switch"></span>
+													<span><?php esc_html_e( 'Hold Every New Comment for Manual Approval', 'defencepostind' ); ?></span>
+												</label>
+												<label class="dpi-cmd-toggle">
+													<input type="checkbox" name="dpi_cmt_prev_approved" value="1" <?php checked( $cmt_prev ); ?>>
+													<span class="dpi-cmd-switch"></span>
+													<span><?php esc_html_e( 'Auto-Approve Previously Approved Readers', 'defencepostind' ); ?></span>
+												</label>
+												<div class="dpi-cmd-inputs-2">
+													<div>
+														<label><?php esc_html_e( 'Hold Comments With Links (≥)', 'defencepostind' ); ?></label>
+														<input type="number" min="0" max="10" name="dpi_cmt_max_links" value="<?php echo (int) $cmt_links; ?>">
+													</div>
+													<div>
+														<label><?php esc_html_e( 'Auto-Close After Days (0=Off)', 'defencepostind' ); ?></label>
+														<input type="number" min="0" max="365" name="dpi_cmt_close_days" value="<?php echo (int) $cmt_close_d; ?>">
+													</div>
+												</div>
+												<div style="display:flex;justify-content:flex-end;">
+													<button type="submit" class="button button-primary button-small"><?php esc_html_e( 'Save Autopilot Rules', 'defencepostind' ); ?></button>
+												</div>
+											</form>
+
+											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="border-top:1px solid #e2e8f0;padding-top:8px;">
+												<input type="hidden" name="action" value="dpi_dashboard_comment_action">
+												<input type="hidden" name="cmt_op" value="toggle_post_comments">
+												<?php wp_nonce_field( 'dpi_dashboard_comment_action' ); ?>
+												<label><strong><?php esc_html_e( 'Lock / Unlock Comments on Specific Article', 'defencepostind' ); ?></strong></label>
+												<div class="dpi-cmd-inputs-2" style="margin-top:4px;">
+													<select name="dpi_lock_post_id">
+														<?php foreach ( $data['recentPosts'] as $lp ) : ?>
+															<option value="<?php echo (int) $lp->ID; ?>"><?php echo esc_html( wp_trim_words( $lp->post_title ? $lp->post_title : '(Untitled)', 6 ) . ' (' . strtoupper( $lp->comment_status ) . ')' ); ?></option>
+														<?php endforeach; ?>
+													</select>
+													<div style="display:flex;gap:6px;">
+														<button type="submit" name="dpi_lock_status" value="closed" class="button button-small" style="flex:1;"><?php esc_html_e( 'Lock', 'defencepostind' ); ?></button>
+														<button type="submit" name="dpi_lock_status" value="open" class="button button-small" style="flex:1;"><?php esc_html_e( 'Open', 'defencepostind' ); ?></button>
+													</div>
+												</div>
+											</form>
+										</div>
+									</details>
+								<?php endif; ?>
+							</div>
+						</div>
+					</details>
+				<?php endif; ?>
 			</div>
 
 			<!-- Right: 4 Separate Collapsible Control Dropdown Cards + Quiz Arena Monitor -->
