@@ -18,7 +18,7 @@ get_header();
 	<div id="dpi-reading-progress" class="h-full bg-orange-600 transition-[width] duration-100 ease-out" style="width: 0%;"></div>
 </div>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2 flex-1 w-full">
 	<?php
 	while ( have_posts() ) :
 		the_post();

@@ -28,8 +28,8 @@ $quizzes_page = get_page_by_path( 'quizzes' );
 ?>
 
 	<!-- 4-Column Rich Footer (exact Footer.tsx) -->
-	<footer id="defencepost-footer" class="bg-slate-50 dark:bg-[#0A0E17] text-neutral-700 dark:text-neutral-300 border-t border-gray-200 dark:border-neutral-800 transition-colors duration-200 mt-10">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-5">
+	<footer id="defencepost-footer" class="bg-slate-50 dark:bg-[#0A0E17] text-neutral-700 dark:text-neutral-300 border-t border-gray-200 dark:border-neutral-800 transition-colors duration-200 mt-2">
+		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-5">
 			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8">
 
 				<!-- Column 1: Brand & Mission -->

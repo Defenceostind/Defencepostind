@@ -41,7 +41,7 @@ if ( get_theme_mod( 'dpi_hero_show', 1 ) && ( is_home() || is_front_page() ) && 
 }
 ?>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2 flex-1 w-full">
 	<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
 		<!-- Main Feed Column (8 cols on lg) -->
@@ -217,7 +217,7 @@ if ( get_theme_mod( 'dpi_hero_show', 1 ) && ( is_home() || is_front_page() ) && 
 				);
 				if ( ! empty( $pagination ) ) :
 					?>
-					<div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 pb-2 border-t border-gray-200/80 dark:border-neutral-800/80">
+					<div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-gray-200/80 dark:border-neutral-800/80">
 						<div class="text-xs text-neutral-500 dark:text-neutral-400 font-medium order-2 sm:order-1">
 							<?php
 							printf(
