@@ -328,8 +328,9 @@
   var navRight = document.getElementById('dpi-nav-right');
   var updateNavArrows = function () {
     if (!navScroll || !navLeft || !navRight) return;
-    var canLeft = navScroll.scrollLeft > 4;
-    var canRight = navScroll.scrollLeft + navScroll.clientWidth < navScroll.scrollWidth - 4;
+    var overflow = navScroll.scrollWidth - navScroll.clientWidth > 6;
+    var canLeft = overflow && navScroll.scrollLeft > 4;
+    var canRight = overflow && (navScroll.scrollLeft + navScroll.clientWidth < navScroll.scrollWidth - 4);
     navLeft.classList.toggle('hidden', !canLeft);
     navLeft.classList.toggle('flex', canLeft);
     navRight.classList.toggle('hidden', !canRight);
@@ -351,6 +352,9 @@
     navRight.addEventListener('click', function () { navScroll.scrollBy({ left: 220, behavior: 'smooth' }); });
     navScroll.addEventListener('scroll', updateNavArrows, { passive: true });
     window.addEventListener('resize', updateNavArrows);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(updateNavArrows);
+    }
     if (window.requestAnimationFrame) {
       window.requestAnimationFrame(updateNavArrows);
     } else {

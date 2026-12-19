@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.2.2
+Version: 2.2.3
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -117,4 +117,14 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Primary Navbar Scroll Safety: prevent category pills from shrinking or clipping */
+#dpi-nav-scroll {
+  justify-content: flex-start;
+  gap: 0.25rem;
+}
+#dpi-nav-scroll > a,
+#dpi-nav-scroll > ul > li {
+  flex: 0 0 auto;
 }
