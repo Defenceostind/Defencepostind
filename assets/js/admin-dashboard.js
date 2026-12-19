@@ -5,6 +5,24 @@
     var root = document.getElementById('dpi-cmd-root');
     if (!root) return;
 
+    // 0. Strip one-time query params (dpi_tab, dpi_dash_msg) so browser refresh always opens cleanly
+    if (window.history && window.history.replaceState && window.location.search) {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var dirty = false;
+        ['dpi_tab', 'dpi_dash_msg', 'dpi_stocks_preview', 'dpi_draft_id'].forEach(function (k) {
+          if (params.has(k)) {
+            params.delete(k);
+            dirty = true;
+          }
+        });
+        if (dirty) {
+          var qs = params.toString();
+          window.history.replaceState({}, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+        }
+      } catch (e) {}
+    }
+
     // 1. Collapsible Site Control Dropdown Cards (keep only 1 open at a time for compact layout)
     var accCards = root.querySelectorAll('details.dpi-cmd-acc-card[data-acc-group="site-controls"]');
     for (var i = 0; i < accCards.length; i++) {

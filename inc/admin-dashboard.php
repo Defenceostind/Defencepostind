@@ -708,7 +708,7 @@ function defencepostind_render_command_dashboard() {
 		<div class="dpi-cmd-grid-2">
 			<!-- Left: Collapsible Editorial Desk & Recent Dispatches + Quick Draft -->
 			<div class="dpi-cmd-col-stack">
-				<details class="dpi-cmd-acc-card" <?php echo 'draft_created' === $msg_key ? 'open' : ''; ?>>
+				<details class="dpi-cmd-acc-card">
 					<summary class="dpi-cmd-acc-head">
 						<div class="dpi-cmd-acc-title">
 							<span class="dashicons dashicons-media-document"></span>
@@ -814,7 +814,7 @@ function defencepostind_render_command_dashboard() {
 					?>
 
 					<!-- Dropdown Card 1: Site Modules -->
-					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'general' === $active_tab ? 'open' : ''; ?>>
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls">
 						<summary class="dpi-cmd-acc-head">
 							<div class="dpi-cmd-acc-title">
 								<span class="dashicons dashicons-admin-settings"></span>
@@ -848,7 +848,7 @@ function defencepostind_render_command_dashboard() {
 					</details>
 
 					<!-- Dropdown Card 2: Defense Stocks -->
-					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'stocks' === $active_tab ? 'open' : ''; ?>>
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls">
 						<summary class="dpi-cmd-acc-head">
 							<div class="dpi-cmd-acc-title">
 								<span class="dashicons dashicons-chart-line"></span>
@@ -968,7 +968,7 @@ function defencepostind_render_command_dashboard() {
 					</details>
 
 					<!-- Dropdown Card 3: Defense Expo -->
-					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'expo' === $active_tab ? 'open' : ''; ?>>
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls">
 						<summary class="dpi-cmd-acc-head">
 							<div class="dpi-cmd-acc-title">
 								<span class="dashicons dashicons-star-filled"></span>
@@ -1001,7 +1001,7 @@ function defencepostind_render_command_dashboard() {
 					</details>
 
 					<!-- Dropdown Card 4: Defence Polls (100% Real Votes — Managed like Quizzes) -->
-					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'poll' === $active_tab ? 'open' : ''; ?>>
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls">
 						<summary class="dpi-cmd-acc-head">
 							<div class="dpi-cmd-acc-title">
 								<span class="dashicons dashicons-chart-pie"></span>
@@ -1069,7 +1069,7 @@ function defencepostind_render_command_dashboard() {
 					</details>
 
 					<!-- Dropdown Card 5: Newsletter (Hybrid Native DB + Optional Brevo/MailerLite Sync) -->
-					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'newsletter' === $active_tab ? 'open' : ''; ?>>
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls">
 						<summary class="dpi-cmd-acc-head">
 							<div class="dpi-cmd-acc-title">
 								<span class="dashicons dashicons-email-alt"></span>
@@ -1156,7 +1156,7 @@ function defencepostind_render_command_dashboard() {
 					</details>
 
 					<!-- Dropdown Card 4: Social Channels -->
-					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'social' === $active_tab ? 'open' : ''; ?>>
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls">
 						<summary class="dpi-cmd-acc-head">
 							<div class="dpi-cmd-acc-title">
 								<span class="dashicons dashicons-share"></span>
