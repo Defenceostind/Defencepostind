@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.4.19' );
+define( 'DPI_THEME_VERSION', '2.4.20' );
 
 /**
  * Core theme setup.

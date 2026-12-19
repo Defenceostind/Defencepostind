@@ -1235,111 +1235,141 @@ function defencepostind_render_command_dashboard() {
 					</div>
 				</details>
 
-				<!-- B8. Author / Writer Activity Panel -->
+				<!-- Unified Users, Authors & Activity Panel (B8 + H26) -->
 				<?php
-				$writer_users = get_users(
-					array(
-						'role__in' => array( 'administrator', 'editor', 'author', 'contributor' ),
-						'orderby'  => 'display_name',
-						'order'    => 'ASC',
-					)
-				);
-				$writer_stats = array();
-				foreach ( $writer_users as $wu ) {
-					$uid_w = (int) $wu->ID;
-					$role  = ! empty( $wu->roles[0] ) ? ucfirst( (string) $wu->roles[0] ) : __( 'Writer', 'defencepostind' );
-					$writer_stats[ $uid_w ] = array(
-						'user'      => $wu,
-						'role'      => $role,
-						'published' => 0,
-						'drafts'    => 0,
-						'pending'   => 0,
-						'views'     => 0,
-						'lastDate'  => '',
-					);
+				$u_counts    = count_users();
+				$u_roles     = isset( $u_counts['avail_roles'] ) && is_array( $u_counts['avail_roles'] ) ? $u_counts['avail_roles'] : array();
+				$cnt_admin   = isset( $u_roles['administrator'] ) ? (int) $u_roles['administrator'] : 0;
+				$cnt_editor  = isset( $u_roles['editor'] ) ? (int) $u_roles['editor'] : 0;
+				$cnt_author  = ( isset( $u_roles['author'] ) ? (int) $u_roles['author'] : 0 ) + ( isset( $u_roles['contributor'] ) ? (int) $u_roles['contributor'] : 0 );
+				$cnt_sub     = isset( $u_roles['subscriber'] ) ? (int) $u_roles['subscriber'] : 0;
+				$cnt_total_u = isset( $u_counts['total_users'] ) ? (int) $u_counts['total_users'] : 0;
+
+				global $wpdb;
+				$google_uid_map = array();
+				$social_tbl     = $wpdb->prefix . 'social_users';
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $social_tbl ) ) === $social_tbl ) {
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$g_ids = $wpdb->get_col( "SELECT DISTINCT ID FROM {$social_tbl} WHERE type = 'google'" );
+					foreach ( (array) $g_ids as $gid ) {
+						$google_uid_map[ (int) $gid ] = true;
+					}
 				}
+
+				$author_metrics = array();
 				foreach ( $data['recentPosts'] as $wp_post ) {
 					$aid = (int) $wp_post->post_author;
-					if ( ! isset( $writer_stats[ $aid ] ) ) {
-						continue;
+					if ( ! isset( $author_metrics[ $aid ] ) ) {
+						$author_metrics[ $aid ] = array( 'published' => 0, 'drafts' => 0, 'views' => 0 );
 					}
 					if ( 'publish' === $wp_post->post_status ) {
-						++$writer_stats[ $aid ]['published'];
-					} elseif ( 'pending' === $wp_post->post_status ) {
-						++$writer_stats[ $aid ]['pending'];
+						++$author_metrics[ $aid ]['published'];
 					} else {
-						++$writer_stats[ $aid ]['drafts'];
+						++$author_metrics[ $aid ]['drafts'];
 					}
-					$v_cnt = function_exists( 'defencepostind_get_views_raw' ) ? defencepostind_get_views_raw( $wp_post->ID ) : (int) get_post_meta( $wp_post->ID, '_dpi_views', true );
-					$writer_stats[ $aid ]['views'] += $v_cnt;
-					if ( '' === $writer_stats[ $aid ]['lastDate'] ) {
-						$writer_stats[ $aid ]['lastDate'] = get_the_date( 'M j, Y', $wp_post->ID );
-					}
+					$author_metrics[ $aid ]['views'] += function_exists( 'defencepostind_get_views_raw' ) ? defencepostind_get_views_raw( $wp_post->ID ) : (int) get_post_meta( $wp_post->ID, '_dpi_views', true );
 				}
+
+				$all_recent_users = get_users(
+					array(
+						'number'  => 40,
+						'orderby' => 'registered',
+						'order'   => 'DESC',
+					)
+				);
 				usort(
-					$writer_stats,
+					$all_recent_users,
 					function ( $a, $b ) {
-						if ( $a['published'] !== $b['published'] ) {
-							return $b['published'] - $a['published'];
-						}
-						return $b['views'] - $a['views'];
+						$la = (string) get_user_meta( $a->ID, '_dpi_last_login', true );
+						$lb = (string) get_user_meta( $b->ID, '_dpi_last_login', true );
+						$ta = '' !== $la ? strtotime( $la ) : strtotime( (string) $a->user_registered );
+						$tb = '' !== $lb ? strtotime( $lb ) : strtotime( (string) $b->user_registered );
+						return $tb - $ta;
 					}
 				);
-				$writer_count = count( $writer_stats );
+				$has_caps_plugin = defined( 'PUBLISHPRESS_CAPS_VERSION' ) || function_exists( 'cme_init' );
 				?>
 				<details class="dpi-cmd-acc-card">
 					<summary class="dpi-cmd-acc-head">
 						<div class="dpi-cmd-acc-title">
 							<span class="dashicons dashicons-groups"></span>
-							<span><?php esc_html_e( 'Author & Writer Activity', 'defencepostind' ); ?></span>
+							<span><?php esc_html_e( 'Users, Authors & Activity', 'defencepostind' ); ?></span>
 						</div>
 						<div class="dpi-cmd-acc-right">
-							<span class="dpi-cmd-acc-pill"><?php echo (int) $writer_count; ?> <?php echo 1 === $writer_count ? esc_html__( 'Writer', 'defencepostind' ) : esc_html__( 'Writers', 'defencepostind' ); ?></span>
+							<span class="dpi-cmd-acc-pill"><?php echo (int) $cnt_total_u; ?> <?php echo 1 === $cnt_total_u ? esc_html__( 'User', 'defencepostind' ) : esc_html__( 'Users', 'defencepostind' ); ?></span>
 							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
 						</div>
 					</summary>
 					<div class="dpi-cmd-acc-body">
+						<div class="dpi-qa-alert-summary">
+							<span class="dpi-qa-flag is-red"><?php echo (int) $cnt_admin; ?> <?php esc_html_e( 'Admin', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-purple"><?php echo (int) $cnt_editor; ?> <?php esc_html_e( 'Editor', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-amber"><?php echo (int) $cnt_author; ?> <?php esc_html_e( 'Author', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-slate"><?php echo (int) $cnt_sub; ?> <?php esc_html_e( 'Subscribers', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag" style="background:#dcfce7;color:#166534;"><?php echo count( $google_uid_map ); ?> <?php esc_html_e( 'Google', 'defencepostind' ); ?></span>
+						</div>
+
 						<div class="dpi-cmd-list dpi-cmd-list-vscroll">
-							<?php if ( empty( $writer_stats ) ) : ?>
-								<p class="dpi-cmd-muted"><?php esc_html_e( 'No editorial authors found.', 'defencepostind' ); ?></p>
+							<?php if ( empty( $all_recent_users ) ) : ?>
+								<p class="dpi-cmd-muted"><?php esc_html_e( 'No users found.', 'defencepostind' ); ?></p>
 							<?php else : ?>
-								<?php foreach ( $writer_stats as $ws ) : ?>
+								<?php foreach ( $all_recent_users as $ru ) : ?>
 									<?php
-									$wu          = $ws['user'];
-									$draft_total = (int) $ws['drafts'] + (int) $ws['pending'];
+									$r_slug    = ! empty( $ru->roles[0] ) ? (string) $ru->roles[0] : '';
+									$r_role    = '' !== $r_slug ? ucfirst( $r_slug ) : __( 'User', 'defencepostind' );
+									$last_log  = (string) get_user_meta( $ru->ID, '_dpi_last_login', true );
+									$log_cnt   = (int) get_user_meta( $ru->ID, '_dpi_login_count', true );
+									$is_google = ! empty( $google_uid_map[ (int) $ru->ID ] );
+									$is_writer = in_array( $r_slug, array( 'administrator', 'editor', 'author', 'contributor' ), true );
+									$am        = isset( $author_metrics[ (int) $ru->ID ] ) ? $author_metrics[ (int) $ru->ID ] : array( 'published' => 0, 'drafts' => 0, 'views' => 0 );
 									?>
 									<div class="dpi-cmd-row">
 										<div class="dpi-cmd-row-main" style="display:flex;align-items:center;gap:9px;">
-											<?php echo get_avatar( $wu->ID, 30, '', '', array( 'style' => 'border-radius:999px;flex-shrink:0;' ) ); ?>
+											<?php echo get_avatar( $ru->ID, 30, '', '', array( 'style' => 'border-radius:999px;flex-shrink:0;' ) ); ?>
 											<div style="min-width:0;">
-												<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-													<a href="<?php echo esc_url( admin_url( 'edit.php?author=' . (int) $wu->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $wu->display_name ); ?></a>
-													<span class="dpi-qa-flag is-slate"><?php echo esc_html( $ws['role'] ); ?></span>
+												<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+													<strong style="font-size:12.5px;color:#0f172a;"><?php echo esc_html( $ru->display_name ); ?></strong>
+													<span class="dpi-qa-flag is-slate"><?php echo esc_html( $r_role ); ?></span>
+													<?php if ( $is_google ) : ?>
+														<span class="dpi-qa-flag" style="background:#dcfce7;color:#166534;">Google</span>
+													<?php endif; ?>
 												</div>
 												<div class="dpi-cmd-row-meta">
-													<a href="<?php echo esc_url( admin_url( 'edit.php?post_status=publish&author=' . (int) $wu->ID ) ); ?>" style="color:#15803d;font-weight:700;text-decoration:none;"><?php echo (int) $ws['published']; ?> <?php esc_html_e( 'Published', 'defencepostind' ); ?></a>
-													<span>&bull;</span>
-													<a href="<?php echo esc_url( admin_url( 'edit.php?post_status=draft&author=' . (int) $wu->ID ) ); ?>" style="color:<?php echo $draft_total > 0 ? '#b45309' : '#64748b'; ?>;font-weight:700;text-decoration:none;"><?php echo (int) $draft_total; ?> <?php esc_html_e( 'Draft/Pending', 'defencepostind' ); ?></a>
-													<span>&bull;</span>
-													<span><?php echo esc_html( number_format_i18n( $ws['views'] ) ); ?> <?php esc_html_e( 'views', 'defencepostind' ); ?></span>
-													<?php if ( '' !== $ws['lastDate'] ) : ?>
+													<span><?php echo esc_html( $ru->user_email ); ?></span>
+													<?php if ( $is_writer || $am['published'] > 0 || $am['drafts'] > 0 ) : ?>
 														<span>&bull;</span>
-														<span><?php echo esc_html( $ws['lastDate'] ); ?></span>
+														<a href="<?php echo esc_url( admin_url( 'edit.php?post_status=publish&author=' . (int) $ru->ID ) ); ?>" style="color:#15803d;font-weight:700;text-decoration:none;"><?php echo (int) $am['published']; ?> <?php esc_html_e( 'Published', 'defencepostind' ); ?></a>
+														<span>&bull;</span>
+														<a href="<?php echo esc_url( admin_url( 'edit.php?post_status=draft&author=' . (int) $ru->ID ) ); ?>" style="color:<?php echo $am['drafts'] > 0 ? '#b45309' : '#64748b'; ?>;font-weight:700;text-decoration:none;"><?php echo (int) $am['drafts']; ?> <?php esc_html_e( 'Draft', 'defencepostind' ); ?></a>
+														<span>&bull;</span>
+														<span><?php echo esc_html( number_format_i18n( $am['views'] ) ); ?> <?php esc_html_e( 'views', 'defencepostind' ); ?></span>
+													<?php endif; ?>
+													<span>&bull;</span>
+													<?php if ( '' !== $last_log ) : ?>
+														<span style="color:#0f766e;font-weight:600;"><?php esc_html_e( 'Last login:', 'defencepostind' ); ?> <?php echo esc_html( mysql2date( 'M j, Y · g:i A', $last_log ) ); ?><?php echo $log_cnt > 1 ? ' (' . (int) $log_cnt . '×)' : ''; ?></span>
+													<?php else : ?>
+														<span><?php esc_html_e( 'Joined:', 'defencepostind' ); ?> <?php echo esc_html( mysql2date( 'M j, Y', $ru->user_registered ) ); ?></span>
 													<?php endif; ?>
 												</div>
 											</div>
 										</div>
 										<div class="dpi-cmd-row-actions">
-											<a href="<?php echo esc_url( admin_url( 'edit.php?author=' . (int) $wu->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Posts', 'defencepostind' ); ?></a>
+											<a href="<?php echo esc_url( get_edit_user_link( $ru->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Edit →', 'defencepostind' ); ?></a>
 										</div>
 									</div>
 								<?php endforeach; ?>
 							<?php endif; ?>
 						</div>
 						<?php if ( $can_manage ) : ?>
-							<div class="dpi-cmd-form-foot">
-								<a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Users →', 'defencepostind' ); ?></a>
-								<a href="<?php echo esc_url( admin_url( 'user-new.php' ) ); ?>" class="button button-small">+ <?php esc_html_e( 'Add Writer', 'defencepostind' ); ?></a>
+							<div class="dpi-cmd-form-foot" style="flex-wrap:wrap;gap:6px;">
+								<div style="display:flex;gap:6px;flex-wrap:wrap;">
+									<a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>" class="button button-small"><?php esc_html_e( 'Manage Users & Roles', 'defencepostind' ); ?></a>
+									<?php if ( $has_caps_plugin ) : ?>
+										<a href="<?php echo esc_url( admin_url( 'admin.php?page=pp-capabilities' ) ); ?>" class="button button-small"><?php esc_html_e( 'Capabilities →', 'defencepostind' ); ?></a>
+									<?php endif; ?>
+								</div>
+								<a href="<?php echo esc_url( admin_url( 'user-new.php' ) ); ?>" class="button button-primary button-small">+ <?php esc_html_e( 'Add User', 'defencepostind' ); ?></a>
 							</div>
 						<?php endif; ?>
 					</div>
@@ -2094,125 +2124,31 @@ function defencepostind_render_command_dashboard() {
 				</div>
 			</details>
 
-			<!-- Operations Dropdown 2: Wordfence & UpdraftPlus (+ H26 Users, Roles & Recent Logins) -->
-			<?php
-			$u_counts    = count_users();
-			$u_roles     = isset( $u_counts['avail_roles'] ) && is_array( $u_counts['avail_roles'] ) ? $u_counts['avail_roles'] : array();
-			$cnt_admin   = isset( $u_roles['administrator'] ) ? (int) $u_roles['administrator'] : 0;
-			$cnt_editor  = isset( $u_roles['editor'] ) ? (int) $u_roles['editor'] : 0;
-			$cnt_author  = ( isset( $u_roles['author'] ) ? (int) $u_roles['author'] : 0 ) + ( isset( $u_roles['contributor'] ) ? (int) $u_roles['contributor'] : 0 );
-			$cnt_sub     = isset( $u_roles['subscriber'] ) ? (int) $u_roles['subscriber'] : 0;
-			$cnt_total_u = isset( $u_counts['total_users'] ) ? (int) $u_counts['total_users'] : 0;
-
-			global $wpdb;
-			$google_uid_map = array();
-			$social_tbl     = $wpdb->prefix . 'social_users';
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $social_tbl ) ) === $social_tbl ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$g_ids = $wpdb->get_col( "SELECT DISTINCT ID FROM {$social_tbl} WHERE type = 'google'" );
-				foreach ( (array) $g_ids as $gid ) {
-					$google_uid_map[ (int) $gid ] = true;
-				}
-			}
-
-			$all_recent_users = get_users(
-				array(
-					'number'  => 40,
-					'orderby' => 'registered',
-					'order'   => 'DESC',
-				)
-			);
-			usort(
-				$all_recent_users,
-				function ( $a, $b ) {
-					$la = (string) get_user_meta( $a->ID, '_dpi_last_login', true );
-					$lb = (string) get_user_meta( $b->ID, '_dpi_last_login', true );
-					$ta = '' !== $la ? strtotime( $la ) : strtotime( (string) $a->user_registered );
-					$tb = '' !== $lb ? strtotime( $lb ) : strtotime( (string) $b->user_registered );
-					return $tb - $ta;
-				}
-			);
-			$has_caps_plugin = defined( 'PUBLISHPRESS_CAPS_VERSION' ) || function_exists( 'cme_init' );
-			?>
+			<!-- Operations Dropdown 2: Wordfence & UpdraftPlus Backups Only -->
 			<details class="dpi-cmd-acc-card" id="dpi-ops-security">
 				<summary class="dpi-cmd-acc-head">
 					<div class="dpi-cmd-acc-title">
 						<span class="dashicons dashicons-shield-alt"></span>
-						<span><?php esc_html_e( 'Wordfence, Backups & Users', 'defencepostind' ); ?></span>
+						<span><?php esc_html_e( 'Wordfence & Backups', 'defencepostind' ); ?></span>
 					</div>
 					<div class="dpi-cmd-acc-right">
-						<span class="dpi-cmd-acc-pill"><?php echo (int) $cnt_total_u; ?> <?php echo 1 === $cnt_total_u ? esc_html__( 'User', 'defencepostind' ) : esc_html__( 'Users', 'defencepostind' ); ?> &bull; <?php echo is_ssl() ? 'SSL' : 'HTTP'; ?></span>
+						<span class="dpi-cmd-acc-pill <?php echo is_ssl() ? 'is-live-pill-soft' : 'is-warn-pill'; ?>"><?php echo is_ssl() ? esc_html__( 'SSL Active', 'defencepostind' ) : 'HTTP'; ?></span>
 						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
 					</div>
 				</summary>
 				<div class="dpi-cmd-acc-body">
-				<div class="dpi-cmd-drawer-grid">
-					<div class="dpi-cmd-mini-stat"><span>Wordfence Security</span><strong><?php echo defined( 'WORDFENCE_VERSION' ) ? 'Active v' . esc_html( WORDFENCE_VERSION ) : 'Inactive'; ?></strong></div>
-					<div class="dpi-cmd-mini-stat"><span>UpdraftPlus Backups</span><strong><?php echo defined( 'UPDRAFTPLUS_DIR' ) ? 'Active' : 'Inactive'; ?></strong></div>
-					<div class="dpi-cmd-mini-stat"><span>Last Updraft Backup</span><strong><?php echo esc_html( $pl['lastBackup'] ); ?></strong></div>
-					<div class="dpi-cmd-mini-stat"><span>HTTPS Status</span><strong><?php echo is_ssl() ? 'SSL Active' : 'HTTP'; ?></strong></div>
-				</div>
-				<div class="dpi-cmd-drawer-actions">
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=Wordfence' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Wordfence Dashboard', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceScan' ) ); ?>" class="button"><?php esc_html_e( 'Run Security Scan', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceWAF' ) ); ?>" class="button"><?php esc_html_e( 'Firewall Rules', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( admin_url( 'options-general.php?page=updraftplus' ) ); ?>" class="button"><?php esc_html_e( 'UpdraftPlus Backup / Restore', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>" class="button"><?php esc_html_e( 'Manage Users & Roles', 'defencepostind' ); ?></a>
-					<?php if ( $has_caps_plugin ) : ?>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=pp-capabilities' ) ); ?>" class="button"><?php esc_html_e( 'Capabilities →', 'defencepostind' ); ?></a>
-					<?php endif; ?>
-				</div>
-
-				<!-- H26. Users, Roles & Recent Logins Summary -->
-				<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
-					<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-						<strong style="font-size:12.5px;color:#0f172a;"><?php esc_html_e( 'Users, Roles & Recent Logins', 'defencepostind' ); ?> (<?php echo (int) $cnt_total_u; ?>)</strong>
-						<div class="dpi-qa-alert-summary" style="margin-bottom:0;">
-							<span class="dpi-qa-flag is-red"><?php echo (int) $cnt_admin; ?> <?php esc_html_e( 'Admin', 'defencepostind' ); ?></span>
-							<span class="dpi-qa-flag is-purple"><?php echo (int) $cnt_editor; ?> <?php esc_html_e( 'Editor', 'defencepostind' ); ?></span>
-							<span class="dpi-qa-flag is-amber"><?php echo (int) $cnt_author; ?> <?php esc_html_e( 'Author', 'defencepostind' ); ?></span>
-							<span class="dpi-qa-flag is-slate"><?php echo (int) $cnt_sub; ?> <?php esc_html_e( 'Subscribers', 'defencepostind' ); ?></span>
-							<span class="dpi-qa-flag" style="background:#dcfce7;color:#166534;"><?php echo count( $google_uid_map ); ?> <?php esc_html_e( 'Google', 'defencepostind' ); ?></span>
-						</div>
+					<div class="dpi-cmd-drawer-grid">
+						<div class="dpi-cmd-mini-stat"><span>Wordfence Security</span><strong><?php echo defined( 'WORDFENCE_VERSION' ) ? 'Active v' . esc_html( WORDFENCE_VERSION ) : 'Inactive'; ?></strong></div>
+						<div class="dpi-cmd-mini-stat"><span>UpdraftPlus Backups</span><strong><?php echo defined( 'UPDRAFTPLUS_DIR' ) ? 'Active' : 'Inactive'; ?></strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Last Updraft Backup</span><strong><?php echo esc_html( $pl['lastBackup'] ); ?></strong></div>
+						<div class="dpi-cmd-mini-stat"><span>HTTPS Status</span><strong><?php echo is_ssl() ? 'SSL Active' : 'HTTP'; ?></strong></div>
 					</div>
-					<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:240px;">
-						<?php foreach ( $all_recent_users as $ru ) : ?>
-							<?php
-							$r_role    = ! empty( $ru->roles[0] ) ? ucfirst( (string) $ru->roles[0] ) : __( 'User', 'defencepostind' );
-							$last_log  = (string) get_user_meta( $ru->ID, '_dpi_last_login', true );
-							$log_cnt   = (int) get_user_meta( $ru->ID, '_dpi_login_count', true );
-							$is_google = ! empty( $google_uid_map[ (int) $ru->ID ] );
-							?>
-							<div class="dpi-cmd-row" style="background:#ffffff;padding:8px 10px;border-radius:8px;border:1px solid #e2e8f0;">
-								<div class="dpi-cmd-row-main" style="display:flex;align-items:center;gap:9px;">
-									<?php echo get_avatar( $ru->ID, 28, '', '', array( 'style' => 'border-radius:999px;flex-shrink:0;' ) ); ?>
-									<div style="min-width:0;">
-										<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-											<strong style="font-size:12.5px;color:#0f172a;"><?php echo esc_html( $ru->display_name ); ?></strong>
-											<span class="dpi-qa-flag is-slate"><?php echo esc_html( $r_role ); ?></span>
-											<?php if ( $is_google ) : ?>
-												<span class="dpi-qa-flag" style="background:#dcfce7;color:#166534;">Google</span>
-											<?php endif; ?>
-										</div>
-										<div class="dpi-cmd-row-meta">
-											<span><?php echo esc_html( $ru->user_email ); ?></span>
-											<span>&bull;</span>
-											<?php if ( '' !== $last_log ) : ?>
-												<span style="color:#0f766e;font-weight:600;"><?php esc_html_e( 'Last login:', 'defencepostind' ); ?> <?php echo esc_html( mysql2date( 'M j, Y · g:i A', $last_log ) ); ?><?php echo $log_cnt > 1 ? ' (' . (int) $log_cnt . '×)' : ''; ?></span>
-											<?php else : ?>
-												<span><?php esc_html_e( 'Joined:', 'defencepostind' ); ?> <?php echo esc_html( mysql2date( 'M j, Y', $ru->user_registered ) ); ?></span>
-											<?php endif; ?>
-										</div>
-									</div>
-								</div>
-								<div class="dpi-cmd-row-actions">
-									<a href="<?php echo esc_url( get_edit_user_link( $ru->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Edit →', 'defencepostind' ); ?></a>
-								</div>
-							</div>
-						<?php endforeach; ?>
+					<div class="dpi-cmd-drawer-actions">
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=Wordfence' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Wordfence Dashboard', 'defencepostind' ); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceScan' ) ); ?>" class="button"><?php esc_html_e( 'Run Security Scan', 'defencepostind' ); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceWAF' ) ); ?>" class="button"><?php esc_html_e( 'Firewall Rules', 'defencepostind' ); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'options-general.php?page=updraftplus' ) ); ?>" class="button"><?php esc_html_e( 'UpdraftPlus Backup / Restore', 'defencepostind' ); ?></a>
 					</div>
-				</div>
 				</div>
 			</details>
 
