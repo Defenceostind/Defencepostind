@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.4.3
+Version: 2.4.4
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -423,4 +423,71 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 }
 .dpi-comment-logout-link:hover {
   text-decoration: underline;
+}
+
+/* Native Mobile Web Share + Desktop Share Popover */
+.dpi-share-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.dpi-share-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 196px;
+  padding: 0.35rem;
+  border-radius: 0.85rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  z-index: 60;
+}
+.dark .dpi-share-menu {
+  background: #111827;
+  border-color: #1f2937;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+.dpi-share-menu[hidden] {
+  display: none !important;
+}
+.dpi-share-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.48rem 0.65rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: #1f2937 !important;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none !important;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.dpi-share-item:hover {
+  background: #fff7ed;
+  color: #c2410c !important;
+}
+.dark .dpi-share-item {
+  color: #e5e7eb !important;
+}
+.dark .dpi-share-item:hover {
+  background: #1f2937;
+  color: #fb923c !important;
+}
+.dpi-share-item[hidden] {
+  display: none !important;
+}
+.dpi-share-sep {
+  height: 1px;
+  background: #e5e7eb;
+  margin: 0.3rem 0.25rem;
+}
+.dark .dpi-share-sep {
+  background: #1f2937;
 }

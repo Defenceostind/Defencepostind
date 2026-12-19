@@ -867,20 +867,113 @@
   }
 
   var copyBtn = document.getElementById('dpi-copy-link');
+  var shareWrap = document.getElementById('dpi-share-wrap');
+  var shareMenu = document.getElementById('dpi-share-menu');
   var copyToast = document.getElementById('dpi-copy-toast');
+  var copyToastTimer = null;
+
+  var showCopyToast = function () {
+    if (!copyToast) return;
+    copyToast.classList.remove('hidden');
+    copyToast.classList.add('flex');
+    if (copyToastTimer) clearTimeout(copyToastTimer);
+    copyToastTimer = setTimeout(function () {
+      copyToast.classList.add('hidden');
+      copyToast.classList.remove('flex');
+    }, 2500);
+  };
+
+  var copyTextSafe = function (text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(showCopyToast).catch(function () {
+        fallbackCopy(text);
+      });
+    } else {
+      fallbackCopy(text);
+    }
+  };
+
+  var fallbackCopy = function (text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showCopyToast();
+    } catch (e) {}
+  };
+
+  var setShareMenuOpen = function (open) {
+    if (!shareMenu || !copyBtn) return;
+    shareMenu.hidden = !open;
+    copyBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+
   if (copyBtn) {
-    copyBtn.addEventListener('click', function () {
-      var url = copyBtn.getAttribute('data-url') || window.location.href;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).catch(function () {});
+    var shareUrl = copyBtn.getAttribute('data-url') || window.location.href;
+    var shareTitle = copyBtn.getAttribute('data-title') || document.title;
+    var hasNativeShare = typeof navigator.share === 'function';
+    var isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+    if (shareMenu) {
+      var nativeOpt = shareMenu.querySelector('[data-share-action="native"]');
+      if (nativeOpt && hasNativeShare) {
+        nativeOpt.hidden = false;
       }
-      if (copyToast) {
-        copyToast.classList.remove('hidden');
-        copyToast.classList.add('flex');
-        setTimeout(function () {
-          copyToast.classList.add('hidden');
-          copyToast.classList.remove('flex');
-        }, 2500);
+      var copyOpt = shareMenu.querySelector('[data-share-action="copy"]');
+      if (copyOpt) {
+        copyOpt.addEventListener('click', function () {
+          setShareMenuOpen(false);
+          copyTextSafe(shareUrl);
+        });
+      }
+      if (nativeOpt) {
+        nativeOpt.addEventListener('click', function () {
+          setShareMenuOpen(false);
+          if (hasNativeShare) {
+            navigator.share({ title: shareTitle, text: shareTitle, url: shareUrl }).catch(function () {});
+          }
+        });
+      }
+      shareMenu.querySelectorAll('a.dpi-share-item').forEach(function (link) {
+        link.addEventListener('click', function () {
+          setShareMenuOpen(false);
+        });
+      });
+    }
+
+    copyBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (isMobileDevice && hasNativeShare) {
+        navigator.share({ title: shareTitle, text: shareTitle, url: shareUrl }).catch(function (err) {
+          if (!err || err.name !== 'AbortError') {
+            setShareMenuOpen(true);
+          }
+        });
+        return;
+      }
+      if (shareMenu) {
+        setShareMenuOpen(shareMenu.hidden);
+      } else {
+        copyTextSafe(shareUrl);
+      }
+    });
+
+    document.addEventListener('click', function (e) {
+      if (shareMenu && !shareMenu.hidden && shareWrap && !shareWrap.contains(e.target)) {
+        setShareMenuOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && shareMenu && !shareMenu.hidden) {
+        setShareMenuOpen(false);
       }
     });
   }
