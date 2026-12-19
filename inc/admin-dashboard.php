@@ -62,18 +62,6 @@ function defencepostind_handle_dashboard_controls_save() {
 		foreach ( $toggles as $key ) {
 			set_theme_mod( $key, ! empty( $_POST[ $key ] ) ? 1 : 0 );
 		}
-		$text_fields = array( 'dpi_defcon_label', 'dpi_hero_badge', 'dpi_hero_author_subtitle', 'dpi_community_badge' );
-		foreach ( $text_fields as $key ) {
-			if ( isset( $_POST[ $key ] ) ) {
-				set_theme_mod( $key, sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) );
-			}
-		}
-		if ( isset( $_POST['dpi_hero_count'] ) ) {
-			set_theme_mod( 'dpi_hero_count', max( 1, min( 6, absint( $_POST['dpi_hero_count'] ) ) ) );
-		}
-		if ( isset( $_POST['dpi_top_dossiers_count'] ) ) {
-			set_theme_mod( 'dpi_top_dossiers_count', max( 1, min( 10, absint( $_POST['dpi_top_dossiers_count'] ) ) ) );
-		}
 	} elseif ( 'stocks' === $section ) {
 		if ( function_exists( 'defencepostind_stocks_get_settings' ) && function_exists( 'defencepostind_stocks_regions_meta' ) ) {
 			$existing = defencepostind_stocks_get_settings();
@@ -738,13 +726,13 @@ function defencepostind_render_command_dashboard() {
 						</div>
 
 						<div class="dpi-cmd-tabs" role="tablist">
-							<button type="button" class="dpi-cmd-tab <?php echo 'general' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="general"><?php esc_html_e( 'Modules & Badges', 'defencepostind' ); ?></button>
+							<button type="button" class="dpi-cmd-tab <?php echo 'general' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="general"><?php esc_html_e( 'Modules', 'defencepostind' ); ?></button>
 							<button type="button" class="dpi-cmd-tab <?php echo 'stocks' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="stocks"><?php esc_html_e( 'Stocks & Expo', 'defencepostind' ); ?></button>
 							<button type="button" class="dpi-cmd-tab <?php echo 'poll' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="poll"><?php esc_html_e( 'Poll & Newsletter', 'defencepostind' ); ?></button>
 							<button type="button" class="dpi-cmd-tab <?php echo 'social' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="social"><?php esc_html_e( 'Social Channels', 'defencepostind' ); ?></button>
 						</div>
 
-						<!-- Tab 1: General & Modules -->
+						<!-- Tab 1: Site Modules -->
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-tab-panel <?php echo 'general' === $active_tab ? 'is-active' : ''; ?>" data-cmd-panel="general">
 							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
 							<input type="hidden" name="dpi_control_tab" value="general">
@@ -760,18 +748,9 @@ function defencepostind_render_command_dashboard() {
 								<?php endforeach; ?>
 							</div>
 
-							<div class="dpi-cmd-inputs-3">
-								<div><label><?php esc_html_e( 'DEFCON Status', 'defencepostind' ); ?></label><input type="text" name="dpi_defcon_label" value="<?php echo esc_attr( $defcon_label ); ?>"></div>
-								<div><label><?php esc_html_e( 'Hero Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_hero_badge" value="<?php echo esc_attr( $hero_badge ); ?>"></div>
-								<div><label><?php esc_html_e( 'Readers Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_community_badge" value="<?php echo esc_attr( $comm_badge ); ?>"></div>
-							</div>
-							<div class="dpi-cmd-inputs-2" style="margin-top:8px;">
-								<div><label><?php esc_html_e( 'Hero Slides (1-6)', 'defencepostind' ); ?></label><input type="number" min="1" max="6" name="dpi_hero_count" value="<?php echo (int) $hero_count; ?>"></div>
-								<div><label><?php esc_html_e( 'Top Dossiers (1-10)', 'defencepostind' ); ?></label><input type="number" min="1" max="10" name="dpi_top_dossiers_count" value="<?php echo (int) $top_count; ?>"></div>
-							</div>
 							<div class="dpi-cmd-form-foot">
 								<span class="dpi-cmd-muted"><?php esc_html_e( 'Saves & purges LiteSpeed Cache automatically.', 'defencepostind' ); ?></span>
-								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Modules & Badges', 'defencepostind' ); ?></button>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Modules', 'defencepostind' ); ?></button>
 							</div>
 						</form>
 
