@@ -654,10 +654,19 @@
           '<div class="dpi-qa-search"><span class="dpi-qa-search-ico">' + iconSvg('search') + '</span>' +
           '<input type="search" placeholder="Search quizzes by topic, weapon system, or exam..." value="' + esc(state.search) + '" data-action="search">' +
           '</div>' +
-          '<select class="dpi-qa-select" data-action="diff-filter">' +
-          '<option value="all"' + (state.selectedDiff === 'all' ? ' selected' : '') + '>All Difficulties</option>' +
-          diffs.map(function (d) { return '<option value="' + esc(d) + '"' + (state.selectedDiff === d ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') +
-          '</select>' +
+          '<details class="dpi-qa-dd" data-qa-diff-dd>' +
+          '<summary class="dpi-qa-dd-btn" aria-label="Filter by Difficulty">' +
+          '<span class="dpi-qa-dd-label">' + esc(state.selectedDiff === 'all' ? 'All Difficulties' : state.selectedDiff) + '</span>' +
+          '<svg class="dpi-qa-dd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>' +
+          '</summary>' +
+          '<div class="dpi-qa-dd-menu" role="listbox" aria-label="Difficulty Filter">' +
+          '<button type="button" role="option" aria-selected="' + (state.selectedDiff === 'all' ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (state.selectedDiff === 'all' ? ' is-active' : '') + '" data-action="diff-pick" data-diff="all">All Difficulties</button>' +
+          diffs.map(function (d) {
+            var act = state.selectedDiff === d;
+            return '<button type="button" role="option" aria-selected="' + (act ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (act ? ' is-active' : '') + '" data-action="diff-pick" data-diff="' + esc(d) + '">' + esc(d) + '</button>';
+          }).join('') +
+          '</div>' +
+          '</details>' +
           '</div>' +
           '</div>';
 
@@ -1108,6 +1117,10 @@
         startQuiz(state.activeQuiz, null);
       } else if (action === 'back-lobby') {
         stopTimer(); stopLbPoll(); state.view = 'lobby'; render();
+      } else if (action === 'diff-pick') {
+        state.selectedDiff = el.getAttribute('data-diff') || 'all';
+        state.page = 1;
+        render();
       } else if (action === 'copy-result' && state.activeQuiz) {
         var s = computeScore();
         var rk = getRank(s.pct);
@@ -1140,7 +1153,18 @@
       }
     });
 
+    document.addEventListener('click', function (e) {
+      var dd = root.querySelector('details[data-qa-diff-dd]');
+      if (dd && dd.open && !dd.contains(e.target)) {
+        dd.open = false;
+      }
+    });
+
     document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        var dd = root.querySelector('details[data-qa-diff-dd]');
+        if (dd && dd.open) { dd.open = false; return; }
+      }
       if (state.view !== 'running' || !state.activeQuiz) return;
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
       var q = state.questions[state.currentIndex];
