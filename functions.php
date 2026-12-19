@@ -9,7 +9,64 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.5.19' );
+define( 'DPI_THEME_VERSION', '2.6.0' );
+
+/**
+ * Archive Page Query Filters: Category (?dpi_cat=), Sort (?dpi_sort=oldest|views), Keyword (?dpi_q=).
+ *
+ * @param WP_Query $query Main WP_Query instance.
+ */
+function defencepostind_archive_filter_query( $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! $query->is_archive() ) {
+		return;
+	}
+
+	if ( isset( $_GET['dpi_cat'] ) && '' !== trim( (string) $_GET['dpi_cat'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$cat_slug = sanitize_title( wp_unslash( $_GET['dpi_cat'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' !== $cat_slug ) {
+			$query->set( 'category_name', $cat_slug );
+		}
+	}
+
+	if ( isset( $_GET['dpi_q'] ) && '' !== trim( (string) $_GET['dpi_q'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$kw = sanitize_text_field( wp_unslash( $_GET['dpi_q'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' !== $kw ) {
+			$query->set( 's', $kw );
+		}
+	}
+
+	if ( isset( $_GET['dpi_sort'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$sort = sanitize_key( wp_unslash( $_GET['dpi_sort'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( 'oldest' === $sort ) {
+			$query->set( 'orderby', 'date' );
+			$query->set( 'order', 'ASC' );
+		} elseif ( 'views' === $sort ) {
+			$query->set(
+				'meta_query',
+				array(
+					'relation'          => 'OR',
+					'dpi_views_exists'  => array(
+						'key'     => '_dpi_views',
+						'compare' => 'EXISTS',
+						'type'    => 'NUMERIC',
+					),
+					'dpi_views_missing' => array(
+						'key'     => '_dpi_views',
+						'compare' => 'NOT EXISTS',
+					),
+				)
+			);
+			$query->set(
+				'orderby',
+				array(
+					'dpi_views_exists' => 'DESC',
+					'date'             => 'DESC',
+				)
+			);
+		}
+	}
+}
+add_action( 'pre_get_posts', 'defencepostind_archive_filter_query' );
 
 /**
  * Core theme setup.

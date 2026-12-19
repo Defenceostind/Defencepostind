@@ -1207,17 +1207,30 @@
     }
   }
 
-  // 15. Close Archive Month Dropdown on outside click or Escape
-  var archiveDd = document.getElementById('dpi-archive-month-dd');
-  if (archiveDd) {
+  // 15. Close Archive Filter Dropdowns on outside click, Escape, or opening a sibling dropdown
+  var archiveDds = document.querySelectorAll('.dpi-archive-dd');
+  if (archiveDds.length) {
+    archiveDds.forEach(function (dd) {
+      dd.addEventListener('toggle', function () {
+        if (dd.open) {
+          archiveDds.forEach(function (other) {
+            if (other !== dd && other.open) other.open = false;
+          });
+        }
+      });
+    });
     document.addEventListener('click', function (e) {
-      if (archiveDd.open && !archiveDd.contains(e.target)) {
-        archiveDd.open = false;
-      }
+      archiveDds.forEach(function (dd) {
+        if (dd.open && !dd.contains(e.target)) {
+          dd.open = false;
+        }
+      });
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && archiveDd.open) {
-        archiveDd.open = false;
+      if (e.key === 'Escape') {
+        archiveDds.forEach(function (dd) {
+          if (dd.open) dd.open = false;
+        });
       }
     });
   }
