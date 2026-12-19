@@ -328,6 +328,14 @@
   var navRight = document.getElementById('dpi-nav-right');
   var updateNavArrows = function () {
     if (!navScroll || !navLeft || !navRight) return;
+    navLeft.classList.add('hidden');
+    navLeft.classList.remove('flex');
+    navRight.classList.add('hidden');
+    navRight.classList.remove('flex');
+    if (navScroll.scrollWidth <= navScroll.clientWidth + 4) {
+      if (navScroll.scrollLeft !== 0) navScroll.scrollLeft = 0;
+      return;
+    }
     var canLeft = navScroll.scrollLeft > 4;
     var canRight = navScroll.scrollLeft + navScroll.clientWidth < navScroll.scrollWidth - 4;
     navLeft.classList.toggle('hidden', !canLeft);
