@@ -138,10 +138,6 @@ $quizzes_page = get_page_by_path( 'quizzes' );
 									<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-orange-600 text-white">Live</span>
 								</a>
 							<?php endif; ?>
-							<a href="<?php echo esc_url( admin_url() ); ?>" class="group flex items-center justify-between py-2 px-2.5 rounded-lg text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-neutral-900 transition-all">
-								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'shield', 'w-3.5 h-3.5 text-orange-600 dark:text-orange-400' ); ?><span class="font-medium"><?php esc_html_e( 'Editorial Writer Portal', 'defencepostind' ); ?></span></span>
-								<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">CMS</span>
-							</a>
 						</div>
 					<?php endif; ?>
 				</div>
