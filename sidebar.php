@@ -9,11 +9,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+$is_single_post    = is_singular( 'post' );
 $show_community    = (bool) get_theme_mod( 'dpi_show_community', 1 );
-$show_top_dossiers = (bool) get_theme_mod( 'dpi_show_top_dossiers', 1 );
-$show_newsletter   = (bool) get_theme_mod( 'dpi_show_newsletter', 1 );
-$show_poll         = (bool) get_theme_mod( 'dpi_show_poll', 1 );
-$show_tags         = (bool) get_theme_mod( 'dpi_show_tags', 1 );
+$show_top_dossiers = ! $is_single_post && (bool) get_theme_mod( 'dpi_show_top_dossiers', 1 );
+$show_newsletter   = ! $is_single_post && (bool) get_theme_mod( 'dpi_show_newsletter', 1 );
+$show_poll         = ! $is_single_post && (bool) get_theme_mod( 'dpi_show_poll', 1 );
+$show_tags         = ! $is_single_post && (bool) get_theme_mod( 'dpi_show_tags', 1 );
 
 $community_badge = get_theme_mod( 'dpi_community_badge', '500K+ READERS' );
 $social_tiles    = function_exists( 'defencepostind_get_social_tiles' ) ? defencepostind_get_social_tiles() : array();
