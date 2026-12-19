@@ -49,61 +49,76 @@ $dpi_active_month = is_month() ? (int) get_query_var( 'monthnum' ) : 0;
 
 		<div class="dpi-single-center flex flex-col gap-5 min-w-0">
 			<header class="bg-white dark:bg-[#0D131F] rounded-2xl border border-gray-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6">
-				<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-orange-600 dark:text-orange-400 mb-1">
-					<?php echo defencepostind_icon( 'archive', 'w-3.5 h-3.5' ); ?>
-					<span><?php esc_html_e( 'Strategic Desk Archive', 'defencepostind' ); ?></span>
-				</span>
-				<h1 class="text-xl sm:text-2xl font-serif font-extrabold text-neutral-950 dark:text-white tracking-tight">
-					<?php
-					if ( is_month() && $dpi_active_year && $dpi_active_month ) {
-						$dpi_cur_m_name = $wp_locale ? $wp_locale->get_month( zeroise( $dpi_active_month, 2 ) ) : gmdate( 'F', mktime( 0, 0, 0, $dpi_active_month, 1, $dpi_active_year ) );
-						/* translators: %s: Month and Year */
-						printf( esc_html__( '%s — Monthly Archive', 'defencepostind' ), esc_html( $dpi_cur_m_name . ' ' . $dpi_active_year ) );
-					} elseif ( is_year() && $dpi_active_year ) {
-						/* translators: %d: Year */
-						printf( esc_html__( '%d — Monthly Archives', 'defencepostind' ), (int) $dpi_active_year );
-					} else {
-						the_archive_title();
-					}
-					?>
-				</h1>
-				<?php if ( get_the_archive_description() ) : ?>
-					<div class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-2 leading-relaxed">
-						<?php the_archive_description(); ?>
+				<div class="dpi-archive-header-row">
+					<div class="min-w-0">
+						<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-orange-600 dark:text-orange-400 mb-1">
+							<?php echo defencepostind_icon( 'archive', 'w-3.5 h-3.5' ); ?>
+							<span><?php esc_html_e( 'Strategic Desk Archive', 'defencepostind' ); ?></span>
+						</span>
+						<h1 class="text-xl sm:text-2xl font-serif font-extrabold text-neutral-950 dark:text-white tracking-tight">
+							<?php
+							if ( is_month() && $dpi_active_year && $dpi_active_month ) {
+								$dpi_cur_m_name = $wp_locale ? $wp_locale->get_month( zeroise( $dpi_active_month, 2 ) ) : gmdate( 'F', mktime( 0, 0, 0, $dpi_active_month, 1, $dpi_active_year ) );
+								/* translators: %s: Month and Year */
+								printf( esc_html__( '%s — Monthly Archive', 'defencepostind' ), esc_html( $dpi_cur_m_name . ' ' . $dpi_active_year ) );
+							} elseif ( is_year() && $dpi_active_year ) {
+								/* translators: %d: Year */
+								printf( esc_html__( '%d — Monthly Archives', 'defencepostind' ), (int) $dpi_active_year );
+							} else {
+								the_archive_title();
+							}
+							?>
+						</h1>
+						<?php if ( get_the_archive_description() ) : ?>
+							<div class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-2 leading-relaxed">
+								<?php the_archive_description(); ?>
+							</div>
+						<?php endif; ?>
 					</div>
-				<?php endif; ?>
 
-				<?php if ( ! empty( $dpi_month_rows ) ) : ?>
-					<nav class="dpi-archive-months-bar" aria-label="<?php esc_attr_e( 'Browse Archives by Month', 'defencepostind' ); ?>">
-						<div class="dpi-archive-months-label">
-							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-							<span><?php esc_html_e( 'Browse by Month', 'defencepostind' ); ?></span>
+					<?php if ( ! empty( $dpi_month_rows ) ) : ?>
+						<?php
+						$dpi_months_by_year = array();
+						foreach ( $dpi_month_rows as $mrow ) {
+							$dpi_months_by_year[ (int) $mrow->yr ][] = $mrow;
+						}
+						?>
+						<div class="dpi-archive-filter-wrap">
+							<label for="dpi-archive-month-select" class="dpi-archive-filter-label">
+								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+								<span><?php esc_html_e( 'Filter by Month', 'defencepostind' ); ?></span>
+							</label>
+							<select
+								id="dpi-archive-month-select"
+								class="dpi-archive-select"
+								aria-label="<?php esc_attr_e( 'Filter archive by month', 'defencepostind' ); ?>"
+								onchange="if(this.value){window.location.href=this.value;}"
+							>
+								<?php if ( ! is_date() ) : ?>
+									<option value="" selected><?php esc_html_e( 'Select Month / Year...', 'defencepostind' ); ?></option>
+								<?php endif; ?>
+								<?php foreach ( $dpi_months_by_year as $yr_key => $yr_months ) : ?>
+									<optgroup label="<?php echo esc_attr( (string) $yr_key ); ?>">
+										<option value="<?php echo esc_url( get_year_link( $yr_key ) ); ?>" <?php selected( is_year() && $dpi_active_year === $yr_key ); ?>>
+											<?php echo esc_html( sprintf( __( 'All %d (%d)', 'defencepostind' ), $yr_key, $dpi_year_totals[ $yr_key ] ) ); ?>
+										</option>
+										<?php foreach ( $yr_months as $mrow ) : ?>
+											<?php
+											$m_yr   = (int) $mrow->yr;
+											$m_mo   = (int) $mrow->mo;
+											$m_cnt  = (int) $mrow->cnt;
+											$m_name = $wp_locale ? $wp_locale->get_month( zeroise( $m_mo, 2 ) ) : gmdate( 'F', mktime( 0, 0, 0, $m_mo, 1, $m_yr ) );
+											?>
+											<option value="<?php echo esc_url( get_month_link( $m_yr, $m_mo ) ); ?>" <?php selected( is_month() && $dpi_active_year === $m_yr && $dpi_active_month === $m_mo ); ?>>
+												<?php echo esc_html( sprintf( '%s %d (%d)', $m_name, $m_yr, $m_cnt ) ); ?>
+											</option>
+										<?php endforeach; ?>
+									</optgroup>
+								<?php endforeach; ?>
+							</select>
 						</div>
-						<div class="dpi-archive-pills">
-							<?php foreach ( $dpi_year_totals as $yr_key => $yr_cnt ) : ?>
-								<?php $is_yr_active = ( is_year() && $dpi_active_year === $yr_key ); ?>
-								<a href="<?php echo esc_url( get_year_link( $yr_key ) ); ?>" class="dpi-archive-pill dpi-archive-pill-year<?php echo $is_yr_active ? ' is-active' : ''; ?>">
-									<span><?php echo esc_html( sprintf( __( 'All %d', 'defencepostind' ), $yr_key ) ); ?></span>
-									<span class="dpi-archive-pill-cnt"><?php echo (int) $yr_cnt; ?></span>
-								</a>
-							<?php endforeach; ?>
-
-							<?php foreach ( $dpi_month_rows as $mrow ) : ?>
-								<?php
-								$m_yr     = (int) $mrow->yr;
-								$m_mo     = (int) $mrow->mo;
-								$m_cnt    = (int) $mrow->cnt;
-								$m_name   = $wp_locale ? $wp_locale->get_month( zeroise( $m_mo, 2 ) ) : gmdate( 'F', mktime( 0, 0, 0, $m_mo, 1, $m_yr ) );
-								$m_active = ( is_month() && $dpi_active_year === $m_yr && $dpi_active_month === $m_mo );
-								?>
-								<a href="<?php echo esc_url( get_month_link( $m_yr, $m_mo ) ); ?>" class="dpi-archive-pill<?php echo $m_active ? ' is-active' : ''; ?>">
-									<span><?php echo esc_html( $m_name . ' ' . $m_yr ); ?></span>
-									<span class="dpi-archive-pill-cnt"><?php echo (int) $m_cnt; ?></span>
-								</a>
-							<?php endforeach; ?>
-						</div>
-					</nav>
-				<?php endif; ?>
+					<?php endif; ?>
+				</div>
 			</header>
 
 			<?php if ( have_posts() ) : ?>
