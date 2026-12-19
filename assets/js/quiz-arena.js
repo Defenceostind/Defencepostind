@@ -150,7 +150,6 @@
       view: 'lobby', // lobby | running | results
       selectedCat: 'all',
       selectedDiff: 'all',
-      selectedSort: 'featured',
       search: '',
       page: 1,
       reviewFilter: 'all',
@@ -598,24 +597,6 @@
         }
         return true;
       }).sort(function (a, b) {
-        if (state.selectedSort === 'newest') {
-          var na = a.createdTs || 0;
-          var nb = b.createdTs || 0;
-          if (na !== nb) return nb - na;
-          return (b.id || 0) - (a.id || 0);
-        }
-        if (state.selectedSort === 'questions') {
-          var qa = a.questions ? a.questions.length : 0;
-          var qb = b.questions ? b.questions.length : 0;
-          if (qa !== qb) return qb - qa;
-          return (b.id || 0) - (a.id || 0);
-        }
-        if (state.selectedSort === 'quickest') {
-          var durA = (a.timerMode === 'total' && a.timerTotal) ? a.timerTotal : (getQuizSumSec(a) || ((a.questions ? a.questions.length : 0) * 30));
-          var durB = (b.timerMode === 'total' && b.timerTotal) ? b.timerTotal : (getQuizSumSec(b) || ((b.questions ? b.questions.length : 0) * 30));
-          if (durA !== durB) return durA - durB;
-          return (b.id || 0) - (a.id || 0);
-        }
         function tier(q) {
           var st = getLiveStatus(q);
           if (st === 'live') return 0;
@@ -650,21 +631,7 @@
         }
       }
 
-      var sortOptions = [
-        { key: 'featured', label: 'Live & Featured' },
-        { key: 'newest', label: 'Newest First' },
-        { key: 'questions', label: 'Most Questions' },
-        { key: 'quickest', label: 'Quickest Drill' }
-      ];
-      var selectedSortLabel = 'Live & Featured';
-      for (var si = 0; si < sortOptions.length; si++) {
-        if (sortOptions[si].key === state.selectedSort) {
-          selectedSortLabel = sortOptions[si].label;
-          break;
-        }
-      }
-
-      var hasActiveFilters = state.selectedCat !== 'all' || state.selectedDiff !== 'all' || state.selectedSort !== 'featured' || !!state.search;
+      var hasActiveFilters = state.selectedCat !== 'all' || state.selectedDiff !== 'all' || !!state.search;
       var chevSvg = '<svg class="dpi-qa-dd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
 
       var topicMenuItems =
@@ -683,11 +650,6 @@
           var act = state.selectedDiff === d;
           return '<button type="button" role="option" aria-selected="' + (act ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (act ? ' is-active' : '') + '" data-action="diff-pick" data-diff="' + esc(d) + '"><span>' + esc(d) + '</span></button>';
         }).join('');
-
-      var sortMenuItems = sortOptions.map(function (so) {
-        var act = state.selectedSort === so.key;
-        return '<button type="button" role="option" aria-selected="' + (act ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (act ? ' is-active' : '') + '" data-action="sort-pick" data-sort="' + esc(so.key) + '"><span>' + esc(so.label) + '</span></button>';
-      }).join('');
 
       var headerCardHtml = singleMode
         ? ''
@@ -719,16 +681,9 @@
           '</details>' +
           '</div>' +
           '<div class="dpi-qa-filter-col">' +
-          '<span class="dpi-qa-filter-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="9" y2="18"/></svg><span>Sort By</span></span>' +
-          '<details class="dpi-qa-dd" data-qa-dd>' +
-          '<summary class="dpi-qa-dd-btn" aria-label="Sort Quizzes"><span class="dpi-qa-dd-label">' + esc(selectedSortLabel) + '</span>' + chevSvg + '</summary>' +
-          '<div class="dpi-qa-dd-menu" role="listbox" aria-label="Sort Order">' + sortMenuItems + '</div>' +
-          '</details>' +
-          '</div>' +
-          '<div class="dpi-qa-filter-col">' +
           '<label class="dpi-qa-filter-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Search Quizzes</span></label>' +
           '<div class="dpi-qa-search dpi-qa-search-bar"><span class="dpi-qa-search-ico">' + iconSvg('search') + '</span>' +
-          '<input type="search" placeholder="Filter by topic, exam..." value="' + esc(state.search) + '" data-action="search">' +
+          '<input type="search" placeholder="Search by topic, weapon system, or exam..." value="' + esc(state.search) + '" data-action="search">' +
           '</div>' +
           '</div>' +
           '</div>' +
@@ -1185,14 +1140,9 @@
         state.selectedDiff = el.getAttribute('data-diff') || 'all';
         state.page = 1;
         render();
-      } else if (action === 'sort-pick') {
-        state.selectedSort = el.getAttribute('data-sort') || 'featured';
-        state.page = 1;
-        render();
       } else if (action === 'reset-filters') {
         state.selectedCat = 'all';
         state.selectedDiff = 'all';
-        state.selectedSort = 'featured';
         state.search = '';
         state.page = 1;
         render();

@@ -380,9 +380,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (min-width: 900px) {
+@media (min-width: 768px) {
   .dpi-qa-filters-bar {
-    grid-template-columns: minmax(175px, 1.05fr) minmax(160px, 0.95fr) minmax(160px, 0.9fr) minmax(200px, 1.25fr);
+    grid-template-columns: minmax(190px, 1fr) minmax(175px, 0.9fr) minmax(240px, 1.5fr);
   }
 }
 .dpi-qa-filter-col {
