@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.3.10' );
+define( 'DPI_THEME_VERSION', '2.3.12' );
 
 /**
  * Core theme setup.
@@ -133,6 +133,15 @@ function defencepostind_cleanup_head() {
 	remove_action( 'wp_print_styles', 'print_emoji_styles' );
 }
 add_action( 'init', 'defencepostind_cleanup_head' );
+
+/**
+ * Remove Website URL field from comment forms globally (reduces spam & keeps UI clean).
+ */
+function defencepostind_remove_comment_website_field( $fields ) {
+	unset( $fields['url'] );
+	return $fields;
+}
+add_filter( 'comment_form_default_fields', 'defencepostind_remove_comment_website_field' );
 
 /**
  * Head optimizations: pre-paint dark mode, meta description, non-blocking Google Fonts, LCP hero preload.

@@ -74,14 +74,26 @@ if ( ! defined( 'ABSPATH' ) || post_password_required() ) {
 
 	<?php
 	if ( comments_open() ) :
+		$dpi_commenter = wp_get_current_commenter();
+		$dpi_req       = (bool) get_option( 'require_name_email' );
+		$dpi_req_attr  = $dpi_req ? ' required' : '';
+		$dpi_req_mark  = $dpi_req ? ' <span class="text-orange-600">*</span>' : '';
+
 		comment_form(
 			array(
-				'class_container'      => 'p-5 rounded-2xl bg-gray-50 dark:bg-[#0D131F] border border-gray-200 dark:border-neutral-800',
-				'title_reply_before'   => '<h4 id="reply-title" class="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 mb-3">',
+				'class_container'      => 'dpi-comment-respond p-5 sm:p-6 rounded-2xl bg-gray-50 dark:bg-[#0D131F] border border-gray-200 dark:border-neutral-800',
+				'title_reply_before'   => '<h4 id="reply-title" class="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 mb-2">',
 				'title_reply_after'    => '</h4>',
-				'class_submit'         => 'px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs transition-colors cursor-pointer',
+				'comment_notes_before' => '<p class="text-xs text-neutral-500 dark:text-neutral-400 mb-4">' . esc_html__( 'Your email address will not be published. Required fields are marked *', 'defencepostind' ) . '</p>',
+				'class_submit'         => 'px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs',
 				'label_submit'         => __( 'Post Strategic Comment', 'defencepostind' ),
-				'comment_field'        => '<p class="mb-3"><label for="comment" class="screen-reader-text">' . esc_html__( 'Comment', 'defencepostind' ) . '</label><textarea id="comment" name="comment" rows="3" required placeholder="' . esc_attr__( 'Share your strategic perspective...', 'defencepostind' ) . '" class="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"></textarea></p>',
+				'comment_field'        => '<div class="mb-3.5"><label for="comment" class="dpi-comment-label">' . esc_html__( 'Comment', 'defencepostind' ) . ' <span class="text-orange-600">*</span></label><textarea id="comment" name="comment" rows="4" required placeholder="' . esc_attr__( 'Share your strategic perspective...', 'defencepostind' ) . '" class="dpi-comment-input"></textarea></div>',
+				'fields'               => array(
+					'author'  => '<div class="dpi-comment-grid"><div class="dpi-comment-field"><label for="author" class="dpi-comment-label">' . esc_html__( 'Name', 'defencepostind' ) . $dpi_req_mark . '</label><input id="author" name="author" type="text" value="' . esc_attr( $dpi_commenter['comment_author'] ) . '" placeholder="' . esc_attr__( 'Your name or callsign', 'defencepostind' ) . '" class="dpi-comment-input"' . $dpi_req_attr . '></div>',
+					'email'   => '<div class="dpi-comment-field"><label for="email" class="dpi-comment-label">' . esc_html__( 'Email', 'defencepostind' ) . $dpi_req_mark . '</label><input id="email" name="email" type="email" value="' . esc_attr( $dpi_commenter['comment_author_email'] ) . '" placeholder="' . esc_attr__( 'you@example.com', 'defencepostind' ) . '" class="dpi-comment-input"' . $dpi_req_attr . '></div></div>',
+					'url'     => '',
+					'cookies' => '<label for="wp-comment-cookies-consent" class="dpi-comment-consent"><input id="wp-comment-cookies-consent" name="wp-comment-cookies-consent" type="checkbox" value="yes"' . ( empty( $dpi_commenter['comment_author_email'] ) ? '' : ' checked="checked"' ) . '><span>' . esc_html__( 'Save my name and email in this browser for the next time I comment.', 'defencepostind' ) . '</span></label>',
+				),
 			)
 		);
 	endif;

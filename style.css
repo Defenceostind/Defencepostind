@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.3.10
+Version: 2.3.12
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -145,4 +145,77 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 }
 .dark .dpi-stocks-vscroll::-webkit-scrollbar-thumb {
   background: rgba(100, 116, 139, 0.65);
+}
+
+/* Clean Comment Form Styling (Light & Dark mode, no Website field) */
+.dpi-comment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
+  margin-bottom: 0.875rem;
+}
+@media (max-width: 640px) {
+  .dpi-comment-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.dpi-comment-field {
+  min-width: 0;
+}
+.dpi-comment-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 0.35rem;
+}
+.dark .dpi-comment-label {
+  color: #d1d5db;
+}
+.dpi-comment-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  color: #111827;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.dpi-comment-input:focus {
+  outline: none;
+  border-color: #ea580c;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
+}
+.dark .dpi-comment-input {
+  background: #111827;
+  border-color: #374151;
+  color: #f9fafb;
+}
+.dark .dpi-comment-input:focus {
+  border-color: #ea580c;
+}
+.dpi-comment-consent {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: #4b5563;
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+.dark .dpi-comment-consent {
+  color: #9ca3af;
+}
+.dpi-comment-consent input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #ea580c;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.dpi-comment-respond .form-submit {
+  margin: 0;
 }
