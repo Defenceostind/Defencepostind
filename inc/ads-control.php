@@ -42,7 +42,7 @@ function defencepostind_ads_registry() {
 		'in_feed'            => array(
 			'label'      => __( 'Homepage In-Feed Banner', 'defencepostind' ),
 			'size'       => '728 × 90 / Fluid',
-			'location'   => __( 'Homepage Feed (after 3rd dispatch)', 'defencepostind' ),
+			'location'   => __( 'Homepage Feed (after 4th dispatch)', 'defencepostind' ),
 			'sidebar_id' => '',
 			'default_ph' => 0,
 			'layout'     => 'banner',
