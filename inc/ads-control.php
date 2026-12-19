@@ -59,7 +59,7 @@ function defencepostind_ads_registry() {
 		),
 		'article_left'       => array(
 			'label'      => __( 'Single Article — Left Skyscraper', 'defencepostind' ),
-			'size'       => '160 × 600',
+			'size'       => '220 × 600',
 			'location'   => __( 'Single Post Left Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'article-left-ad',
 			'default_ph' => 1,
@@ -68,7 +68,7 @@ function defencepostind_ads_registry() {
 		),
 		'article_right'      => array(
 			'label'      => __( 'Single Article — Right Skyscraper', 'defencepostind' ),
-			'size'       => '160 × 600',
+			'size'       => '220 × 600',
 			'location'   => __( 'Single Post Right Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'article-right-ad',
 			'default_ph' => 1,
