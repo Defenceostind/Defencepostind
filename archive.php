@@ -166,21 +166,6 @@ if ( is_category() && ! empty( $dpi_month_rows[0] ) ) {
 					</button>
 				</div>
 
-				<?php if ( is_user_logged_in() ) : ?>
-					<?php
-					$dpi_au      = wp_get_current_user();
-					$dpi_a_name  = trim( (string) $dpi_au->display_name ) ?: trim( (string) $dpi_au->user_login );
-					$dpi_a_first = explode( ' ', $dpi_a_name )[0];
-					?>
-					<div class="dpi-focus-user-chip" title="<?php echo esc_attr( $dpi_a_name ); ?>">
-						<?php echo get_avatar( $dpi_au->ID, 24, '', '', array( 'class' => 'dpi-focus-user-av' ) ); ?>
-						<span class="dpi-focus-user-name"><?php echo esc_html( $dpi_a_first ); ?></span>
-						<a href="<?php echo esc_url( wp_logout_url( $dpi_current_url ) ); ?>" class="dpi-focus-user-out" title="<?php esc_attr_e( 'Sign out', 'defencepostind' ); ?>">&times;</a>
-					</div>
-				<?php elseif ( function_exists( 'defencepostind_render_google_btn' ) && defencepostind_google_auth_is_ready() ) : ?>
-					<?php echo defencepostind_render_google_btn( __( 'Sign in', 'defencepostind' ), $dpi_current_url, 'dpi-google-btn-compact' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-				<?php endif; ?>
-
 				<button type="button" id="dpi-theme-toggle" title="<?php esc_attr_e( 'Toggle Dark / Light Mode', 'defencepostind' ); ?>" aria-label="<?php esc_attr_e( 'Toggle theme', 'defencepostind' ); ?>" class="dpi-focus-theme-btn">
 					<span class="dpi-focus-icon-sun"><?php echo defencepostind_icon( 'sun', 'w-4 h-4' ); ?></span>
 					<span class="dpi-focus-icon-moon"><?php echo defencepostind_icon( 'moon', 'w-4 h-4' ); ?></span>
