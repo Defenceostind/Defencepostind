@@ -192,9 +192,37 @@ if ( is_category() && ! empty( $dpi_month_rows[0] ) ) {
 				<header class="bg-white dark:bg-[#0D131F] rounded-2xl border border-gray-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6">
 					<div class="dpi-archive-top-meta">
 						<div class="min-w-0">
-							<h1 class="text-xl sm:text-2xl font-serif font-extrabold text-neutral-950 dark:text-white tracking-tight">
-								<?php esc_html_e( 'Archives', 'defencepostind' ); ?>
-							</h1>
+							<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-orange-600 dark:text-orange-400 mb-1">
+								<?php echo defencepostind_icon( 'archive', 'w-3.5 h-3.5' ); ?>
+								<span><?php esc_html_e( 'Strategic Desk Archive', 'defencepostind' ); ?></span>
+							</span>
+							<div class="flex items-center flex-wrap gap-2.5">
+								<h1 class="text-xl sm:text-2xl font-serif font-extrabold text-neutral-950 dark:text-white tracking-tight">
+									<?php
+									if ( is_month() && $dpi_active_year && $dpi_active_month ) {
+										$dpi_cur_m_name = $wp_locale ? $wp_locale->get_month( zeroise( $dpi_active_month, 2 ) ) : gmdate( 'F', mktime( 0, 0, 0, $dpi_active_month, 1, $dpi_active_year ) );
+										/* translators: %s: Month and Year */
+										printf( esc_html__( '%s — Monthly Archive', 'defencepostind' ), esc_html( $dpi_cur_m_name . ' ' . $dpi_active_year ) );
+									} elseif ( is_year() && $dpi_active_year ) {
+										/* translators: %d: Year */
+										printf( esc_html__( '%d — Monthly Archives', 'defencepostind' ), (int) $dpi_active_year );
+									} else {
+										the_archive_title();
+									}
+									?>
+								</h1>
+								<span class="dpi-archive-count-pill">
+									<?php
+									/* translators: %d: number of matching dispatches */
+									echo esc_html( sprintf( _n( '%d dispatch', '%d dispatches', $dpi_found_total, 'defencepostind' ), $dpi_found_total ) );
+									?>
+								</span>
+							</div>
+							<?php if ( get_the_archive_description() ) : ?>
+								<div class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-1.5 leading-relaxed">
+									<?php the_archive_description(); ?>
+								</div>
+							<?php endif; ?>
 						</div>
 
 						<?php if ( $dpi_has_active_filters ) : ?>
