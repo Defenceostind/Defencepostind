@@ -20,19 +20,11 @@ if ( empty( $dpi_ad_cta ) ) {
 	$contact_page = get_page_by_path( 'contact' );
 	$dpi_ad_cta   = $contact_page ? get_permalink( $contact_page ) : home_url( '/' );
 }
-$dpi_wire_posts = get_posts(
-	array(
-		'post_type'      => 'post',
-		'post_status'    => 'publish',
-		'posts_per_page' => 3,
-	)
-);
 $dpi_desks      = defencepostind_default_desks();
 $dpi_quiz_page  = get_page_by_path( 'quizzes' );
 if ( ! $dpi_quiz_page ) {
 	$dpi_quiz_page = get_page_by_path( 'quiz' );
 }
-$dpi_featured_banner = ! empty( $dpi_wire_posts[1] ) ? $dpi_wire_posts[1] : ( ! empty( $dpi_wire_posts[0] ) ? $dpi_wire_posts[0] : null );
 ?>
 <!doctype html>
 <html <?php language_attributes(); ?>>
@@ -191,10 +183,6 @@ $dpi_featured_banner = ! empty( $dpi_wire_posts[1] ) ? $dpi_wire_posts[1] : ( ! 
 								<?php echo defencepostind_icon( 'megaphone', 'w-3 h-3 shrink-0' ); ?>
 								<span><?php esc_html_e( 'Ad Space', 'defencepostind' ); ?></span>
 							</button>
-							<button type="button" role="tab" data-slot-tab="digest" aria-selected="false" class="dpi-slot-tab px-2 xl:px-2.5 py-1 rounded-md text-[11px] xl:text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap bg-gray-100 dark:bg-[#121824] text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white">
-								<?php echo defencepostind_icon( 'zap', 'w-3 h-3 shrink-0 text-amber-600 dark:text-amber-400' ); ?>
-								<span><?php esc_html_e( 'Strategic Wire', 'defencepostind' ); ?></span>
-							</button>
 							<button type="button" role="tab" data-slot-tab="market" aria-selected="false" class="dpi-slot-tab px-2 xl:px-2.5 py-1 rounded-md text-[11px] xl:text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap bg-gray-100 dark:bg-[#121824] text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white">
 								<?php echo defencepostind_icon( 'trending', 'w-3 h-3 shrink-0 text-emerald-600 dark:text-emerald-400' ); ?>
 								<span><?php esc_html_e( 'Defense Stocks', 'defencepostind' ); ?></span>
@@ -235,30 +223,7 @@ $dpi_featured_banner = ! empty( $dpi_wire_posts[1] ) ? $dpi_wire_posts[1] : ( ! 
 							<?php endif; ?>
 						</div>
 
-						<!-- Panel 2: Strategic Wire -->
-						<div role="tabpanel" data-slot-panel="digest" class="w-full hidden">
-							<div class="flex items-center justify-between mb-1.5">
-								<div class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-orange-600 dark:text-orange-400">
-									<span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse shrink-0"></span>
-									<?php echo defencepostind_icon( 'radar', 'w-3.5 h-3.5 shrink-0' ); ?>
-									<span class="truncate"><?php esc_html_e( 'Live Strategic Wire • 60-Second Real-Time Briefs', 'defencepostind' ); ?></span>
-								</div>
-								<span class="hidden sm:inline text-[10px] text-neutral-500 dark:text-neutral-400 font-mono shrink-0">ENCRYPTED FEED</span>
-							</div>
-							<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-								<?php foreach ( $dpi_wire_posts as $w_idx => $wp_item ) : $wcat = defencepostind_get_post_category_meta( $wp_item->ID ); ?>
-									<a href="<?php echo esc_url( get_permalink( $wp_item->ID ) ); ?>" class="text-left bg-white dark:bg-[#121824] p-1.5 sm:p-2 rounded-lg border border-gray-200/70 dark:border-neutral-800/90 hover:border-orange-500/60 hover:bg-orange-50/30 dark:hover:bg-[#172033] transition-colors flex flex-col justify-between group <?php echo 2 === $w_idx ? 'sm:hidden lg:flex' : ''; ?>">
-										<div class="flex items-center justify-between text-[9px] font-bold text-orange-600 dark:text-orange-400 mb-1 w-full">
-											<span class="bg-orange-50 dark:bg-orange-950/60 px-1 py-0.5 rounded truncate max-w-[95px]"><?php echo esc_html( $wcat['name'] ); ?></span>
-											<span class="text-neutral-400 font-normal shrink-0"><?php echo esc_html( defencepostind_time_ago( $wp_item->ID ) ); ?></span>
-										</div>
-										<p class="text-xs font-semibold text-neutral-800 dark:text-neutral-200 group-hover:text-orange-600 dark:group-hover:text-orange-400 line-clamp-2 leading-snug"><?php echo esc_html( get_the_title( $wp_item->ID ) ); ?></p>
-									</a>
-								<?php endforeach; ?>
-							</div>
-						</div>
-
-						<!-- Panel 3: Defense Stocks -->
+						<!-- Panel 2: Defense Stocks -->
 						<div role="tabpanel" data-slot-panel="market" class="w-full hidden">
 							<div class="flex items-center justify-between mb-1.5">
 								<div class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
@@ -292,11 +257,12 @@ $dpi_featured_banner = ! empty( $dpi_wire_posts[1] ) ? $dpi_wire_posts[1] : ( ! 
 							</div>
 						</div>
 
-						<!-- Panel 4: Defense Expo -->
+						<!-- Panel 3: Defense Expo -->
 						<?php
 						$dpi_expo_cta_url = trim( (string) get_theme_mod( 'dpi_expo_cta_url', '' ) );
 						if ( '' === $dpi_expo_cta_url ) {
-							$dpi_expo_cta_url = $dpi_featured_banner ? get_permalink( $dpi_featured_banner->ID ) : home_url( '/' );
+							$dpi_latest_expo  = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids' ) );
+							$dpi_expo_cta_url = ! empty( $dpi_latest_expo[0] ) ? get_permalink( $dpi_latest_expo[0] ) : home_url( '/' );
 						}
 						?>
 						<div role="tabpanel" data-slot-panel="expo" class="w-full hidden">
