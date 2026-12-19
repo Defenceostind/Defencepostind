@@ -517,6 +517,8 @@ function defencepostind_render_command_dashboard() {
 		$notice = __( 'Defense Stocks cache cleared & live quotes refreshed successfully.', 'defencepostind' );
 	} elseif ( 'social_refreshed' === $msg_key ) {
 		$notice = __( 'Social channel live follower counts synced successfully.', 'defencepostind' );
+	} elseif ( 'poll_switched' === $msg_key ) {
+		$notice = __( 'Active live sidebar poll updated & LiteSpeed Cache purged.', 'defencepostind' );
 	} elseif ( 'draft_created' === $msg_key ) {
 		$did    = isset( $_GET['dpi_draft_id'] ) ? absint( $_GET['dpi_draft_id'] ) : 0;
 		$notice = __( 'Quick Draft saved!', 'defencepostind' ) . ( $did ? ' <a href="' . esc_url( get_edit_post_link( $did ) ) . '">' . esc_html__( 'Open in Editor &rarr;', 'defencepostind' ) . '</a>' : '' );
@@ -549,15 +551,18 @@ function defencepostind_render_command_dashboard() {
 	$expo_cta_lbl   = get_theme_mod( 'dpi_expo_cta_label', 'Read Special Dossier' );
 	$expo_cta_url   = get_theme_mod( 'dpi_expo_cta_url', '' );
 
-	$nl_heading  = get_theme_mod( 'dpi_nl_heading', 'Receive the daily 06:00 Military & Aerospace intelligence briefing.' );
-	$nl_subtext  = get_theme_mod( 'dpi_nl_subtext', 'Join 85,000+ defense officials, strategists, aerospace engineers, and industry leaders worldwide.' );
-	$poll_q      = get_theme_mod( 'dpi_poll_question', 'Which next-generation platform is most critical for multi-domain deterrence by 2030?' );
-	$poll_opts   = array(
-		1 => array( get_theme_mod( 'dpi_poll_opt_1', 'AMCA 5.5-Gen Stealth Multi-Role Combat Fighter' ), (int) get_theme_mod( 'dpi_poll_votes_1', 4120 ) ),
-		2 => array( get_theme_mod( 'dpi_poll_opt_2', 'Project 75-Alpha Indigenous Nuclear Attack Submarines (SSN)' ), (int) get_theme_mod( 'dpi_poll_votes_2', 2780 ) ),
-		3 => array( get_theme_mod( 'dpi_poll_opt_3', 'Long-Range Directed Energy Weapons (Laser/Microwave DEWs)' ), (int) get_theme_mod( 'dpi_poll_votes_3', 1240 ) ),
-		4 => array( get_theme_mod( 'dpi_poll_opt_4', 'Multi-Tier National Air Defense & BMD Shield (Project Kusha)' ), (int) get_theme_mod( 'dpi_poll_votes_4', 800 ) ),
-	);
+	$nl_heading   = get_theme_mod( 'dpi_nl_heading', 'Receive the daily 06:00 Military & Aerospace intelligence briefing.' );
+	$nl_subtext   = get_theme_mod( 'dpi_nl_subtext', 'Join 85,000+ defense officials, strategists, aerospace engineers, and industry leaders worldwide.' );
+	$active_poll  = function_exists( 'defencepostind_poll_get_payload' ) ? defencepostind_poll_get_payload( 0, '', false ) : null;
+	$all_polls    = post_type_exists( 'dpi_poll' ) ? get_posts(
+		array(
+			'post_type'      => 'dpi_poll',
+			'post_status'    => 'publish',
+			'posts_per_page' => 20,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+		)
+	) : array();
 
 	$social_api         = function_exists( 'defencepostind_social_get_api_settings' ) ? defencepostind_social_get_api_settings() : array( 'youtube_api_key' => '', 'meta_access_token' => '', 'ig_business_id' => '' );
 	$social_live_counts = function_exists( 'defencepostind_social_get_live_counts' ) ? defencepostind_social_get_live_counts( false ) : array();
@@ -945,37 +950,72 @@ function defencepostind_render_command_dashboard() {
 						</form>
 					</details>
 
-					<!-- Dropdown Card 4: Readiness Poll -->
+					<!-- Dropdown Card 4: Defence Polls (100% Real Votes — Managed like Quizzes) -->
 					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'poll' === $active_tab ? 'open' : ''; ?>>
 						<summary class="dpi-cmd-acc-head">
 							<div class="dpi-cmd-acc-title">
 								<span class="dashicons dashicons-chart-pie"></span>
-								<span><?php esc_html_e( 'Readiness Poll', 'defencepostind' ); ?></span>
+								<span><?php esc_html_e( 'Defence Polls', 'defencepostind' ); ?></span>
 							</div>
 							<div class="dpi-cmd-acc-right">
-								<span class="dpi-cmd-acc-pill"><?php esc_html_e( '4 Options', 'defencepostind' ); ?></span>
+								<span class="dpi-cmd-acc-pill <?php echo ( is_array( $active_poll ) && $active_poll['isOpen'] ) ? 'is-live-pill-soft' : ''; ?>">
+									<?php echo is_array( $active_poll ) ? (int) $active_poll['totalVotes'] . ' ' . esc_html__( 'Real Votes', 'defencepostind' ) : esc_html__( 'No Active Poll', 'defencepostind' ); ?>
+								</span>
 								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
 							</div>
 						</summary>
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-acc-body">
-							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
-							<input type="hidden" name="dpi_control_tab" value="poll">
-							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
-
+						<div class="dpi-cmd-acc-body">
 							<div class="dpi-cmd-field-stack">
-								<div><label><strong><?php esc_html_e( 'Sidebar Readiness Poll Question', 'defencepostind' ); ?></strong></label><textarea name="dpi_poll_question" rows="2"><?php echo esc_textarea( $poll_q ); ?></textarea></div>
-								<?php for ( $i = 1; $i <= 4; $i++ ) : ?>
-									<div class="dpi-cmd-poll-row">
-										<input type="text" name="dpi_poll_opt_<?php echo $i; ?>" value="<?php echo esc_attr( $poll_opts[ $i ][0] ); ?>" placeholder="Option <?php echo $i; ?>">
-										<input type="number" name="dpi_poll_votes_<?php echo $i; ?>" value="<?php echo (int) $poll_opts[ $i ][1]; ?>" min="0" title="Starting votes">
+								<?php if ( is_array( $active_poll ) ) : ?>
+									<?php $poll_csv_url = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_poll_export_csv&poll_id=' . $active_poll['id'] ), 'dpi_poll_export_csv' ); ?>
+									<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+										<strong style="font-size:12.5px;color:#0f172a;"><?php echo esc_html( $active_poll['question'] ); ?></strong>
+										<span class="dpi-cmd-status <?php echo $active_poll['isOpen'] ? 'is-publish' : 'is-draft'; ?>"><?php echo $active_poll['isOpen'] ? esc_html__( 'Live & Open', 'defencepostind' ) : esc_html__( 'Closed', 'defencepostind' ); ?></span>
 									</div>
-								<?php endfor; ?>
+									<div style="display:flex;flex-direction:column;gap:7px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+										<?php foreach ( $active_poll['options'] as $opt ) : ?>
+											<div>
+												<div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:3px;gap:8px;">
+													<span style="color:#334155;font-weight:600;"><?php echo esc_html( $opt['label'] ); ?></span>
+													<strong style="white-space:nowrap;color:#0f172a;"><?php echo (int) $opt['votes']; ?> (<?php echo (int) $opt['pct']; ?>%)</strong>
+												</div>
+												<div style="height:6px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
+													<div style="height:100%;background:#ea580c;width:<?php echo (int) $opt['pct']; ?>%;"></div>
+												</div>
+											</div>
+										<?php endforeach; ?>
+									</div>
+
+									<?php if ( count( $all_polls ) > 1 ) : ?>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:flex;gap:8px;align-items:center;">
+											<input type="hidden" name="action" value="dpi_poll_set_active">
+											<?php wp_nonce_field( 'dpi_poll_set_active' ); ?>
+											<select name="poll_id" style="flex:1;">
+												<?php foreach ( $all_polls as $pl_post ) : ?>
+													<option value="<?php echo (int) $pl_post->ID; ?>" <?php selected( (int) $active_poll['id'], (int) $pl_post->ID ); ?>><?php echo esc_html( $pl_post->post_title ); ?></option>
+												<?php endforeach; ?>
+											</select>
+											<button type="submit" class="button" style="white-space:nowrap;"><?php esc_html_e( 'Switch Live Poll', 'defencepostind' ); ?></button>
+										</form>
+									<?php endif; ?>
+
+									<div class="dpi-cmd-form-foot">
+										<div style="display:flex;gap:6px;flex-wrap:wrap;">
+											<a href="<?php echo esc_url( get_edit_post_link( $active_poll['id'] ) ); ?>" class="button button-small"><?php esc_html_e( 'Edit Poll', 'defencepostind' ); ?></a>
+											<a href="<?php echo esc_url( $poll_csv_url ); ?>" class="button button-small"><?php esc_html_e( 'Export CSV', 'defencepostind' ); ?></a>
+											<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=dpi_poll' ) ); ?>" class="button button-small"><?php esc_html_e( 'All Polls', 'defencepostind' ); ?></a>
+										</div>
+										<a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=dpi_poll' ) ); ?>" class="button button-primary">+ <?php esc_html_e( 'New Poll', 'defencepostind' ); ?></a>
+									</div>
+								<?php else : ?>
+									<p class="dpi-cmd-muted" style="margin:0;font-size:12px;"><?php esc_html_e( 'No Defence Polls published yet. Create your first poll to collect real reader votes (starts at 0).', 'defencepostind' ); ?></p>
+									<div class="dpi-cmd-form-foot">
+										<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=dpi_poll' ) ); ?>" class="button"><?php esc_html_e( 'Manage Polls', 'defencepostind' ); ?></a>
+										<a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=dpi_poll' ) ); ?>" class="button button-primary">+ <?php esc_html_e( 'Create First Poll', 'defencepostind' ); ?></a>
+									</div>
+								<?php endif; ?>
 							</div>
-							<div class="dpi-cmd-form-foot">
-								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Sidebar Poll live.', 'defencepostind' ); ?></span>
-								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Poll', 'defencepostind' ); ?></button>
-							</div>
-						</form>
+						</div>
 					</details>
 
 					<!-- Dropdown Card 5: Newsletter -->

@@ -887,48 +887,128 @@
     });
   }
 
-  // 13. Sidebar Interactive Readiness Poll
+  // 13. Sidebar Real-Database Strategic Readiness Poll (LiteSpeed-safe REST API)
   var pollBox = document.getElementById('dpi-sidebar-poll');
-  if (pollBox) {
-    var pollBtns = pollBox.querySelectorAll('.dpi-poll-opt');
+  var pollCfg = typeof window.dpiPollConfig === 'object' && window.dpiPollConfig ? window.dpiPollConfig : null;
+  if (pollBox && pollCfg && pollCfg.activeUrl && pollCfg.voteUrl) {
     var pollTotalEl = document.getElementById('dpi-poll-total');
+    var pollQuestionEl = document.getElementById('dpi-poll-question');
+    var pollOptionsEl = document.getElementById('dpi-poll-options');
     var pollNote = document.getElementById('dpi-poll-note');
-    var renderPoll = function (votedId) {
-      var total = 0;
-      pollBtns.forEach(function (b) {
-        var v = parseInt(b.getAttribute('data-votes'), 10) || 0;
-        if (b.getAttribute('data-poll-opt') === votedId) v += 1;
-        total += v;
-      });
-      if (pollTotalEl) pollTotalEl.textContent = total + ' votes';
-      pollBtns.forEach(function (b) {
-        var isSel = b.getAttribute('data-poll-opt') === votedId;
-        var v = (parseInt(b.getAttribute('data-votes'), 10) || 0) + (isSel ? 1 : 0);
-        var pct = Math.round((v / Math.max(total, 1)) * 100);
-        b.disabled = true;
-        b.classList.toggle('border-orange-600', isSel);
-        var pctEl = b.querySelector('.dpi-poll-pct');
-        var barEl = b.querySelector('.dpi-poll-bar');
-        var fillEl = b.querySelector('.dpi-poll-fill');
-        if (pctEl) { pctEl.textContent = pct + '%'; pctEl.classList.remove('hidden'); }
-        if (barEl) barEl.classList.remove('hidden');
-        if (fillEl) fillEl.style.width = pct + '%';
-      });
-      if (pollNote) {
-        pollNote.textContent = '✓ Your response has been logged into the community tally.';
-        pollNote.classList.add('text-emerald-600', 'font-bold');
+    var pollId = parseInt(pollBox.getAttribute('data-poll-id'), 10) || 0;
+    var pollSubmitting = false;
+
+    var getPollToken = function () {
+      try {
+        var tk = localStorage.getItem('dpi_poll_token_v1');
+        if (tk && tk.length >= 16) return tk;
+        tk = 'dp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+        localStorage.setItem('dpi_poll_token_v1', tk);
+        return tk;
+      } catch (e) {
+        return 'dp_mem_' + Date.now().toString(36);
       }
     };
-    try {
-      var prevVote = localStorage.getItem('dpi_poll_vote');
-      if (prevVote) renderPoll(prevVote);
-    } catch (e) {}
-    pollBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var id = btn.getAttribute('data-poll-opt');
-        try { localStorage.setItem('dpi_poll_vote', id); } catch (e) {}
-        renderPoll(id);
-      });
-    });
+
+    var voterToken = getPollToken();
+
+    var renderLivePoll = function (data, customNote) {
+      if (!data || !Array.isArray(data.options) || !data.options.length) return;
+      pollId = data.id || pollId;
+      pollBox.setAttribute('data-poll-id', String(pollId));
+      var total = parseInt(data.totalVotes, 10) || 0;
+      var votedIdx = (data.userVotedIdx !== null && data.userVotedIdx !== undefined) ? parseInt(data.userVotedIdx, 10) : null;
+      var showResults = (votedIdx !== null) || !data.isOpen;
+
+      if (pollTotalEl) pollTotalEl.textContent = total + (total === 1 ? ' vote' : ' votes');
+      if (pollQuestionEl && data.question) pollQuestionEl.textContent = data.question;
+
+      if (pollOptionsEl) {
+        pollOptionsEl.innerHTML = data.options.map(function (opt) {
+          var isSel = votedIdx !== null && opt.idx === votedIdx;
+          var borderCls = isSel ? 'border-orange-600' : 'border-gray-200 dark:border-neutral-800 hover:border-orange-400';
+          var disabledAttr = showResults ? ' disabled' : '';
+          var pctHidden = showResults ? '' : ' hidden';
+          var widthPct = showResults ? (opt.pct || 0) : 0;
+          return '<button type="button" data-poll-opt="' + opt.idx + '"' + disabledAttr + ' class="dpi-poll-opt w-full text-left p-3 rounded-xl border ' + borderCls + ' cursor-pointer bg-gray-50/40 dark:bg-neutral-800/30 transition-all">' +
+            '<div class="flex items-center justify-between text-xs gap-2">' +
+              '<span class="font-medium text-[#111827] dark:text-neutral-200">' + escHtml(opt.label) + '</span>' +
+              '<span class="dpi-poll-pct' + pctHidden + ' font-bold font-mono text-[#111827] dark:text-white shrink-0 tabular-nums">' + (opt.pct || 0) + '%</span>' +
+            '</div>' +
+            '<div class="dpi-poll-bar' + pctHidden + ' w-full bg-gray-200 dark:bg-neutral-700 h-1.5 rounded-full overflow-hidden mt-1.5">' +
+              '<div class="dpi-poll-fill h-full bg-orange-600 transition-all duration-500" style="width: ' + widthPct + '%;"></div>' +
+            '</div>' +
+          '</button>';
+        }).join('');
+
+        if (!showResults) {
+          pollOptionsEl.querySelectorAll('.dpi-poll-opt').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              if (pollSubmitting) return;
+              var optIdx = parseInt(btn.getAttribute('data-poll-opt'), 10);
+              if (isNaN(optIdx)) return;
+              pollSubmitting = true;
+              if (pollNote) {
+                pollNote.textContent = 'Recording your vote...';
+                pollNote.classList.remove('text-emerald-600', 'font-bold');
+              }
+              fetch(pollCfg.voteUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ poll_id: pollId, option_idx: optIdx, token: voterToken })
+              })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (res) {
+                  pollSubmitting = false;
+                  if (res && Array.isArray(res.options)) {
+                    var msg = res.alreadyClosed
+                      ? 'Voting is closed — showing final verified results.'
+                      : (res.alreadyVoted ? '✓ Your vote was already recorded for this poll.' : '✓ Your verified vote has been recorded.');
+                    renderLivePoll(res, msg);
+                  }
+                })
+                .catch(function () {
+                  pollSubmitting = false;
+                  if (pollNote) pollNote.textContent = 'Could not submit vote right now. Please try again.';
+                });
+            });
+          });
+        }
+      }
+
+      if (pollNote) {
+        if (customNote) {
+          pollNote.textContent = customNote;
+          pollNote.classList.add('text-emerald-600', 'font-bold');
+        } else if (!data.isOpen) {
+          pollNote.textContent = 'Voting is closed — showing final verified results.';
+          pollNote.classList.remove('text-emerald-600', 'font-bold');
+        } else if (votedIdx !== null) {
+          pollNote.textContent = '✓ Your verified vote has been recorded.';
+          pollNote.classList.add('text-emerald-600', 'font-bold');
+        } else {
+          pollNote.textContent = data.closesLabel
+            ? 'Cast your vote • Closes ' + data.closesLabel
+            : 'Cast your vote to see real-time defense community results.';
+          pollNote.classList.remove('text-emerald-600', 'font-bold');
+        }
+      }
+    };
+
+    // Hydrate live counts & check if this visitor already voted (bypasses LiteSpeed page cache)
+    var pSep = pollCfg.activeUrl.indexOf('?') === -1 ? '?' : '&';
+    fetch(pollCfg.activeUrl + pSep + 'poll_id=' + encodeURIComponent(pollId) + '&token=' + encodeURIComponent(voterToken) + '&_t=' + Date.now(), {
+      credentials: 'same-origin',
+      cache: 'no-store'
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && !data.empty && Array.isArray(data.options)) {
+          renderLivePoll(data);
+        }
+      })
+      .catch(function () {});
   }
 })();

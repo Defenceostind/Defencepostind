@@ -149,53 +149,36 @@ $tags = $show_tags ? get_tags( array( 'number' => 14, 'orderby' => 'count', 'ord
 		</div>
 	<?php endif; ?>
 
-	<!-- 4. Strategic Readiness Poll -->
-	<?php
-	if ( $show_poll ) :
-		$poll_defaults = array(
-			1 => array( 'AMCA 5.5-Gen Stealth Multi-Role Combat Fighter', 4120 ),
-			2 => array( 'Project 75-Alpha Indigenous Nuclear Attack Submarines (SSN)', 2780 ),
-			3 => array( 'Long-Range Directed Energy Weapons (Laser/Microwave DEWs)', 1240 ),
-			4 => array( 'Multi-Tier National Air Defense & BMD Shield (Project Kusha)', 800 ),
-		);
-		$poll_opts  = array();
-		$poll_total = 0;
-		foreach ( $poll_defaults as $idx => $def ) {
-			$opt_label = trim( (string) get_theme_mod( 'dpi_poll_opt_' . $idx, $def[0] ) );
-			if ( '' !== $opt_label ) {
-				$opt_votes   = absint( get_theme_mod( 'dpi_poll_votes_' . $idx, $def[1] ) );
-				$poll_opts[] = array( 'opt-' . $idx, $opt_label, $opt_votes );
-				$poll_total += $opt_votes;
-			}
-		}
-		if ( ! empty( $poll_opts ) ) :
-			?>
-			<div id="dpi-sidebar-poll" class="bg-white dark:bg-[#0A0E17] rounded-2xl p-5 border border-gray-200 dark:border-neutral-800 shadow-sm">
+	<!-- 4. Strategic Readiness Poll (100% Real MySQL-Backed Votes via Defence Polls) -->
+	<?php if ( $show_poll && function_exists( 'defencepostind_poll_get_payload' ) ) : ?>
+		<?php $dpi_poll = defencepostind_poll_get_payload( 0, '', false ); ?>
+		<?php if ( is_array( $dpi_poll ) && ! empty( $dpi_poll['options'] ) ) : ?>
+			<div id="dpi-sidebar-poll" data-poll-id="<?php echo (int) $dpi_poll['id']; ?>" data-poll-open="<?php echo $dpi_poll['isOpen'] ? '1' : '0'; ?>" class="bg-white dark:bg-[#0A0E17] rounded-2xl p-5 border border-gray-200 dark:border-neutral-800 shadow-sm">
 				<div class="flex items-center justify-between pb-3 mb-4 border-b border-gray-100 dark:border-neutral-800">
 					<h3 class="font-extrabold text-sm text-[#111827] dark:text-white flex items-center gap-2 tracking-tight">
 						<?php echo defencepostind_icon( 'bar-chart', 'w-4 h-4 text-orange-600' ); ?>
 						<span><?php esc_html_e( 'Strategic Readiness Poll', 'defencepostind' ); ?></span>
 					</h3>
-					<span id="dpi-poll-total" class="text-[11px] text-neutral-600 dark:text-neutral-400 font-mono"><?php echo esc_html( (string) $poll_total ); ?> votes</span>
+					<span id="dpi-poll-total" class="text-[11px] text-neutral-600 dark:text-neutral-400 font-mono"><?php echo (int) $dpi_poll['totalVotes']; ?> <?php echo 1 === (int) $dpi_poll['totalVotes'] ? esc_html__( 'vote', 'defencepostind' ) : esc_html__( 'votes', 'defencepostind' ); ?></span>
 				</div>
-				<p class="text-xs sm:text-sm font-bold text-[#111827] dark:text-neutral-200 mb-4 leading-snug tracking-tight">
-					<?php echo esc_html( get_theme_mod( 'dpi_poll_question', 'Which next-generation platform is most critical for multi-domain deterrence by 2030?' ) ); ?>
+				<p id="dpi-poll-question" class="text-xs sm:text-sm font-bold text-[#111827] dark:text-neutral-200 mb-4 leading-snug tracking-tight">
+					<?php echo esc_html( $dpi_poll['question'] ); ?>
 				</p>
-				<div class="flex flex-col gap-2.5">
-					<?php foreach ( $poll_opts as $po ) : ?>
-						<button type="button" data-poll-opt="<?php echo esc_attr( $po[0] ); ?>" data-votes="<?php echo esc_attr( (string) $po[2] ); ?>" class="dpi-poll-opt w-full text-left p-3 rounded-xl border border-gray-200 dark:border-neutral-800 hover:border-orange-400 cursor-pointer bg-gray-50/40 dark:bg-neutral-800/30 transition-all">
+				<div id="dpi-poll-options" class="flex flex-col gap-2.5">
+					<?php foreach ( $dpi_poll['options'] as $po ) : ?>
+						<button type="button" data-poll-opt="<?php echo (int) $po['idx']; ?>" <?php echo ! $dpi_poll['isOpen'] ? 'disabled' : ''; ?> class="dpi-poll-opt w-full text-left p-3 rounded-xl border border-gray-200 dark:border-neutral-800 hover:border-orange-400 cursor-pointer bg-gray-50/40 dark:bg-neutral-800/30 transition-all">
 							<div class="flex items-center justify-between text-xs gap-2">
-								<span class="font-medium text-[#111827] dark:text-neutral-200"><?php echo esc_html( $po[1] ); ?></span>
-								<span class="dpi-poll-pct hidden font-bold font-mono text-[#111827] dark:text-white shrink-0 tabular-nums"></span>
+								<span class="font-medium text-[#111827] dark:text-neutral-200"><?php echo esc_html( $po['label'] ); ?></span>
+								<span class="dpi-poll-pct <?php echo $dpi_poll['isOpen'] ? 'hidden' : ''; ?> font-bold font-mono text-[#111827] dark:text-white shrink-0 tabular-nums"><?php echo (int) $po['pct']; ?>%</span>
 							</div>
-							<div class="dpi-poll-bar hidden w-full bg-gray-200 dark:bg-neutral-700 h-1.5 rounded-full overflow-hidden mt-1.5">
-								<div class="dpi-poll-fill h-full bg-orange-600 transition-all duration-500" style="width: 0%;"></div>
+							<div class="dpi-poll-bar <?php echo $dpi_poll['isOpen'] ? 'hidden' : ''; ?> w-full bg-gray-200 dark:bg-neutral-700 h-1.5 rounded-full overflow-hidden mt-1.5">
+								<div class="dpi-poll-fill h-full bg-orange-600 transition-all duration-500" style="width: <?php echo $dpi_poll['isOpen'] ? '0' : (int) $po['pct']; ?>%;"></div>
 							</div>
 						</button>
 					<?php endforeach; ?>
 				</div>
 				<p id="dpi-poll-note" class="text-[11px] text-neutral-600 dark:text-neutral-400 mt-3 text-center">
-					<?php esc_html_e( 'Cast your vote to see real-time defense community results.', 'defencepostind' ); ?>
+					<?php echo $dpi_poll['isOpen'] ? esc_html__( 'Cast your vote to see real-time defense community results.', 'defencepostind' ) : esc_html__( 'Voting is closed — showing final verified results.', 'defencepostind' ); ?>
 				</p>
 			</div>
 		<?php endif; ?>
