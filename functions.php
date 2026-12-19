@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.3.1' );
+define( 'DPI_THEME_VERSION', '2.3.2' );
 
 /**
  * Core theme setup.
@@ -82,6 +82,7 @@ function defencepostind_assets() {
 				'restUrl'       => esc_url_raw( rest_url( 'dpi-stocks/v1/quotes' ) ),
 				'mode'          => $dpi_stk_cfg['mode'],
 				'defaultRegion' => $dpi_stk_cfg['default_region'],
+				'cacheMinutes'  => (int) $dpi_stk_cfg['cache_minutes'],
 			)
 		);
 	}

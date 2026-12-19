@@ -248,8 +248,10 @@
           cached = JSON.parse(localStorage.getItem(W_CACHE_KEY) || 'null');
           if (cached && cached.city && typeof cached.temp === 'number') {
             applyWeather(cached);
-            if (cached.country) saveGeoCountry(cached.country);
-            if (Date.now() - (cached.ts || 0) < W_TTL_MS) return;
+            if (cached.country) {
+              saveGeoCountry(cached.country);
+              if (Date.now() - (cached.ts || 0) < W_TTL_MS) return;
+            }
           }
         } catch (e) {}
       }
@@ -389,21 +391,22 @@
     stocksGrid.scrollTop = 0;
   };
 
-  var loadRegionalStocks = function (explicitRegion) {
+  var loadRegionalStocks = function (explicitRegion, forceFetch) {
     if (!stocksPanel || !stocksCfg || stocksCfg.mode !== 'auto' || !stocksCfg.restUrl) return;
     var region = explicitRegion || detectGeoStockRegion();
+    var ttlMs = Math.max(60000, ((stocksCfg.cacheMinutes || 5) * 60 * 1000));
 
     var cached = stocksMemCache[region];
-    if (cached && (Date.now() - cached.ts) < 5 * 60 * 1000) {
+    if (!forceFetch && cached && (Date.now() - cached.ts) < ttlMs) {
       renderRegionalStocks(cached.data);
       return;
     }
 
     var sep = stocksCfg.restUrl.indexOf('?') === -1 ? '?' : '&';
-    var url = stocksCfg.restUrl + sep + 'region=' + encodeURIComponent(region);
-    if (stocksMeta) stocksMeta.textContent = 'Syncing live quotes...';
+    var url = stocksCfg.restUrl + sep + 'region=' + encodeURIComponent(region) + '&_t=' + Date.now();
+    if (stocksMeta && !cached) stocksMeta.textContent = 'Syncing live quotes...';
 
-    fetch(url, { credentials: 'same-origin' })
+    fetch(url, { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (data && Array.isArray(data.items) && data.items.length) {
@@ -415,12 +418,23 @@
   };
 
   if (stocksPanel && stocksCfg && stocksCfg.mode === 'auto') {
+    // 1. Pre-load fresh regional stocks immediately so Defense Stocks tab is always up to date
+    loadRegionalStocks(null, true);
+
+    // 2. Auto-refresh silently in the background on the Dashboard's configured interval
+    var pollMs = Math.max(60000, ((stocksCfg.cacheMinutes || 5) * 60 * 1000));
+    setInterval(function () {
+      if (document.hidden) return;
+      loadRegionalStocks(null, true);
+    }, pollMs);
+
+    // 3. Immediately update if IP/GPS geolocation resolves a different country
     document.addEventListener('dpi:geo-detected', function (e) {
       var cc = e && e.detail && e.detail.country;
       if (!cc) return;
       var autoRegion = countryToStockRegion(cc);
-      if (activeSlot === 'market' && stocksLoadedRegion !== autoRegion) {
-        loadRegionalStocks(autoRegion);
+      if (stocksLoadedRegion !== autoRegion) {
+        loadRegionalStocks(autoRegion, true);
       }
     });
   }

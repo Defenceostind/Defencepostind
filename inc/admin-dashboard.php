@@ -31,6 +31,18 @@ function defencepostind_dashboard_assets( $hook ) {
 		DPI_THEME_VERSION,
 		true
 	);
+	if ( function_exists( 'defencepostind_stocks_get_settings' ) ) {
+		$stk_cfg = defencepostind_stocks_get_settings();
+		wp_localize_script(
+			'defencepostind-admin-dashboard',
+			'dpiDashStocks',
+			array(
+				'restUrl'       => esc_url_raw( rest_url( 'dpi-stocks/v1/quotes' ) ),
+				'defaultRegion' => $stk_cfg['default_region'],
+				'cacheMinutes'  => (int) $stk_cfg['cache_minutes'],
+			)
+		);
+	}
 }
 add_action( 'admin_enqueue_scripts', 'defencepostind_dashboard_assets' );
 
@@ -95,7 +107,7 @@ function defencepostind_handle_dashboard_controls_save() {
 				'provider'       => in_array( $provider, array( 'yahoo', 'twelvedata' ), true ) ? $provider : 'yahoo',
 				'api_key'        => $api_key,
 				'sort_by'        => in_array( $sort_by, array( 'top_gainers', 'top_movers', 'watchlist' ), true ) ? $sort_by : 'top_gainers',
-				'cache_minutes'  => in_array( $ttl, array( 5, 15, 30, 60 ), true ) ? $ttl : 15,
+				'cache_minutes'  => in_array( $ttl, array( 1, 2, 5, 15, 30, 60 ), true ) ? $ttl : 5,
 				'default_region' => in_array( $def_reg, $regions, true ) ? $def_reg : 'IN',
 				'watchlists'     => $watchlists,
 			);
@@ -522,10 +534,9 @@ function defencepostind_render_command_dashboard() {
 	if ( ! isset( $stocks_regions[ $preview_reg ] ) ) {
 		$preview_reg = 'IN';
 	}
-	$stocks_cached_preview = get_transient( 'dpi_stocks_cache_' . $preview_reg );
-	if ( ! is_array( $stocks_cached_preview ) ) {
-		$stocks_cached_preview = get_option( 'dpi_stocks_stale_' . $preview_reg, null );
-	}
+	$stocks_cached_preview = function_exists( 'defencepostind_stocks_get_quotes' )
+		? defencepostind_stocks_get_quotes( $preview_reg, false )
+		: null;
 	$stocks_refresh_url = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_stocks_refresh&region=' . $preview_reg ), 'dpi_stocks_refresh' );
 	$expo_badge         = get_theme_mod( 'dpi_expo_badge', 'Strategic Partner' );
 	$expo_title     = get_theme_mod( 'dpi_expo_title', 'DefExpo & Aero India Strategic Industry Summit 2026' );
@@ -813,8 +824,10 @@ function defencepostind_render_command_dashboard() {
 
 								<div class="dpi-cmd-inputs-2">
 									<div>
-										<label><?php esc_html_e( 'Cache Refresh', 'defencepostind' ); ?></label>
+										<label><?php esc_html_e( 'Auto-Refresh Interval', 'defencepostind' ); ?></label>
 										<select name="dpi_stocks_cache_minutes">
+											<option value="1" <?php selected( (int) $stocks_cfg['cache_minutes'], 1 ); ?>>1 min</option>
+											<option value="2" <?php selected( (int) $stocks_cfg['cache_minutes'], 2 ); ?>>2 min</option>
 											<option value="5" <?php selected( (int) $stocks_cfg['cache_minutes'], 5 ); ?>>5 min</option>
 											<option value="15" <?php selected( (int) $stocks_cfg['cache_minutes'], 15 ); ?>>15 min</option>
 											<option value="30" <?php selected( (int) $stocks_cfg['cache_minutes'], 30 ); ?>>30 min</option>
@@ -849,14 +862,14 @@ function defencepostind_render_command_dashboard() {
 									<?php endforeach; ?>
 								</div>
 
-								<!-- Cached Live Quotes Preview -->
-								<?php if ( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['items'] ) ) : ?>
-									<div class="dpi-stk-preview-box">
-										<div class="dpi-stk-preview-head">
-											<span><strong><?php echo esc_html( $stocks_cached_preview['regionLabel'] ); ?></strong> &bull; <?php echo esc_html( strtoupper( $stocks_cached_preview['provider'] ) ); ?> (<?php echo count( $stocks_cached_preview['items'] ); ?>)</span>
-											<span class="dpi-cmd-muted"><?php echo esc_html( human_time_diff( (int) $stocks_cached_preview['updatedAt'], current_time( 'timestamp' ) ) . ' ago' ); ?></span>
-										</div>
-										<div class="dpi-stk-preview-grid">
+								<!-- Live Auto-Refreshing Quotes Preview -->
+								<div class="dpi-stk-preview-box" id="dpi-dash-stk-preview" data-active-region="<?php echo esc_attr( $preview_reg ); ?>">
+									<div class="dpi-stk-preview-head">
+										<span id="dpi-dash-stk-head"><strong><?php echo esc_html( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['regionLabel'] ) ? $stocks_cached_preview['regionLabel'] : 'India Defense' ); ?></strong> &bull; <?php echo esc_html( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['provider'] ) ? strtoupper( $stocks_cached_preview['provider'] ) : 'YAHOO' ); ?> (<?php echo is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['items'] ) ? count( $stocks_cached_preview['items'] ) : 0; ?>)</span>
+										<span id="dpi-dash-stk-ts" class="dpi-cmd-muted"><?php echo esc_html( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['updatedHuman'] ) ? $stocks_cached_preview['updatedHuman'] : 'Syncing...' ); ?></span>
+									</div>
+									<div id="dpi-dash-stk-grid" class="dpi-stk-preview-grid">
+										<?php if ( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['items'] ) ) : ?>
 											<?php foreach ( $stocks_cached_preview['items'] as $q_item ) : ?>
 												<div class="dpi-stk-chip">
 													<span class="dpi-stk-chip-sym"><?php echo esc_html( $q_item['label'] ); ?></span>
@@ -864,13 +877,9 @@ function defencepostind_render_command_dashboard() {
 													<em class="<?php echo ! empty( $q_item['isNeg'] ) ? 'is-neg' : 'is-pos'; ?>"><?php echo esc_html( $q_item['change'] ); ?></em>
 												</div>
 											<?php endforeach; ?>
-										</div>
+										<?php endif; ?>
 									</div>
-								<?php else : ?>
-									<div class="dpi-cmd-muted" style="font-size:11px;padding:6px 8px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;">
-										<?php esc_html_e( 'Click "Refresh Now" above (or open Defense Stocks on the site) to populate live cached quotes.', 'defencepostind' ); ?>
-									</div>
-								<?php endif; ?>
+								</div>
 
 								<div style="border-top:1px solid #f1f5f9;padding-top:10px;margin-top:4px;">
 									<div class="dpi-cmd-subhead" style="margin-bottom:6px;"><?php esc_html_e( 'Defense Expo Spotlight Tab', 'defencepostind' ); ?></div>

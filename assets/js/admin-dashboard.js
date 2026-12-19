@@ -60,6 +60,42 @@
 
     var wlTabs = root.querySelectorAll('[data-wl-region]');
     var wlPanels = root.querySelectorAll('[data-wl-panel]');
+    var dashStkBox = document.getElementById('dpi-dash-stk-preview');
+    var dashStkHead = document.getElementById('dpi-dash-stk-head');
+    var dashStkTs = document.getElementById('dpi-dash-stk-ts');
+    var dashStkGrid = document.getElementById('dpi-dash-stk-grid');
+    var dashStkCfg = typeof window.dpiDashStocks === 'object' && window.dpiDashStocks ? window.dpiDashStocks : null;
+    var activeDashRegion = (dashStkBox && dashStkBox.getAttribute('data-active-region')) || (dashStkCfg && dashStkCfg.defaultRegion) || 'IN';
+
+    function escH(s) {
+      return String(s || '').replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
+    function syncDashStocksPreview(region) {
+      if (!dashStkCfg || !dashStkCfg.restUrl || !dashStkGrid) return;
+      var reg = region || activeDashRegion || 'IN';
+      activeDashRegion = reg;
+      var sep = dashStkCfg.restUrl.indexOf('?') === -1 ? '?' : '&';
+      if (dashStkTs) dashStkTs.textContent = 'Syncing ' + reg + '...';
+      fetch(dashStkCfg.restUrl + sep + 'region=' + encodeURIComponent(reg) + '&_t=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !Array.isArray(data.items) || !data.items.length) return;
+          if (dashStkHead) {
+            dashStkHead.innerHTML = '<strong>' + escH(data.regionLabel || reg) + '</strong> &bull; ' + escH(String(data.provider || 'YAHOO').toUpperCase()) + ' (' + data.items.length + ')';
+          }
+          if (dashStkTs) {
+            dashStkTs.textContent = data.updatedHuman || 'Just now';
+          }
+          dashStkGrid.innerHTML = data.items.map(function (st) {
+            return '<div class="dpi-stk-chip"><span class="dpi-stk-chip-sym">' + escH(st.label) + '</span><strong>' + escH(st.price) + '</strong><em class="' + (st.isNeg ? 'is-neg' : 'is-pos') + '">' + escH(st.change) + '</em></div>';
+          }).join('');
+        })
+        .catch(function () {});
+    }
+
     for (var w = 0; w < wlTabs.length; w++) {
       wlTabs[w].addEventListener('click', function () {
         var reg = this.getAttribute('data-wl-region');
@@ -69,7 +105,16 @@
         for (var b = 0; b < wlPanels.length; b++) {
           wlPanels[b].classList.toggle('is-active', wlPanels[b].getAttribute('data-wl-panel') === reg);
         }
+        syncDashStocksPreview(reg);
       });
+    }
+
+    if (dashStkCfg && dashStkCfg.restUrl && dashStkGrid) {
+      var dashPollMs = Math.max(60000, ((dashStkCfg.cacheMinutes || 5) * 60 * 1000));
+      setInterval(function () {
+        if (document.hidden) return;
+        syncDashStocksPreview(activeDashRegion);
+      }, dashPollMs);
     }
   }
 

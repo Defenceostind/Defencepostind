@@ -72,11 +72,11 @@ function defencepostind_stocks_default_settings() {
 	}
 
 	return array(
-		'mode'           => 'auto',        // 'auto' (geo live API) | 'manual' (static theme_mod lines)
+		'mode'           => 'auto',        // Always live geo-based auto-fetch
 		'provider'       => 'yahoo',       // 'yahoo' | 'twelvedata'
 		'api_key'        => '',            // Optional Twelve Data API key
 		'sort_by'        => 'top_gainers', // 'top_gainers' | 'top_movers' | 'watchlist'
-		'cache_minutes'  => 15,            // 5 | 15 | 30 | 60
+		'cache_minutes'  => 5,             // 1 | 2 | 5 | 15 | 30 | 60
 		'default_region' => 'IN',          // Fallback region if country cannot be matched
 		'watchlists'     => $watchlists,
 	);
@@ -110,7 +110,7 @@ function defencepostind_stocks_get_settings() {
 		$settings['sort_by'] = 'top_gainers';
 	}
 	$ttl = absint( $settings['cache_minutes'] );
-	$settings['cache_minutes'] = in_array( $ttl, array( 5, 15, 30, 60 ), true ) ? $ttl : 15;
+	$settings['cache_minutes'] = in_array( $ttl, array( 1, 2, 5, 15, 30, 60 ), true ) ? $ttl : 5;
 
 	$valid_regions = array_keys( defencepostind_stocks_regions_meta() );
 	if ( ! in_array( $settings['default_region'], $valid_regions, true ) ) {
@@ -544,12 +544,20 @@ function defencepostind_stocks_get_quotes( $region = '', $force_refresh = false 
 
 	$transient_key = 'dpi_stocks_cache_' . $region;
 	$stale_key     = 'dpi_stocks_stale_' . $region;
+	$ttl_seconds   = max( 60, absint( $settings['cache_minutes'] ) * MINUTE_IN_SECONDS );
+	$now_utc       = time();
 
 	if ( ! $force_refresh ) {
 		$cached = get_transient( $transient_key );
 		if ( is_array( $cached ) && ! empty( $cached['items'] ) ) {
-			$cached['updatedHuman'] = human_time_diff( (int) $cached['updatedAt'], current_time( 'timestamp' ) ) . ' ago';
-			return $cached;
+			$age = isset( $cached['updatedUtc'] )
+				? ( $now_utc - (int) $cached['updatedUtc'] )
+				: ( current_time( 'timestamp' ) - (int) $cached['updatedAt'] );
+			if ( $age >= 0 && $age < $ttl_seconds ) {
+				$cached['updatedHuman'] = ( $age < 60 ) ? 'Just now' : human_time_diff( (int) $cached['updatedAt'], current_time( 'timestamp' ) ) . ' ago';
+				$cached['cacheMinutes'] = (int) $settings['cache_minutes'];
+				return $cached;
+			}
 		}
 	}
 
@@ -584,11 +592,13 @@ function defencepostind_stocks_get_quotes( $region = '', $force_refresh = false 
 			'items'        => $sorted,
 			'totalFetched' => count( $quotes ),
 			'updatedAt'    => $now_ts,
+			'updatedUtc'   => $now_utc,
 			'updatedHuman' => 'Just now',
+			'cacheMinutes' => (int) $settings['cache_minutes'],
 			'isFallback'   => false,
 		);
 
-		set_transient( $transient_key, $payload, $settings['cache_minutes'] * MINUTE_IN_SECONDS );
+		set_transient( $transient_key, $payload, $ttl_seconds );
 		update_option( $stale_key, $payload, false );
 		return $payload;
 	}
@@ -646,6 +656,36 @@ function defencepostind_stocks_register_rest() {
 	);
 }
 add_action( 'rest_api_init', 'defencepostind_stocks_register_rest' );
+
+/**
+ * Register custom WP-Cron intervals & automatic background refresh for Defense Stocks.
+ */
+function defencepostind_stocks_cron_schedules( $schedules ) {
+	$schedules['dpi_every_5m'] = array(
+		'interval' => 5 * MINUTE_IN_SECONDS,
+		'display'  => __( 'Every 5 Minutes (Defense Stocks)', 'defencepostind' ),
+	);
+	$schedules['dpi_every_15m'] = array(
+		'interval' => 15 * MINUTE_IN_SECONDS,
+		'display'  => __( 'Every 15 Minutes (Defense Stocks)', 'defencepostind' ),
+	);
+	return $schedules;
+}
+add_filter( 'cron_schedules', 'defencepostind_stocks_cron_schedules' );
+
+function defencepostind_stocks_ensure_cron() {
+	if ( ! wp_next_scheduled( 'dpi_stocks_cron_refresh' ) ) {
+		wp_schedule_event( time() + 60, 'dpi_every_5m', 'dpi_stocks_cron_refresh' );
+	}
+}
+add_action( 'init', 'defencepostind_stocks_ensure_cron' );
+
+function defencepostind_stocks_run_cron() {
+	$settings = defencepostind_stocks_get_settings();
+	// Refresh default region automatically; other regions refresh on demand when their TTL expires.
+	defencepostind_stocks_get_quotes( $settings['default_region'], false );
+}
+add_action( 'dpi_stocks_cron_refresh', 'defencepostind_stocks_run_cron' );
 
 /**
  * Admin POST action: Force-refresh cached Defense Stocks quotes immediately.
