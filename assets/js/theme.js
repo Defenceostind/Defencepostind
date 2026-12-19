@@ -121,7 +121,17 @@
       }
     };
 
-    var fetchMeteo = function (lat, lon, city, source) {
+    var GEO_COUNTRY_KEY = 'dpi_geo_country_v1';
+    var saveGeoCountry = function (cc) {
+      if (!cc) return;
+      var code = String(cc).trim().toUpperCase();
+      if (!/^[A-Z]{2}$/.test(code)) return;
+      try { localStorage.setItem(GEO_COUNTRY_KEY, code); } catch (e) {}
+      try { document.dispatchEvent(new CustomEvent('dpi:geo-detected', { detail: { country: code } })); } catch (e) {}
+    };
+
+    var fetchMeteo = function (lat, lon, city, source, country) {
+      if (country) saveGeoCountry(country);
       var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(lat) +
         '&longitude=' + encodeURIComponent(lon) +
         '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m' +
@@ -143,6 +153,7 @@
         }
         var payload = {
           city: city || 'New Delhi (HQ)',
+          country: country || '',
           lat: lat,
           lon: lon,
           temp: Math.round(data.current.temperature_2m),
@@ -163,24 +174,24 @@
 
     var tzFallback = function () {
       var map = {
-        'Asia/Kolkata': { lat: 28.6139, lon: 77.209, city: 'New Delhi' },
-        'Asia/Calcutta': { lat: 28.6139, lon: 77.209, city: 'New Delhi' },
-        'America/New_York': { lat: 40.7128, lon: -74.006, city: 'New York' },
-        'America/Los_Angeles': { lat: 34.0522, lon: -118.2437, city: 'Los Angeles' },
-        'America/Chicago': { lat: 41.8781, lon: -87.6298, city: 'Chicago' },
-        'Europe/London': { lat: 51.5074, lon: -0.1278, city: 'London' },
-        'Europe/Paris': { lat: 48.8566, lon: 2.3522, city: 'Paris' },
-        'Europe/Berlin': { lat: 52.52, lon: 13.405, city: 'Berlin' },
-        'Asia/Dubai': { lat: 25.2048, lon: 55.2708, city: 'Dubai' },
-        'Asia/Singapore': { lat: 1.3521, lon: 103.8198, city: 'Singapore' },
-        'Asia/Tokyo': { lat: 35.6762, lon: 139.6503, city: 'Tokyo' },
-        'Australia/Sydney': { lat: -33.8688, lon: 151.2093, city: 'Sydney' }
+        'Asia/Kolkata': { lat: 28.6139, lon: 77.209, city: 'New Delhi', country: 'IN' },
+        'Asia/Calcutta': { lat: 28.6139, lon: 77.209, city: 'New Delhi', country: 'IN' },
+        'America/New_York': { lat: 40.7128, lon: -74.006, city: 'New York', country: 'US' },
+        'America/Los_Angeles': { lat: 34.0522, lon: -118.2437, city: 'Los Angeles', country: 'US' },
+        'America/Chicago': { lat: 41.8781, lon: -87.6298, city: 'Chicago', country: 'US' },
+        'Europe/London': { lat: 51.5074, lon: -0.1278, city: 'London', country: 'GB' },
+        'Europe/Paris': { lat: 48.8566, lon: 2.3522, city: 'Paris', country: 'FR' },
+        'Europe/Berlin': { lat: 52.52, lon: 13.405, city: 'Berlin', country: 'DE' },
+        'Asia/Dubai': { lat: 25.2048, lon: 55.2708, city: 'Dubai', country: 'AE' },
+        'Asia/Singapore': { lat: 1.3521, lon: 103.8198, city: 'Singapore', country: 'SG' },
+        'Asia/Tokyo': { lat: 35.6762, lon: 139.6503, city: 'Tokyo', country: 'JP' },
+        'Australia/Sydney': { lat: -33.8688, lon: 151.2093, city: 'Sydney', country: 'AU' }
       };
       try {
         var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         if (tz && map[tz]) return map[tz];
       } catch (e) {}
-      return { lat: 28.6139, lon: 77.209, city: 'New Delhi (HQ)' };
+      return { lat: 28.6139, lon: 77.209, city: 'New Delhi (HQ)', country: 'IN' };
     };
 
     // Silent IP lookup chain: ipwho.is -> get.geojs.io -> ipapi.co -> timezone fallback
@@ -190,7 +201,7 @@
           url: 'https://ipwho.is/',
           parse: function (d) {
             if (d && d.success !== false && d.city && d.latitude != null && d.longitude != null) {
-              return { lat: Number(d.latitude), lon: Number(d.longitude), city: String(d.city) };
+              return { lat: Number(d.latitude), lon: Number(d.longitude), city: String(d.city), country: String(d.country_code || '') };
             }
             return null;
           }
@@ -199,7 +210,7 @@
           url: 'https://get.geojs.io/v1/ip/geo.json',
           parse: function (d) {
             if (d && d.city && d.latitude && d.longitude) {
-              return { lat: Number(d.latitude), lon: Number(d.longitude), city: String(d.city) };
+              return { lat: Number(d.latitude), lon: Number(d.longitude), city: String(d.city), country: String(d.country_code || '') };
             }
             return null;
           }
@@ -208,7 +219,7 @@
           url: 'https://ipapi.co/json/',
           parse: function (d) {
             if (d && !d.error && d.city && d.latitude != null && d.longitude != null) {
-              return { lat: Number(d.latitude), lon: Number(d.longitude), city: String(d.city) };
+              return { lat: Number(d.latitude), lon: Number(d.longitude), city: String(d.city), country: String(d.country_code || '') };
             }
             return null;
           }
@@ -226,7 +237,7 @@
       };
 
       return tryNext(0).then(function (loc) {
-        return fetchMeteo(loc.lat, loc.lon, loc.city, 'ip');
+        return fetchMeteo(loc.lat, loc.lon, loc.city, 'ip', loc.country || '');
       });
     };
 
@@ -237,12 +248,13 @@
           cached = JSON.parse(localStorage.getItem(W_CACHE_KEY) || 'null');
           if (cached && cached.city && typeof cached.temp === 'number') {
             applyWeather(cached);
+            if (cached.country) saveGeoCountry(cached.country);
             if (Date.now() - (cached.ts || 0) < W_TTL_MS) return;
           }
         } catch (e) {}
       }
       if (cached && cached.source === 'gps' && isFinite(cached.lat) && isFinite(cached.lon)) {
-        fetchMeteo(cached.lat, cached.lon, cached.city, 'gps');
+        fetchMeteo(cached.lat, cached.lon, cached.city, 'gps', cached.country || '');
         return;
       }
       detectByIp();
@@ -261,7 +273,8 @@
                 4500
               ).then(function (geo) {
                 var city = (geo && (geo.city || geo.locality || geo.principalSubdivision)) || 'Local Area';
-                return fetchMeteo(lat, lon, city, 'gps');
+                var cc = (geo && geo.countryCode) || '';
+                return fetchMeteo(lat, lon, city, 'gps', cc);
               });
             },
             function () { detectByIp(); },
@@ -305,7 +318,11 @@
     slotTabs.forEach(function (tab) {
       tab.addEventListener('click', function () {
         var target = tab.getAttribute('data-slot-tab');
-        renderSlot(activeSlot === target ? 'adSlot' : target);
+        var next = activeSlot === target ? 'adSlot' : target;
+        renderSlot(next);
+        if (next === 'market' && typeof loadRegionalStocks === 'function') {
+          loadRegionalStocks();
+        }
       });
     });
     document.addEventListener('click', function (e) {
@@ -316,6 +333,94 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && activeSlot !== 'adSlot') {
         renderSlot('adSlot');
+      }
+    });
+  }
+
+  // 4b. Geo-Based Live Defense Stocks Loader (strictly auto-detected from visitor location + vertical scroll)
+  var stocksPanel = document.getElementById('dpi-stocks-panel');
+  var stocksHeading = document.getElementById('dpi-stocks-heading');
+  var stocksMeta = document.getElementById('dpi-stocks-meta');
+  var stocksGrid = document.getElementById('dpi-stocks-grid');
+  var stocksCfg = typeof window.dpiStocksConfig === 'object' && window.dpiStocksConfig ? window.dpiStocksConfig : null;
+  var stocksMemCache = {};
+  var stocksLoadedRegion = null;
+
+  var countryToStockRegion = function (cc) {
+    var code = String(cc || '').trim().toUpperCase();
+    if (code === 'IN') return 'IN';
+    if (code === 'US' || code === 'CA' || code === 'MX') return 'US';
+    if (['GB', 'UK', 'DE', 'FR', 'IT', 'ES', 'NL', 'BE', 'SE', 'NO', 'FI', 'DK', 'PL', 'CH', 'AT', 'IE', 'PT', 'CZ', 'GR', 'RO', 'HU', 'UA', 'SK', 'BG', 'HR'].indexOf(code) !== -1) return 'EU';
+    if (['JP', 'KR', 'AU', 'NZ', 'SG', 'TW', 'MY', 'TH', 'ID', 'VN', 'PH', 'HK'].indexOf(code) !== -1) return 'APAC';
+    return 'GLOBAL';
+  };
+
+  var detectGeoStockRegion = function () {
+    try {
+      var savedCountry = localStorage.getItem('dpi_geo_country_v1');
+      if (savedCountry) return countryToStockRegion(savedCountry);
+    } catch (e) {}
+    return (stocksCfg && stocksCfg.defaultRegion) || (stocksPanel && stocksPanel.getAttribute('data-stocks-region')) || 'IN';
+  };
+
+  var renderRegionalStocks = function (data) {
+    if (!data || !Array.isArray(data.items) || !data.items.length || !stocksGrid) return;
+    if (stocksHeading && data.regionLabel) {
+      var suffix = data.sortBy === 'top_gainers' ? ' — Top Performers' : (data.sortBy === 'top_movers' ? ' — Top Movers' : '');
+      stocksHeading.textContent = data.regionLabel + suffix;
+    }
+    if (stocksMeta) {
+      var metaParts = [];
+      if (data.exchanges) metaParts.push(data.exchanges);
+      if (data.updatedHuman && data.updatedHuman !== 'Manual') metaParts.push(data.updatedHuman);
+      stocksMeta.textContent = metaParts.join(' • ');
+    }
+    if (data.region) {
+      stocksLoadedRegion = data.region;
+    }
+    stocksGrid.innerHTML = data.items.map(function (st) {
+      var colorClass = st.isNeg ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400';
+      return '<div class="bg-white dark:bg-[#121824] p-1.5 sm:p-2 rounded-lg border border-gray-200/70 dark:border-neutral-800/90 text-center flex flex-col justify-center tabular-nums">' +
+        '<div class="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 truncate" title="' + escHtml(st.symbol || st.label) + '">' + escHtml(st.label) + '</div>' +
+        '<div class="text-xs sm:text-[13px] font-bold text-neutral-900 dark:text-white leading-tight my-0.5">' + escHtml(st.price) + '</div>' +
+        '<div class="text-[10px] font-bold ' + colorClass + '">' + escHtml(st.change) + '</div>' +
+      '</div>';
+    }).join('');
+    stocksGrid.scrollTop = 0;
+  };
+
+  var loadRegionalStocks = function (explicitRegion) {
+    if (!stocksPanel || !stocksCfg || stocksCfg.mode !== 'auto' || !stocksCfg.restUrl) return;
+    var region = explicitRegion || detectGeoStockRegion();
+
+    var cached = stocksMemCache[region];
+    if (cached && (Date.now() - cached.ts) < 5 * 60 * 1000) {
+      renderRegionalStocks(cached.data);
+      return;
+    }
+
+    var sep = stocksCfg.restUrl.indexOf('?') === -1 ? '?' : '&';
+    var url = stocksCfg.restUrl + sep + 'region=' + encodeURIComponent(region);
+    if (stocksMeta) stocksMeta.textContent = 'Syncing live quotes...';
+
+    fetch(url, { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && Array.isArray(data.items) && data.items.length) {
+          stocksMemCache[region] = { ts: Date.now(), data: data };
+          renderRegionalStocks(data);
+        }
+      })
+      .catch(function () {});
+  };
+
+  if (stocksPanel && stocksCfg && stocksCfg.mode === 'auto') {
+    document.addEventListener('dpi:geo-detected', function (e) {
+      var cc = e && e.detail && e.detail.country;
+      if (!cc) return;
+      var autoRegion = countryToStockRegion(cc);
+      if (activeSlot === 'market' && stocksLoadedRegion !== autoRegion) {
+        loadRegionalStocks(autoRegion);
       }
     });
   }

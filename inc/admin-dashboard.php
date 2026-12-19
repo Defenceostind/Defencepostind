@@ -1,0 +1,1221 @@
+<?php
+/**
+ * DefencePostInd Tactical Command Center — Unified WordPress Admin Dashboard
+ * Full Site Controls (Modules, Stocks, Expo, Poll, Newsletter, Social), Editorial Desk,
+ * Quiz & Leaderboard Monitor, Interactive Plugin Command Drawer & System Health.
+ *
+ * @package DefencePostInd
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Enqueue Command Dashboard CSS & JS only on wp-admin/index.php.
+ */
+function defencepostind_dashboard_assets( $hook ) {
+	if ( 'index.php' !== $hook ) {
+		return;
+	}
+	wp_enqueue_style(
+		'defencepostind-admin-dashboard',
+		get_template_directory_uri() . '/assets/css/admin-dashboard.css',
+		array(),
+		DPI_THEME_VERSION
+	);
+	wp_enqueue_script(
+		'defencepostind-admin-dashboard',
+		get_template_directory_uri() . '/assets/js/admin-dashboard.js',
+		array(),
+		DPI_THEME_VERSION,
+		true
+	);
+}
+add_action( 'admin_enqueue_scripts', 'defencepostind_dashboard_assets' );
+
+/**
+ * Handle Full Live Site Controls Save (all 4 tabs: General, Stocks/Expo, Poll/Newsletter, Social).
+ */
+function defencepostind_handle_dashboard_controls_save() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_dashboard_controls' );
+
+	$section = isset( $_POST['dpi_control_tab'] ) ? sanitize_key( wp_unslash( $_POST['dpi_control_tab'] ) ) : 'general';
+
+	if ( 'general' === $section ) {
+		$toggles = array( 'dpi_hero_show', 'dpi_show_community', 'dpi_show_top_dossiers', 'dpi_show_newsletter', 'dpi_show_poll', 'dpi_show_tags' );
+		foreach ( $toggles as $key ) {
+			set_theme_mod( $key, ! empty( $_POST[ $key ] ) ? 1 : 0 );
+		}
+		$text_fields = array( 'dpi_defcon_label', 'dpi_hero_badge', 'dpi_hero_author_subtitle', 'dpi_community_badge' );
+		foreach ( $text_fields as $key ) {
+			if ( isset( $_POST[ $key ] ) ) {
+				set_theme_mod( $key, sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) );
+			}
+		}
+		if ( isset( $_POST['dpi_hero_count'] ) ) {
+			set_theme_mod( 'dpi_hero_count', max( 1, min( 6, absint( $_POST['dpi_hero_count'] ) ) ) );
+		}
+		if ( isset( $_POST['dpi_top_dossiers_count'] ) ) {
+			set_theme_mod( 'dpi_top_dossiers_count', max( 1, min( 10, absint( $_POST['dpi_top_dossiers_count'] ) ) ) );
+		}
+		if ( isset( $_POST['dpi_ad_cta_url'] ) ) {
+			set_theme_mod( 'dpi_ad_cta_url', esc_url_raw( wp_unslash( $_POST['dpi_ad_cta_url'] ) ) );
+		}
+	} elseif ( 'stocks' === $section ) {
+		if ( function_exists( 'defencepostind_stocks_get_settings' ) && function_exists( 'defencepostind_stocks_regions_meta' ) ) {
+			$existing = defencepostind_stocks_get_settings();
+			$regions  = array_keys( defencepostind_stocks_regions_meta() );
+
+			$mode     = isset( $_POST['dpi_stocks_mode'] ) ? sanitize_key( wp_unslash( $_POST['dpi_stocks_mode'] ) ) : 'auto';
+			$provider = isset( $_POST['dpi_stocks_provider'] ) ? sanitize_key( wp_unslash( $_POST['dpi_stocks_provider'] ) ) : 'yahoo';
+			$sort_by  = isset( $_POST['dpi_stocks_sort_by'] ) ? sanitize_key( wp_unslash( $_POST['dpi_stocks_sort_by'] ) ) : 'top_gainers';
+			$ttl      = isset( $_POST['dpi_stocks_cache_minutes'] ) ? absint( $_POST['dpi_stocks_cache_minutes'] ) : 15;
+			$def_reg  = isset( $_POST['dpi_stocks_default_region'] ) ? strtoupper( sanitize_key( wp_unslash( $_POST['dpi_stocks_default_region'] ) ) ) : 'IN';
+
+			$api_key = $existing['api_key'];
+			if ( ! empty( $_POST['dpi_stocks_clear_api_key'] ) ) {
+				$api_key = '';
+			} elseif ( isset( $_POST['dpi_stocks_api_key'] ) && '' !== trim( (string) wp_unslash( $_POST['dpi_stocks_api_key'] ) ) ) {
+				$api_key = sanitize_text_field( wp_unslash( $_POST['dpi_stocks_api_key'] ) );
+			}
+
+			$watchlists = $existing['watchlists'];
+			foreach ( $regions as $r_code ) {
+				$field = 'dpi_stocks_wl_' . strtolower( $r_code );
+				if ( isset( $_POST[ $field ] ) ) {
+					$watchlists[ $r_code ] = sanitize_textarea_field( wp_unslash( $_POST[ $field ] ) );
+				}
+			}
+
+			$updated_settings = array(
+				'mode'           => in_array( $mode, array( 'auto', 'manual' ), true ) ? $mode : 'auto',
+				'provider'       => in_array( $provider, array( 'yahoo', 'twelvedata' ), true ) ? $provider : 'yahoo',
+				'api_key'        => $api_key,
+				'sort_by'        => in_array( $sort_by, array( 'top_gainers', 'top_movers', 'watchlist' ), true ) ? $sort_by : 'top_gainers',
+				'cache_minutes'  => in_array( $ttl, array( 5, 15, 30, 60 ), true ) ? $ttl : 15,
+				'default_region' => in_array( $def_reg, $regions, true ) ? $def_reg : 'IN',
+				'watchlists'     => $watchlists,
+			);
+
+			update_option( 'dpi_stocks_settings', $updated_settings, false );
+			defencepostind_stocks_clear_cache( 'ALL' );
+		}
+
+		if ( isset( $_POST['dpi_stocks_lines'] ) ) {
+			set_theme_mod( 'dpi_stocks_lines', sanitize_textarea_field( wp_unslash( $_POST['dpi_stocks_lines'] ) ) );
+		}
+		foreach ( array( 'dpi_expo_badge', 'dpi_expo_title', 'dpi_expo_cta_label' ) as $key ) {
+			if ( isset( $_POST[ $key ] ) ) {
+				set_theme_mod( $key, sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) );
+			}
+		}
+		if ( isset( $_POST['dpi_expo_desc'] ) ) {
+			set_theme_mod( 'dpi_expo_desc', sanitize_textarea_field( wp_unslash( $_POST['dpi_expo_desc'] ) ) );
+		}
+		if ( isset( $_POST['dpi_expo_cta_url'] ) ) {
+			set_theme_mod( 'dpi_expo_cta_url', esc_url_raw( wp_unslash( $_POST['dpi_expo_cta_url'] ) ) );
+		}
+	} elseif ( 'poll' === $section ) {
+		if ( isset( $_POST['dpi_nl_heading'] ) ) {
+			set_theme_mod( 'dpi_nl_heading', sanitize_text_field( wp_unslash( $_POST['dpi_nl_heading'] ) ) );
+		}
+		if ( isset( $_POST['dpi_nl_subtext'] ) ) {
+			set_theme_mod( 'dpi_nl_subtext', sanitize_textarea_field( wp_unslash( $_POST['dpi_nl_subtext'] ) ) );
+		}
+		if ( isset( $_POST['dpi_poll_question'] ) ) {
+			set_theme_mod( 'dpi_poll_question', sanitize_textarea_field( wp_unslash( $_POST['dpi_poll_question'] ) ) );
+		}
+		for ( $i = 1; $i <= 4; $i++ ) {
+			if ( isset( $_POST[ 'dpi_poll_opt_' . $i ] ) ) {
+				set_theme_mod( 'dpi_poll_opt_' . $i, sanitize_text_field( wp_unslash( $_POST[ 'dpi_poll_opt_' . $i ] ) ) );
+			}
+			if ( isset( $_POST[ 'dpi_poll_votes_' . $i ] ) ) {
+				set_theme_mod( 'dpi_poll_votes_' . $i, absint( $_POST[ 'dpi_poll_votes_' . $i ] ) );
+			}
+		}
+	} elseif ( 'social' === $section ) {
+		foreach ( array( 'twitter', 'youtube', 'facebook', 'instagram' ) as $net ) {
+			if ( isset( $_POST[ 'dpi_social_' . $net ] ) ) {
+				set_theme_mod( 'dpi_social_' . $net, esc_url_raw( wp_unslash( $_POST[ 'dpi_social_' . $net ] ) ) );
+			}
+			if ( isset( $_POST[ 'dpi_social_' . $net . '_count' ] ) ) {
+				set_theme_mod( 'dpi_social_' . $net . '_count', sanitize_text_field( wp_unslash( $_POST[ 'dpi_social_' . $net . '_count' ] ) ) );
+			}
+			if ( isset( $_POST[ 'dpi_social_' . $net . '_label' ] ) ) {
+				set_theme_mod( 'dpi_social_' . $net . '_label', sanitize_text_field( wp_unslash( $_POST[ 'dpi_social_' . $net . '_label' ] ) ) );
+			}
+		}
+	}
+
+	do_action( 'litespeed_purge_all' );
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=saved&dpi_tab=' . $section ) );
+	exit;
+}
+add_action( 'admin_post_dpi_dashboard_controls_save', 'defencepostind_handle_dashboard_controls_save' );
+
+/**
+ * Handle 1-click Quick Draft creation.
+ */
+function defencepostind_handle_dashboard_quick_draft() {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_dashboard_quick_draft' );
+
+	$title   = isset( $_POST['dpi_draft_title'] ) ? sanitize_text_field( wp_unslash( $_POST['dpi_draft_title'] ) ) : '';
+	$content = isset( $_POST['dpi_draft_content'] ) ? wp_kses_post( wp_unslash( $_POST['dpi_draft_content'] ) ) : '';
+	$cat_id  = isset( $_POST['dpi_draft_cat'] ) ? absint( $_POST['dpi_draft_cat'] ) : 0;
+
+	if ( '' !== $title ) {
+		$post_id = wp_insert_post(
+			array(
+				'post_title'    => $title,
+				'post_content'  => $content,
+				'post_status'   => 'draft',
+				'post_type'     => 'post',
+				'post_category' => $cat_id ? array( $cat_id ) : array(),
+			)
+		);
+		if ( $post_id && ! is_wp_error( $post_id ) ) {
+			wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=draft_created&dpi_draft_id=' . (int) $post_id ) );
+			exit;
+		}
+	}
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=draft_empty' ) );
+	exit;
+}
+add_action( 'admin_post_dpi_dashboard_quick_draft', 'defencepostind_handle_dashboard_quick_draft' );
+
+/**
+ * Handle 1-click Cache Purge & Flush Permalinks.
+ */
+function defencepostind_handle_dashboard_system_action() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_dashboard_sys_action' );
+
+	$act = isset( $_GET['sys_act'] ) ? sanitize_key( wp_unslash( $_GET['sys_act'] ) ) : 'purge_all';
+	if ( 'purge_all' === $act ) {
+		do_action( 'litespeed_purge_all' );
+		if ( function_exists( 'wp_cache_flush' ) ) {
+			wp_cache_flush();
+		}
+		$msg = 'cache_purged';
+	} elseif ( 'purge_object' === $act ) {
+		if ( function_exists( 'wp_cache_flush' ) ) {
+			wp_cache_flush();
+		}
+		do_action( 'litespeed_purge_all_object' );
+		$msg = 'obj_purged';
+	} elseif ( 'flush_rewrites' === $act ) {
+		flush_rewrite_rules();
+		$msg = 'rewrites_flushed';
+	} else {
+		$msg = 'cache_purged';
+	}
+
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=' . $msg ) );
+	exit;
+}
+add_action( 'admin_post_dpi_dashboard_sys_action', 'defencepostind_handle_dashboard_system_action' );
+
+/**
+ * Handle 1-click Plugin Activate / Deactivate right from the Dashboard Plugin Command Center.
+ */
+function defencepostind_handle_dashboard_plugin_toggle() {
+	if ( ! current_user_can( 'activate_plugins' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_dashboard_plugin_toggle' );
+
+	require_once ABSPATH . 'wp-admin/includes/plugin.php';
+
+	$plugin_file = isset( $_GET['plugin'] ) ? sanitize_text_field( wp_unslash( $_GET['plugin'] ) ) : '';
+	$mode        = isset( $_GET['mode'] ) ? sanitize_key( wp_unslash( $_GET['mode'] ) ) : '';
+	$all_plugins = get_plugins();
+
+	if ( '' !== $plugin_file && isset( $all_plugins[ $plugin_file ] ) ) {
+		if ( 'activate' === $mode && ! is_plugin_active( $plugin_file ) ) {
+			activate_plugin( $plugin_file );
+			do_action( 'litespeed_purge_all' );
+			wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=plugin_activated&dpi_plugin_open=all' ) );
+			exit;
+		} elseif ( 'deactivate' === $mode && is_plugin_active( $plugin_file ) ) {
+			deactivate_plugins( $plugin_file );
+			do_action( 'litespeed_purge_all' );
+			wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=plugin_deactivated&dpi_plugin_open=all' ) );
+			exit;
+		}
+	}
+
+	wp_safe_redirect( admin_url( 'index.php' ) );
+	exit;
+}
+add_action( 'admin_post_dpi_dashboard_plugin_toggle', 'defencepostind_handle_dashboard_plugin_toggle' );
+
+/**
+ * Inspect installed plugins & plugin-specific live telemetry (never exposes secrets/keys).
+ */
+function defencepostind_get_plugins_command_data() {
+	if ( ! function_exists( 'get_plugins' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+
+	$installed = get_plugins();
+	$updates   = get_site_transient( 'update_plugins' );
+	$update_rs = ( is_object( $updates ) && ! empty( $updates->response ) ) ? $updates->response : array();
+
+	$list         = array();
+	$active_count = 0;
+	$update_count = 0;
+
+	foreach ( $installed as $file => $meta ) {
+		$active  = is_plugin_active( $file );
+		$new_ver = isset( $update_rs[ $file ]->new_version ) ? (string) $update_rs[ $file ]->new_version : '';
+		if ( $active ) {
+			$active_count++;
+		}
+		if ( '' !== $new_ver ) {
+			$update_count++;
+		}
+		$list[] = array(
+			'file'       => $file,
+			'slug'       => dirname( $file ),
+			'name'       => $meta['Name'],
+			'version'    => $meta['Version'],
+			'active'     => $active,
+			'newVersion' => $new_ver,
+			'desc'       => wp_trim_words( wp_strip_all_tags( $meta['Description'] ), 14 ),
+		);
+	}
+
+	// Count widgets in key theme ad slots & sidebars.
+	$sidebars_widgets = wp_get_sidebars_widgets();
+	$count_widgets    = function ( $id ) use ( $sidebars_widgets ) {
+		return isset( $sidebars_widgets[ $id ] ) && is_array( $sidebars_widgets[ $id ] ) ? count( $sidebars_widgets[ $id ] ) : 0;
+	};
+
+	// WP Mail SMTP non-secret config summary.
+	$wpms_opt    = get_option( 'wp_mail_smtp', array() );
+	$wpms_mailer = isset( $wpms_opt['mail']['mailer'] ) ? (string) $wpms_opt['mail']['mailer'] : 'default';
+	$wpms_from   = isset( $wpms_opt['mail']['from_email'] ) ? (string) $wpms_opt['mail']['from_email'] : get_option( 'admin_email' );
+
+	// UpdraftPlus last backup timestamp if stored.
+	$updraft_hist = get_option( 'updraft_backup_history', array() );
+	$last_backup  = 'None recorded yet';
+	if ( is_array( $updraft_hist ) && ! empty( $updraft_hist ) ) {
+		$keys = array_keys( $updraft_hist );
+		rsort( $keys );
+		if ( ! empty( $keys[0] ) && is_numeric( $keys[0] ) ) {
+			$last_backup = wp_date( 'M j, Y g:i A', (int) $keys[0] );
+		}
+	}
+
+	// Rank Math SEO coverage check (published posts with focus keyword).
+	global $wpdb;
+	$rm_with_kw = (int) $wpdb->get_var(
+		"SELECT COUNT(DISTINCT p.ID) FROM {$wpdb->posts} p
+		 INNER JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
+		 WHERE p.post_type = 'post' AND p.post_status = 'publish'
+		 AND pm.meta_key = 'rank_math_focus_keyword' AND pm.meta_value != ''"
+	);
+
+	// Database size in MB.
+	$db_size_mb = (float) $wpdb->get_var(
+		$wpdb->prepare(
+			'SELECT ROUND(SUM(data_length + index_length) / 1024 / 1024, 2) FROM information_schema.TABLES WHERE table_schema = %s',
+			DB_NAME
+		)
+	);
+
+	return array(
+		'allPlugins'   => $list,
+		'totalCount'   => count( $list ),
+		'activeCount'  => $active_count,
+		'updateCount'  => $update_count,
+		'blogPublic'   => '1' === (string) get_option( 'blog_public', '1' ),
+		'objCache'     => file_exists( WP_CONTENT_DIR . '/object-cache.php' ),
+		'wpmsMailer'   => strtoupper( $wpms_mailer ),
+		'wpmsFrom'     => $wpms_from,
+		'lastBackup'   => $last_backup,
+		'rmWithKw'     => $rm_with_kw,
+		'dbSizeMb'     => $db_size_mb,
+		'memLimit'     => ini_get( 'memory_limit' ),
+		'uploadLimit'  => size_format( wp_max_upload_size() ),
+		'adSlots'      => array(
+			'header'    => $count_widgets( 'header-ad-slot' ),
+			'sidebar'   => $count_widgets( 'primary-sidebar' ),
+			'quizLeft'  => $count_widgets( 'quiz-left-ad' ),
+			'quizRight' => $count_widgets( 'quiz-right-ad' ),
+		),
+	);
+}
+
+/**
+ * Gather all live Command Dashboard telemetry & control data.
+ */
+function defencepostind_get_dashboard_telemetry() {
+	global $wpdb;
+
+	$post_counts    = wp_count_posts( 'post' );
+	$page_counts    = wp_count_posts( 'page' );
+	$quiz_counts    = wp_count_posts( 'dpi_quiz' );
+	$comment_counts = wp_count_comments();
+	$media_counts   = wp_count_posts( 'attachment' );
+	$update_data    = wp_get_update_data();
+
+	$all_quizzes   = get_posts(
+		array(
+			'post_type'      => 'dpi_quiz',
+			'post_status'    => array( 'publish', 'draft' ),
+			'posts_per_page' => 50,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+		)
+	);
+	$live_now      = 0;
+	$live_upcoming = 0;
+	$quiz_rows     = array();
+
+	$t_attempts     = $wpdb->prefix . 'dpi_quiz_attempts';
+	$has_att_table  = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $t_attempts ) ) === $t_attempts;
+	$total_attempts = 0;
+	$recent_scores  = array();
+	$attempts_by_q  = array();
+
+	if ( $has_att_table ) {
+		$total_attempts = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$t_attempts}" );
+		$grouped        = $wpdb->get_results( "SELECT quiz_id, COUNT(*) AS cnt FROM {$t_attempts} GROUP BY quiz_id", ARRAY_A );
+		foreach ( (array) $grouped as $g ) {
+			$attempts_by_q[ (int) $g['quiz_id'] ] = (int) $g['cnt'];
+		}
+		$recent_scores = $wpdb->get_results(
+			"SELECT id, quiz_id, player_name, player_city, score, total, percent, elapsed_sec, created_at
+			 FROM {$t_attempts}
+			 ORDER BY id DESC
+			 LIMIT 6",
+			ARRAY_A
+		);
+	}
+
+	foreach ( $all_quizzes as $q ) {
+		$sched = function_exists( 'defencepostind_get_live_schedule_info' )
+			? defencepostind_get_live_schedule_info( $q->ID )
+			: array( 'isLiveEvent' => false, 'liveStatus' => 'none' );
+		if ( 'publish' === $q->post_status && 'live' === $sched['liveStatus'] ) {
+			$live_now++;
+		} elseif ( 'publish' === $q->post_status && 'upcoming' === $sched['liveStatus'] ) {
+			$live_upcoming++;
+		}
+		$qs = get_post_meta( $q->ID, '_dpi_quiz_questions', true );
+		$quiz_rows[] = array(
+			'id'         => (int) $q->ID,
+			'title'      => $q->post_title,
+			'status'     => $q->post_status,
+			'liveStatus' => $sched['liveStatus'],
+			'qCount'     => is_array( $qs ) ? count( $qs ) : 0,
+			'attempts'   => isset( $attempts_by_q[ (int) $q->ID ] ) ? $attempts_by_q[ (int) $q->ID ] : 0,
+		);
+	}
+
+	$recent_posts = get_posts(
+		array(
+			'post_type'      => 'post',
+			'post_status'    => array( 'publish', 'draft', 'future', 'pending' ),
+			'posts_per_page' => 6,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+		)
+	);
+
+	$desks      = function_exists( 'defencepostind_default_desks' ) ? defencepostind_default_desks() : array();
+	$desk_stats = array();
+	foreach ( $desks as $slug => $meta ) {
+		$term = get_category_by_slug( $slug );
+		$desk_stats[] = array(
+			'slug'  => $slug,
+			'label' => $meta['short'],
+			'id'    => $term ? (int) $term->term_id : 0,
+			'count' => $term ? (int) $term->count : 0,
+		);
+	}
+
+	return array(
+		'postsPublished' => isset( $post_counts->publish ) ? (int) $post_counts->publish : 0,
+		'postsDraft'     => ( isset( $post_counts->draft ) ? (int) $post_counts->draft : 0 ) + ( isset( $post_counts->future ) ? (int) $post_counts->future : 0 ),
+		'pagesPublished' => isset( $page_counts->publish ) ? (int) $page_counts->publish : 0,
+		'mediaTotal'     => isset( $media_counts->inherit ) ? (int) $media_counts->inherit : 0,
+		'quizzesTotal'   => isset( $quiz_counts->publish ) ? (int) $quiz_counts->publish : 0,
+		'quizzesLive'    => $live_now,
+		'quizzesUp'      => $live_upcoming,
+		'totalAttempts'  => $total_attempts,
+		'commentsMod'    => isset( $comment_counts->moderated ) ? (int) $comment_counts->moderated : 0,
+		'commentsTotal'  => isset( $comment_counts->approved ) ? (int) $comment_counts->approved : 0,
+		'updatesTotal'   => isset( $update_data['counts']['total'] ) ? (int) $update_data['counts']['total'] : 0,
+		'recentPosts'    => $recent_posts,
+		'quizRows'       => array_slice( $quiz_rows, 0, 6 ),
+		'recentScores'   => $recent_scores,
+		'deskStats'      => $desk_stats,
+		'plugins'        => defencepostind_get_plugins_command_data(),
+	);
+}
+
+/**
+ * Render the DefencePostInd Tactical Command Center at the top of wp-admin/index.php.
+ */
+function defencepostind_render_command_dashboard() {
+	$screen = get_current_screen();
+	if ( ! $screen || 'dashboard' !== $screen->id || ! current_user_can( 'edit_posts' ) ) {
+		return;
+	}
+
+	$data         = defencepostind_get_dashboard_telemetry();
+	$pl           = $data['plugins'];
+	$dpi_uri      = get_template_directory_uri();
+	$can_manage   = current_user_can( 'manage_options' );
+	$can_plugins  = current_user_can( 'activate_plugins' );
+	$quizzes_page = get_page_by_path( 'quizzes' );
+	$quizzes_url  = $quizzes_page ? get_permalink( $quizzes_page ) : home_url( '/quizzes/' );
+	$active_tab   = isset( $_GET['dpi_tab'] ) ? sanitize_key( wp_unslash( $_GET['dpi_tab'] ) ) : 'general';
+	$open_plugin  = isset( $_GET['dpi_plugin_open'] ) ? sanitize_key( wp_unslash( $_GET['dpi_plugin_open'] ) ) : 'litespeed';
+
+	$purge_all_url  = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_dashboard_sys_action&sys_act=purge_all' ), 'dpi_dashboard_sys_action' );
+	$purge_obj_url  = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_dashboard_sys_action&sys_act=purge_object' ), 'dpi_dashboard_sys_action' );
+	$flush_perm_url = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_dashboard_sys_action&sys_act=flush_rewrites' ), 'dpi_dashboard_sys_action' );
+
+	$msg_key = isset( $_GET['dpi_dash_msg'] ) ? sanitize_key( wp_unslash( $_GET['dpi_dash_msg'] ) ) : '';
+	$notice  = '';
+	if ( 'saved' === $msg_key ) {
+		$notice = __( 'Live site controls updated & LiteSpeed Cache purged.', 'defencepostind' );
+	} elseif ( 'cache_purged' === $msg_key ) {
+		$notice = __( 'LiteSpeed & WordPress caches purged successfully.', 'defencepostind' );
+	} elseif ( 'obj_purged' === $msg_key ) {
+		$notice = __( 'Object cache flushed successfully.', 'defencepostind' );
+	} elseif ( 'rewrites_flushed' === $msg_key ) {
+		$notice = __( 'WordPress permalinks & rewrite rules flushed.', 'defencepostind' );
+	} elseif ( 'plugin_activated' === $msg_key ) {
+		$notice = __( 'Plugin activated & cache purged.', 'defencepostind' );
+	} elseif ( 'plugin_deactivated' === $msg_key ) {
+		$notice = __( 'Plugin deactivated & cache purged.', 'defencepostind' );
+	} elseif ( 'stocks_refreshed' === $msg_key ) {
+		$notice = __( 'Defense Stocks cache cleared & live quotes refreshed successfully.', 'defencepostind' );
+	} elseif ( 'draft_created' === $msg_key ) {
+		$did    = isset( $_GET['dpi_draft_id'] ) ? absint( $_GET['dpi_draft_id'] ) : 0;
+		$notice = __( 'Quick Draft saved!', 'defencepostind' ) . ( $did ? ' <a href="' . esc_url( get_edit_post_link( $did ) ) . '">' . esc_html__( 'Open in Editor &rarr;', 'defencepostind' ) . '</a>' : '' );
+	}
+
+	// Current Theme Mod values for all 4 control tabs.
+	$defcon_label = get_theme_mod( 'dpi_defcon_label', 'DEFCON: NORMAL' );
+	$hero_badge   = get_theme_mod( 'dpi_hero_badge', 'Featured Strategic Report' );
+	$hero_sub     = get_theme_mod( 'dpi_hero_author_subtitle', 'DefencePostInd Editorial Desk' );
+	$comm_badge   = get_theme_mod( 'dpi_community_badge', '500K+ READERS' );
+	$hero_count   = (int) get_theme_mod( 'dpi_hero_count', 4 );
+	$top_count    = (int) get_theme_mod( 'dpi_top_dossiers_count', 5 );
+	$ad_cta_url   = get_theme_mod( 'dpi_ad_cta_url', '' );
+
+	$default_stocks = "HAL (NSE) | ₹4,820.50 | +2.85%\nBEL (NSE) | ₹318.40 | +1.92%\nMAZDOCK | ₹5,145.00 | +3.40%\nBDL (NSE) | ₹1,495.20 | +2.10%\nLMT (US) | $586.40 | +0.88%";
+	$stocks_lines   = get_theme_mod( 'dpi_stocks_lines', $default_stocks );
+	$stocks_cfg     = function_exists( 'defencepostind_stocks_get_settings' ) ? defencepostind_stocks_get_settings() : array( 'mode' => 'manual', 'provider' => 'yahoo', 'api_key' => '', 'sort_by' => 'top_gainers', 'cache_minutes' => 15, 'show_switcher' => 1, 'default_region' => 'IN', 'watchlists' => array() );
+	$stocks_regions = function_exists( 'defencepostind_stocks_regions_meta' ) ? defencepostind_stocks_regions_meta() : array();
+	$preview_reg    = isset( $_GET['dpi_stocks_preview'] ) ? strtoupper( sanitize_key( wp_unslash( $_GET['dpi_stocks_preview'] ) ) ) : $stocks_cfg['default_region'];
+	if ( ! isset( $stocks_regions[ $preview_reg ] ) ) {
+		$preview_reg = 'IN';
+	}
+	$stocks_cached_preview = get_transient( 'dpi_stocks_cache_' . $preview_reg );
+	if ( ! is_array( $stocks_cached_preview ) ) {
+		$stocks_cached_preview = get_option( 'dpi_stocks_stale_' . $preview_reg, null );
+	}
+	$stocks_refresh_url = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_stocks_refresh&region=' . $preview_reg ), 'dpi_stocks_refresh' );
+	$expo_badge         = get_theme_mod( 'dpi_expo_badge', 'Strategic Partner' );
+	$expo_title     = get_theme_mod( 'dpi_expo_title', 'DefExpo & Aero India Strategic Industry Summit 2026' );
+	$expo_desc      = get_theme_mod( 'dpi_expo_desc', 'Showcasing next-generation indigenous aerospace platforms, unmanned systems, and naval technologies.' );
+	$expo_cta_lbl   = get_theme_mod( 'dpi_expo_cta_label', 'Read Special Dossier' );
+	$expo_cta_url   = get_theme_mod( 'dpi_expo_cta_url', '' );
+
+	$nl_heading  = get_theme_mod( 'dpi_nl_heading', 'Receive the daily 06:00 Military & Aerospace intelligence briefing.' );
+	$nl_subtext  = get_theme_mod( 'dpi_nl_subtext', 'Join 85,000+ defense officials, strategists, aerospace engineers, and industry leaders worldwide.' );
+	$poll_q      = get_theme_mod( 'dpi_poll_question', 'Which next-generation platform is most critical for multi-domain deterrence by 2030?' );
+	$poll_opts   = array(
+		1 => array( get_theme_mod( 'dpi_poll_opt_1', 'AMCA 5.5-Gen Stealth Multi-Role Combat Fighter' ), (int) get_theme_mod( 'dpi_poll_votes_1', 4120 ) ),
+		2 => array( get_theme_mod( 'dpi_poll_opt_2', 'Project 75-Alpha Indigenous Nuclear Attack Submarines (SSN)' ), (int) get_theme_mod( 'dpi_poll_votes_2', 2780 ) ),
+		3 => array( get_theme_mod( 'dpi_poll_opt_3', 'Long-Range Directed Energy Weapons (Laser/Microwave DEWs)' ), (int) get_theme_mod( 'dpi_poll_votes_3', 1240 ) ),
+		4 => array( get_theme_mod( 'dpi_poll_opt_4', 'Multi-Tier National Air Defense & BMD Shield (Project Kusha)' ), (int) get_theme_mod( 'dpi_poll_votes_4', 800 ) ),
+	);
+
+	$socials = array(
+		'twitter'   => array( 'X / Twitter', get_theme_mod( 'dpi_social_twitter', 'https://twitter.com' ), get_theme_mod( 'dpi_social_twitter_count', '140K' ), get_theme_mod( 'dpi_social_twitter_label', 'X / Intel Wire' ) ),
+		'youtube'   => array( 'YouTube', get_theme_mod( 'dpi_social_youtube', 'https://youtube.com' ), get_theme_mod( 'dpi_social_youtube_count', '280K' ), get_theme_mod( 'dpi_social_youtube_label', 'Warfare Docs' ) ),
+		'facebook'  => array( 'Facebook', get_theme_mod( 'dpi_social_facebook', 'https://facebook.com' ), get_theme_mod( 'dpi_social_facebook_count', '95K' ), get_theme_mod( 'dpi_social_facebook_label', 'Veterans Desk' ) ),
+		'instagram' => array( 'Instagram', get_theme_mod( 'dpi_social_instagram', 'https://instagram.com' ), get_theme_mod( 'dpi_social_instagram_count', '115K' ), get_theme_mod( 'dpi_social_instagram_label', 'Visual Feed' ) ),
+	);
+
+	$toggles = array(
+		'dpi_hero_show'         => array( __( 'Hero Slider', 'defencepostind' ), (bool) get_theme_mod( 'dpi_hero_show', 1 ) ),
+		'dpi_show_community'    => array( __( 'Community Card', 'defencepostind' ), (bool) get_theme_mod( 'dpi_show_community', 1 ) ),
+		'dpi_show_top_dossiers' => array( __( 'Top Dossiers', 'defencepostind' ), (bool) get_theme_mod( 'dpi_show_top_dossiers', 1 ) ),
+		'dpi_show_newsletter'   => array( __( 'Newsletter Card', 'defencepostind' ), (bool) get_theme_mod( 'dpi_show_newsletter', 1 ) ),
+		'dpi_show_poll'         => array( __( 'Readiness Poll', 'defencepostind' ), (bool) get_theme_mod( 'dpi_show_poll', 1 ) ),
+		'dpi_show_tags'         => array( __( 'Weapon Tags', 'defencepostind' ), (bool) get_theme_mod( 'dpi_show_tags', 1 ) ),
+	);
+	?>
+	<div id="dpi-cmd-root" class="dpi-cmd-wrap">
+		<?php if ( $notice ) : ?>
+			<div class="dpi-cmd-toast">
+				<span class="dashicons dashicons-yes-alt"></span>
+				<span><?php echo wp_kses_post( $notice ); ?></span>
+			</div>
+		<?php endif; ?>
+
+		<?php if ( ! $pl['blogPublic'] ) : ?>
+			<div class="dpi-cmd-alert">
+				<span class="dashicons dashicons-warning"></span>
+				<span><strong><?php esc_html_e( 'Warning: Search engines are currently discouraged from indexing this site!', 'defencepostind' ); ?></strong> <a href="<?php echo esc_url( admin_url( 'options-reading.php' ) ); ?>"><?php esc_html_e( 'Fix in Reading Settings &rarr;', 'defencepostind' ); ?></a></span>
+			</div>
+		<?php endif; ?>
+
+		<!-- 1. Executive Command Header -->
+		<div class="dpi-cmd-hero">
+			<div class="dpi-cmd-hero-left">
+				<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-shield.svg' ); ?>" alt="DPI" width="44" height="44" class="dpi-cmd-logo">
+				<div>
+					<div class="dpi-cmd-kicker">
+						<span class="dpi-cmd-dot"></span>
+						<span><?php echo esc_html( $defcon_label ); ?></span>
+						<span class="dpi-cmd-sep">&bull;</span>
+						<span>WP <?php echo esc_html( get_bloginfo( 'version' ) ); ?></span>
+						<span class="dpi-cmd-sep">&bull;</span>
+						<span>Theme v<?php echo esc_html( DPI_THEME_VERSION ); ?></span>
+						<span class="dpi-cmd-sep">&bull;</span>
+						<span>DB <?php echo esc_html( $pl['dbSizeMb'] ); ?> MB</span>
+						<span class="dpi-cmd-sep">&bull;</span>
+						<span>PHP <?php echo esc_html( PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION ); ?></span>
+					</div>
+					<h2 class="dpi-cmd-title"><?php esc_html_e( 'DefencePostInd Command Center', 'defencepostind' ); ?></h2>
+				</div>
+			</div>
+
+			<div class="dpi-cmd-hero-actions">
+				<a href="<?php echo esc_url( admin_url( 'post-new.php' ) ); ?>" class="dpi-cmd-btn dpi-cmd-btn-primary">
+					<span class="dashicons dashicons-edit"></span> <?php esc_html_e( 'New Article', 'defencepostind' ); ?>
+				</a>
+				<a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=dpi_quiz' ) ); ?>" class="dpi-cmd-btn dpi-cmd-btn-orange-outline">
+					<span class="dashicons dashicons-awards"></span> <?php esc_html_e( 'New Quiz', 'defencepostind' ); ?>
+				</a>
+				<?php if ( $can_manage ) : ?>
+					<a href="<?php echo esc_url( $purge_all_url ); ?>" class="dpi-cmd-btn dpi-cmd-btn-dark">
+						<span class="dashicons dashicons-update"></span> <?php esc_html_e( 'Purge Cache', 'defencepostind' ); ?>
+					</a>
+				<?php endif; ?>
+				<a href="<?php echo esc_url( home_url( '/' ) ); ?>" target="_blank" rel="noreferrer" class="dpi-cmd-btn dpi-cmd-btn-dark">
+					<?php esc_html_e( 'Live Site', 'defencepostind' ); ?> &nearr;
+				</a>
+				<a href="<?php echo esc_url( $quizzes_url ); ?>" target="_blank" rel="noreferrer" class="dpi-cmd-btn dpi-cmd-btn-dark">
+					<?php esc_html_e( 'Quiz Arena', 'defencepostind' ); ?> &nearr;
+				</a>
+			</div>
+		</div>
+
+		<!-- 2. Real-Time KPI Telemetry Strip -->
+		<div class="dpi-cmd-kpis">
+			<a href="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>" class="dpi-cmd-kpi">
+				<div class="dpi-cmd-kpi-top"><span class="dashicons dashicons-admin-post"></span><span><?php esc_html_e( 'Dispatches', 'defencepostind' ); ?></span></div>
+				<div class="dpi-cmd-kpi-val"><?php echo (int) $data['postsPublished']; ?></div>
+				<div class="dpi-cmd-kpi-sub"><?php echo (int) $data['postsDraft']; ?> <?php esc_html_e( 'draft / scheduled', 'defencepostind' ); ?></div>
+			</a>
+
+			<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=dpi_quiz' ) ); ?>" class="dpi-cmd-kpi <?php echo $data['quizzesLive'] > 0 ? 'is-live' : ''; ?>">
+				<div class="dpi-cmd-kpi-top"><span class="dashicons dashicons-awards"></span><span><?php esc_html_e( 'Defence Quizzes', 'defencepostind' ); ?></span></div>
+				<div class="dpi-cmd-kpi-val"><?php echo (int) $data['quizzesTotal']; ?></div>
+				<div class="dpi-cmd-kpi-sub"><?php echo (int) $data['quizzesLive']; ?> <?php esc_html_e( 'Live', 'defencepostind' ); ?> &bull; <?php echo (int) $data['quizzesUp']; ?> <?php esc_html_e( 'Upcoming', 'defencepostind' ); ?></div>
+			</a>
+
+			<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=dpi_quiz&page=dpi-live-leaderboards' ) ); ?>" class="dpi-cmd-kpi">
+				<div class="dpi-cmd-kpi-top"><span class="dashicons dashicons-chart-bar"></span><span><?php esc_html_e( 'Quiz Attempts', 'defencepostind' ); ?></span></div>
+				<div class="dpi-cmd-kpi-val"><?php echo (int) $data['totalAttempts']; ?></div>
+				<div class="dpi-cmd-kpi-sub"><?php esc_html_e( 'Leaderboards & CSV', 'defencepostind' ); ?></div>
+			</a>
+
+			<a href="<?php echo esc_url( admin_url( 'edit-comments.php' ) ); ?>" class="dpi-cmd-kpi <?php echo $data['commentsMod'] > 0 ? 'is-warn' : ''; ?>">
+				<div class="dpi-cmd-kpi-top"><span class="dashicons dashicons-admin-comments"></span><span><?php esc_html_e( 'Comments', 'defencepostind' ); ?></span></div>
+				<div class="dpi-cmd-kpi-val"><?php echo (int) $data['commentsTotal']; ?></div>
+				<div class="dpi-cmd-kpi-sub"><?php echo (int) $data['commentsMod']; ?> <?php esc_html_e( 'pending review', 'defencepostind' ); ?></div>
+			</a>
+
+			<a href="#dpi-plugin-center" class="dpi-cmd-kpi" data-open-plugin-panel="all">
+				<div class="dpi-cmd-kpi-top"><span class="dashicons dashicons-admin-plugins"></span><span><?php esc_html_e( 'Active Plugins', 'defencepostind' ); ?></span></div>
+				<div class="dpi-cmd-kpi-val"><?php echo (int) $pl['activeCount']; ?> <small>/ <?php echo (int) $pl['totalCount']; ?></small></div>
+				<div class="dpi-cmd-kpi-sub"><?php echo (int) $pl['updateCount']; ?> <?php esc_html_e( 'plugin updates', 'defencepostind' ); ?></div>
+			</a>
+
+			<a href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>" class="dpi-cmd-kpi <?php echo $data['updatesTotal'] > 0 ? 'is-warn' : 'is-ok'; ?>">
+				<div class="dpi-cmd-kpi-top"><span class="dashicons dashicons-update-alt"></span><span><?php esc_html_e( 'System Updates', 'defencepostind' ); ?></span></div>
+				<div class="dpi-cmd-kpi-val"><?php echo (int) $data['updatesTotal']; ?></div>
+				<div class="dpi-cmd-kpi-sub"><?php echo $data['updatesTotal'] > 0 ? esc_html__( 'Updates ready', 'defencepostind' ) : esc_html__( 'All up to date', 'defencepostind' ); ?></div>
+			</a>
+		</div>
+
+		<!-- 3. Main Two-Column Command Grid -->
+		<div class="dpi-cmd-grid-2">
+			<!-- Left: Editorial Desk & Quick Draft -->
+			<div class="dpi-cmd-card">
+				<div class="dpi-cmd-card-head">
+					<h3><span class="dashicons dashicons-media-document"></span> <?php esc_html_e( 'Editorial Desk & Recent Dispatches', 'defencepostind' ); ?></h3>
+					<a href="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Posts &rarr;', 'defencepostind' ); ?></a>
+				</div>
+
+				<div class="dpi-cmd-desks">
+					<?php foreach ( $data['deskStats'] as $desk ) : ?>
+						<a href="<?php echo esc_url( $desk['id'] ? admin_url( 'edit.php?cat=' . $desk['id'] ) : admin_url( 'edit.php' ) ); ?>" class="dpi-cmd-desk-pill">
+							<span><?php echo esc_html( $desk['label'] ); ?></span>
+							<strong><?php echo (int) $desk['count']; ?></strong>
+						</a>
+					<?php endforeach; ?>
+				</div>
+
+				<div class="dpi-cmd-list">
+					<?php if ( empty( $data['recentPosts'] ) ) : ?>
+						<p class="dpi-cmd-muted"><?php esc_html_e( 'No articles published yet.', 'defencepostind' ); ?></p>
+					<?php else : ?>
+						<?php foreach ( $data['recentPosts'] as $p ) : ?>
+							<div class="dpi-cmd-row">
+								<div class="dpi-cmd-row-main">
+									<a href="<?php echo esc_url( get_edit_post_link( $p->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $p->post_title ? $p->post_title : '(Untitled)' ); ?></a>
+									<div class="dpi-cmd-row-meta">
+										<span class="dpi-cmd-status is-<?php echo esc_attr( $p->post_status ); ?>"><?php echo esc_html( ucfirst( $p->post_status ) ); ?></span>
+										<span><?php echo esc_html( get_the_date( 'M j, Y', $p->ID ) ); ?></span>
+									</div>
+								</div>
+								<div class="dpi-cmd-row-actions">
+									<a href="<?php echo esc_url( get_edit_post_link( $p->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Edit', 'defencepostind' ); ?></a>
+									<?php if ( 'publish' === $p->post_status ) : ?>
+										<a href="<?php echo esc_url( get_permalink( $p->ID ) ); ?>" target="_blank" rel="noreferrer" class="button button-small"><?php esc_html_e( 'View', 'defencepostind' ); ?></a>
+									<?php endif; ?>
+								</div>
+							</div>
+						<?php endforeach; ?>
+					<?php endif; ?>
+				</div>
+
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-draft-form">
+					<input type="hidden" name="action" value="dpi_dashboard_quick_draft">
+					<?php wp_nonce_field( 'dpi_dashboard_quick_draft' ); ?>
+					<div class="dpi-cmd-subhead"><?php esc_html_e( 'Quick Intelligence Draft', 'defencepostind' ); ?></div>
+					<div class="dpi-cmd-draft-row">
+						<input type="text" name="dpi_draft_title" required placeholder="<?php esc_attr_e( 'Dispatch headline...', 'defencepostind' ); ?>">
+						<?php
+						wp_dropdown_categories(
+							array(
+								'name'            => 'dpi_draft_cat',
+								'show_option_all' => __( 'Category', 'defencepostind' ),
+								'hide_empty'      => false,
+							)
+						);
+						?>
+					</div>
+					<textarea name="dpi_draft_content" rows="2" placeholder="<?php esc_attr_e( 'Quick notes, sources, or outline...', 'defencepostind' ); ?>"></textarea>
+					<div style="display:flex;justify-content:flex-end;">
+						<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Quick Draft', 'defencepostind' ); ?></button>
+					</div>
+				</form>
+			</div>
+
+			<!-- Right: Tabbed Full Live Site Controls + Quiz Arena Monitor -->
+			<div class="dpi-cmd-col-stack">
+				<?php if ( $can_manage ) : ?>
+					<div class="dpi-cmd-card">
+						<div class="dpi-cmd-card-head">
+							<h3><span class="dashicons dashicons-admin-settings"></span> <?php esc_html_e( 'Full Live Site Controls', 'defencepostind' ); ?></h3>
+							<a href="<?php echo esc_url( admin_url( 'customize.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'Visual Customizer &rarr;', 'defencepostind' ); ?></a>
+						</div>
+
+						<div class="dpi-cmd-tabs" role="tablist">
+							<button type="button" class="dpi-cmd-tab <?php echo 'general' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="general"><?php esc_html_e( 'Modules & Badges', 'defencepostind' ); ?></button>
+							<button type="button" class="dpi-cmd-tab <?php echo 'stocks' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="stocks"><?php esc_html_e( 'Stocks & Expo', 'defencepostind' ); ?></button>
+							<button type="button" class="dpi-cmd-tab <?php echo 'poll' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="poll"><?php esc_html_e( 'Poll & Newsletter', 'defencepostind' ); ?></button>
+							<button type="button" class="dpi-cmd-tab <?php echo 'social' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="social"><?php esc_html_e( 'Social Channels', 'defencepostind' ); ?></button>
+						</div>
+
+						<!-- Tab 1: General & Modules -->
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-tab-panel <?php echo 'general' === $active_tab ? 'is-active' : ''; ?>" data-cmd-panel="general">
+							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
+							<input type="hidden" name="dpi_control_tab" value="general">
+							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
+
+							<div class="dpi-cmd-toggles">
+								<?php foreach ( $toggles as $key => $info ) : ?>
+									<label class="dpi-cmd-toggle">
+										<input type="checkbox" name="<?php echo esc_attr( $key ); ?>" value="1" <?php checked( $info[1] ); ?>>
+										<span class="dpi-cmd-switch"></span>
+										<span><?php echo esc_html( $info[0] ); ?></span>
+									</label>
+								<?php endforeach; ?>
+							</div>
+
+							<div class="dpi-cmd-inputs-3">
+								<div><label><?php esc_html_e( 'DEFCON Status', 'defencepostind' ); ?></label><input type="text" name="dpi_defcon_label" value="<?php echo esc_attr( $defcon_label ); ?>"></div>
+								<div><label><?php esc_html_e( 'Hero Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_hero_badge" value="<?php echo esc_attr( $hero_badge ); ?>"></div>
+								<div><label><?php esc_html_e( 'Readers Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_community_badge" value="<?php echo esc_attr( $comm_badge ); ?>"></div>
+							</div>
+							<div class="dpi-cmd-inputs-3" style="margin-top:8px;">
+								<div><label><?php esc_html_e( 'Hero Slides (1-6)', 'defencepostind' ); ?></label><input type="number" min="1" max="6" name="dpi_hero_count" value="<?php echo (int) $hero_count; ?>"></div>
+								<div><label><?php esc_html_e( 'Top Dossiers (1-10)', 'defencepostind' ); ?></label><input type="number" min="1" max="10" name="dpi_top_dossiers_count" value="<?php echo (int) $top_count; ?>"></div>
+								<div><label><?php esc_html_e( 'Ad CTA URL', 'defencepostind' ); ?></label><input type="url" name="dpi_ad_cta_url" value="<?php echo esc_attr( $ad_cta_url ); ?>" placeholder="/contact/"></div>
+							</div>
+							<div class="dpi-cmd-form-foot">
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Saves & purges LiteSpeed Cache automatically.', 'defencepostind' ); ?></span>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Modules & Badges', 'defencepostind' ); ?></button>
+							</div>
+						</form>
+
+						<!-- Tab 2: Geo-Based Defense Stocks Engine & Defense Expo -->
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-tab-panel <?php echo 'stocks' === $active_tab ? 'is-active' : ''; ?>" data-cmd-panel="stocks">
+							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
+							<input type="hidden" name="dpi_control_tab" value="stocks">
+							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
+
+							<div class="dpi-cmd-field-stack">
+								<div class="dpi-stk-head-bar">
+									<div>
+										<strong style="font-size:12.5px;"><?php esc_html_e( 'Geo-Based Defense Stocks Engine', 'defencepostind' ); ?></strong>
+										<div class="dpi-cmd-muted" style="font-size:11px;"><?php esc_html_e( 'Auto-detects visitor location & ranks regional top performers.', 'defencepostind' ); ?></div>
+									</div>
+									<a href="<?php echo esc_url( $stocks_refresh_url ); ?>" class="button button-small" title="<?php esc_attr_e( 'Clear cache & fetch live prices now', 'defencepostind' ); ?>">&#8635; <?php esc_html_e( 'Refresh Quotes Now', 'defencepostind' ); ?></a>
+								</div>
+
+								<div class="dpi-cmd-inputs-2">
+									<div>
+										<label><?php esc_html_e( 'Stocks Feed Mode', 'defencepostind' ); ?></label>
+										<select name="dpi_stocks_mode" id="dpi-stocks-mode-select">
+											<option value="auto" <?php selected( $stocks_cfg['mode'], 'auto' ); ?>><?php esc_html_e( 'Auto-Fetch Live (Geo-Based)', 'defencepostind' ); ?></option>
+											<option value="manual" <?php selected( $stocks_cfg['mode'], 'manual' ); ?>><?php esc_html_e( 'Manual Static Lines Only', 'defencepostind' ); ?></option>
+										</select>
+									</div>
+									<div>
+										<label><?php esc_html_e( 'Market Data Source', 'defencepostind' ); ?></label>
+										<select name="dpi_stocks_provider" id="dpi-stocks-provider-select">
+											<option value="yahoo" <?php selected( $stocks_cfg['provider'], 'yahoo' ); ?>><?php esc_html_e( 'Yahoo Finance (Free — No Key)', 'defencepostind' ); ?></option>
+											<option value="twelvedata" <?php selected( $stocks_cfg['provider'], 'twelvedata' ); ?>><?php esc_html_e( 'Twelve Data (API Key + Yahoo Failover)', 'defencepostind' ); ?></option>
+										</select>
+									</div>
+								</div>
+
+								<div id="dpi-stocks-auto-box" class="dpi-stk-auto-box <?php echo 'auto' !== $stocks_cfg['mode'] ? 'is-hidden' : ''; ?>">
+									<div id="dpi-stocks-apikey-row" class="dpi-stk-apikey-row <?php echo 'twelvedata' !== $stocks_cfg['provider'] ? 'is-hidden' : ''; ?>">
+										<label><?php esc_html_e( 'Twelve Data API Key', 'defencepostind' ); ?> <?php if ( ! empty( $stocks_cfg['api_key'] ) ) : ?><span class="dpi-stk-saved-badge"><?php esc_html_e( 'Key Saved', 'defencepostind' ); ?></span><?php endif; ?></label>
+										<div style="display:flex;gap:8px;align-items:center;">
+											<input type="password" name="dpi_stocks_api_key" value="" autocomplete="new-password" placeholder="<?php echo ! empty( $stocks_cfg['api_key'] ) ? esc_attr__( 'Leave blank to keep saved key...', 'defencepostind' ) : esc_attr__( 'Paste Twelve Data API key...', 'defencepostind' ); ?>">
+											<?php if ( ! empty( $stocks_cfg['api_key'] ) ) : ?>
+												<label style="white-space:nowrap;font-size:11px;display:flex;align-items:center;gap:4px;"><input type="checkbox" name="dpi_stocks_clear_api_key" value="1"> <?php esc_html_e( 'Clear', 'defencepostind' ); ?></label>
+											<?php endif; ?>
+										</div>
+									</div>
+
+									<div class="dpi-cmd-inputs-3">
+										<div>
+											<label><?php esc_html_e( 'Ranking Order', 'defencepostind' ); ?></label>
+											<select name="dpi_stocks_sort_by">
+												<option value="top_gainers" <?php selected( $stocks_cfg['sort_by'], 'top_gainers' ); ?>><?php esc_html_e( 'Top Gainers (% ↓)', 'defencepostind' ); ?></option>
+												<option value="top_movers" <?php selected( $stocks_cfg['sort_by'], 'top_movers' ); ?>><?php esc_html_e( 'Biggest Movers (|%| ↓)', 'defencepostind' ); ?></option>
+												<option value="watchlist" <?php selected( $stocks_cfg['sort_by'], 'watchlist' ); ?>><?php esc_html_e( 'Watchlist Order', 'defencepostind' ); ?></option>
+											</select>
+										</div>
+										<div>
+											<label><?php esc_html_e( 'Cache Refresh', 'defencepostind' ); ?></label>
+											<select name="dpi_stocks_cache_minutes">
+												<option value="5" <?php selected( (int) $stocks_cfg['cache_minutes'], 5 ); ?>>5 min</option>
+												<option value="15" <?php selected( (int) $stocks_cfg['cache_minutes'], 15 ); ?>>15 min</option>
+												<option value="30" <?php selected( (int) $stocks_cfg['cache_minutes'], 30 ); ?>>30 min</option>
+												<option value="60" <?php selected( (int) $stocks_cfg['cache_minutes'], 60 ); ?>>60 min</option>
+											</select>
+										</div>
+										<div>
+											<label><?php esc_html_e( 'Default Region', 'defencepostind' ); ?></label>
+											<select name="dpi_stocks_default_region">
+												<?php foreach ( $stocks_regions as $r_code => $r_meta ) : ?>
+													<option value="<?php echo esc_attr( $r_code ); ?>" <?php selected( $stocks_cfg['default_region'], $r_code ); ?>><?php echo esc_html( $r_meta['label'] ); ?></option>
+												<?php endforeach; ?>
+											</select>
+										</div>
+									</div>
+
+									<!-- Regional Watchlists Editor -->
+									<div class="dpi-stk-wl-box">
+										<div class="dpi-stk-wl-head">
+											<label style="margin:0;"><strong><?php esc_html_e( 'Regional Watchlists', 'defencepostind' ); ?></strong> <span class="dpi-cmd-muted">(SYMBOL:Label, comma separated)</span></label>
+											<div class="dpi-stk-wl-tabs">
+												<?php foreach ( $stocks_regions as $r_code => $r_meta ) : ?>
+													<button type="button" class="dpi-stk-wl-tab <?php echo $r_code === $preview_reg ? 'is-active' : ''; ?>" data-wl-region="<?php echo esc_attr( $r_code ); ?>"><?php echo esc_html( $r_meta['short'] ); ?></button>
+												<?php endforeach; ?>
+											</div>
+										</div>
+										<?php foreach ( $stocks_regions as $r_code => $r_meta ) : ?>
+											<?php $wl_val = isset( $stocks_cfg['watchlists'][ $r_code ] ) ? $stocks_cfg['watchlists'][ $r_code ] : $r_meta['default']; ?>
+											<div class="dpi-stk-wl-panel <?php echo $r_code === $preview_reg ? 'is-active' : ''; ?>" data-wl-panel="<?php echo esc_attr( $r_code ); ?>">
+												<textarea name="dpi_stocks_wl_<?php echo esc_attr( strtolower( $r_code ) ); ?>" rows="2"><?php echo esc_textarea( $wl_val ); ?></textarea>
+											</div>
+										<?php endforeach; ?>
+									</div>
+
+									<!-- Cached Live Quotes Preview -->
+									<?php if ( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['items'] ) ) : ?>
+										<div class="dpi-stk-preview-box">
+											<div class="dpi-stk-preview-head">
+												<span><strong><?php echo esc_html( $stocks_cached_preview['regionLabel'] ); ?></strong> &bull; <?php echo esc_html( strtoupper( $stocks_cached_preview['provider'] ) ); ?></span>
+												<span class="dpi-cmd-muted"><?php echo esc_html( human_time_diff( (int) $stocks_cached_preview['updatedAt'], current_time( 'timestamp' ) ) . ' ago' ); ?></span>
+											</div>
+											<div class="dpi-stk-preview-grid">
+												<?php foreach ( $stocks_cached_preview['items'] as $q_item ) : ?>
+													<div class="dpi-stk-chip">
+														<span class="dpi-stk-chip-sym"><?php echo esc_html( $q_item['label'] ); ?></span>
+														<strong><?php echo esc_html( $q_item['price'] ); ?></strong>
+														<em class="<?php echo ! empty( $q_item['isNeg'] ) ? 'is-neg' : 'is-pos'; ?>"><?php echo esc_html( $q_item['change'] ); ?></em>
+													</div>
+												<?php endforeach; ?>
+											</div>
+										</div>
+									<?php else : ?>
+										<div class="dpi-cmd-muted" style="font-size:11px;padding:6px 8px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;">
+											<?php esc_html_e( 'Click "Refresh Quotes Now" above (or open Defense Stocks on the site) to populate live cached quotes.', 'defencepostind' ); ?>
+										</div>
+									<?php endif; ?>
+								</div>
+
+								<details <?php echo 'manual' === $stocks_cfg['mode'] ? 'open' : ''; ?> class="dpi-stk-manual-details">
+									<summary><?php esc_html_e( 'Manual / Fallback Stocks Ticker (Name | Price | Change)', 'defencepostind' ); ?></summary>
+									<textarea name="dpi_stocks_lines" rows="3" style="margin-top:6px;"><?php echo esc_textarea( $stocks_lines ); ?></textarea>
+								</details>
+
+								<div style="border-top:1px solid #f1f5f9;padding-top:10px;margin-top:4px;">
+									<div class="dpi-cmd-subhead" style="margin-bottom:6px;"><?php esc_html_e( 'Defense Expo Spotlight Tab', 'defencepostind' ); ?></div>
+									<div class="dpi-cmd-inputs-2">
+										<div><label><?php esc_html_e( 'Defense Expo Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_badge" value="<?php echo esc_attr( $expo_badge ); ?>"></div>
+										<div><label><?php esc_html_e( 'Expo CTA Label', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_cta_label" value="<?php echo esc_attr( $expo_cta_lbl ); ?>"></div>
+									</div>
+									<div style="margin-top:6px;"><label><?php esc_html_e( 'Defense Expo Title', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_title" value="<?php echo esc_attr( $expo_title ); ?>"></div>
+									<div style="margin-top:6px;"><label><?php esc_html_e( 'Defense Expo Summary', 'defencepostind' ); ?></label><textarea name="dpi_expo_desc" rows="2"><?php echo esc_textarea( $expo_desc ); ?></textarea></div>
+									<div style="margin-top:6px;"><label><?php esc_html_e( 'Expo CTA URL (blank = latest article)', 'defencepostind' ); ?></label><input type="url" name="dpi_expo_cta_url" value="<?php echo esc_attr( $expo_cta_url ); ?>"></div>
+								</div>
+							</div>
+							<div class="dpi-cmd-form-foot">
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Saves settings, clears stock transients & purges LiteSpeed Cache.', 'defencepostind' ); ?></span>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Stocks & Expo', 'defencepostind' ); ?></button>
+							</div>
+						</form>
+
+						<!-- Tab 3: Poll & Newsletter -->
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-tab-panel <?php echo 'poll' === $active_tab ? 'is-active' : ''; ?>" data-cmd-panel="poll">
+							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
+							<input type="hidden" name="dpi_control_tab" value="poll">
+							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
+
+							<div class="dpi-cmd-field-stack">
+								<div><label><strong><?php esc_html_e( 'Sidebar Readiness Poll Question', 'defencepostind' ); ?></strong></label><textarea name="dpi_poll_question" rows="2"><?php echo esc_textarea( $poll_q ); ?></textarea></div>
+								<?php for ( $i = 1; $i <= 4; $i++ ) : ?>
+									<div class="dpi-cmd-poll-row">
+										<input type="text" name="dpi_poll_opt_<?php echo $i; ?>" value="<?php echo esc_attr( $poll_opts[ $i ][0] ); ?>" placeholder="Option <?php echo $i; ?>">
+										<input type="number" name="dpi_poll_votes_<?php echo $i; ?>" value="<?php echo (int) $poll_opts[ $i ][1]; ?>" min="0" title="Starting votes">
+									</div>
+								<?php endfor; ?>
+								<div style="border-top:1px solid #f1f5f9;padding-top:8px;">
+									<label><strong><?php esc_html_e( 'Newsletter Heading', 'defencepostind' ); ?></strong></label>
+									<input type="text" name="dpi_nl_heading" value="<?php echo esc_attr( $nl_heading ); ?>">
+								</div>
+								<div><label><?php esc_html_e( 'Newsletter Description', 'defencepostind' ); ?></label><textarea name="dpi_nl_subtext" rows="2"><?php echo esc_textarea( $nl_subtext ); ?></textarea></div>
+							</div>
+							<div class="dpi-cmd-form-foot">
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Sidebar Poll & Newsletter live.', 'defencepostind' ); ?></span>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Poll & Newsletter', 'defencepostind' ); ?></button>
+							</div>
+						</form>
+
+						<!-- Tab 4: Social Channels -->
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-tab-panel <?php echo 'social' === $active_tab ? 'is-active' : ''; ?>" data-cmd-panel="social">
+							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
+							<input type="hidden" name="dpi_control_tab" value="social">
+							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
+
+							<div class="dpi-cmd-field-stack">
+								<?php foreach ( $socials as $net => $sinfo ) : ?>
+									<div class="dpi-cmd-social-row">
+										<strong style="font-size:12px;"><?php echo esc_html( $sinfo[0] ); ?></strong>
+										<input type="url" name="dpi_social_<?php echo esc_attr( $net ); ?>" value="<?php echo esc_attr( $sinfo[1] ); ?>" placeholder="URL">
+										<input type="text" name="dpi_social_<?php echo esc_attr( $net ); ?>_count" value="<?php echo esc_attr( $sinfo[2] ); ?>" placeholder="Count">
+										<input type="text" name="dpi_social_<?php echo esc_attr( $net ); ?>_label" value="<?php echo esc_attr( $sinfo[3] ); ?>" placeholder="Subtitle">
+									</div>
+								<?php endforeach; ?>
+							</div>
+							<div class="dpi-cmd-form-foot">
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Header, Sidebar & Footer social links.', 'defencepostind' ); ?></span>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Social Channels', 'defencepostind' ); ?></button>
+							</div>
+						</form>
+					</div>
+				<?php endif; ?>
+
+				<!-- Quiz Arena & Leaderboard Monitor -->
+				<div class="dpi-cmd-card">
+					<div class="dpi-cmd-card-head">
+						<h3><span class="dashicons dashicons-awards"></span> <?php esc_html_e( 'Quiz Arena & Live Contests', 'defencepostind' ); ?></h3>
+						<div style="display:flex;gap:10px;">
+							<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=dpi_quiz&page=dpi-live-leaderboards' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'Leaderboards', 'defencepostind' ); ?></a>
+							<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=dpi_quiz' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'Manage All &rarr;', 'defencepostind' ); ?></a>
+						</div>
+					</div>
+
+					<?php if ( empty( $data['quizRows'] ) ) : ?>
+						<?php $seed_url = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_seed_starter_quizzes' ), 'dpi_seed_starter_quizzes' ); ?>
+						<div class="dpi-cmd-empty-box">
+							<p style="margin:0 0 8px;"><?php esc_html_e( 'No Defence Quizzes published yet.', 'defencepostind' ); ?></p>
+							<a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=dpi_quiz' ) ); ?>" class="button button-primary">+ <?php esc_html_e( 'Create First Quiz', 'defencepostind' ); ?></a>
+							<?php if ( $can_manage ) : ?>
+								<a href="<?php echo esc_url( $seed_url ); ?>" class="button" style="margin-left:6px;"><?php esc_html_e( 'Load 3 Starter Quizzes', 'defencepostind' ); ?></a>
+							<?php endif; ?>
+						</div>
+					<?php else : ?>
+						<div class="dpi-cmd-list">
+							<?php foreach ( $data['quizRows'] as $qr ) : ?>
+								<div class="dpi-cmd-row">
+									<div class="dpi-cmd-row-main">
+										<a href="<?php echo esc_url( get_edit_post_link( $qr['id'] ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $qr['title'] ); ?></a>
+										<div class="dpi-cmd-row-meta">
+											<?php if ( 'live' === $qr['liveStatus'] ) : ?>
+												<span class="dpi-cmd-status is-live-pill">LIVE NOW</span>
+											<?php elseif ( 'upcoming' === $qr['liveStatus'] ) : ?>
+												<span class="dpi-cmd-status is-upcoming-pill">UPCOMING</span>
+											<?php endif; ?>
+											<span><?php echo (int) $qr['qCount']; ?> Qs</span>
+											<span>&bull;</span>
+											<span><?php echo (int) $qr['attempts']; ?> attempts</span>
+										</div>
+									</div>
+									<div class="dpi-cmd-row-actions">
+										<a href="<?php echo esc_url( get_edit_post_link( $qr['id'] ) ); ?>" class="button button-small"><?php esc_html_e( 'Edit', 'defencepostind' ); ?></a>
+										<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=dpi_quiz&page=dpi-live-leaderboards&quiz_id=' . $qr['id'] ) ); ?>" class="button button-small"><?php esc_html_e( 'Board', 'defencepostind' ); ?></a>
+									</div>
+								</div>
+							<?php endforeach; ?>
+						</div>
+					<?php endif; ?>
+
+					<?php if ( ! empty( $data['recentScores'] ) ) : ?>
+						<div class="dpi-cmd-subhead" style="margin-top:14px;"><?php esc_html_e( 'Latest Leaderboard Entries', 'defencepostind' ); ?></div>
+						<table class="dpi-cmd-mini-table">
+							<thead><tr><th><?php esc_html_e( 'Callsign', 'defencepostind' ); ?></th><th><?php esc_html_e( 'Quiz', 'defencepostind' ); ?></th><th><?php esc_html_e( 'Score', 'defencepostind' ); ?></th><th><?php esc_html_e( 'Time', 'defencepostind' ); ?></th></tr></thead>
+							<tbody>
+								<?php foreach ( $data['recentScores'] as $sc ) : ?>
+									<tr>
+										<td><strong><?php echo esc_html( $sc['player_name'] ); ?></strong><?php echo $sc['player_city'] ? ' <span class="dpi-cmd-muted">(' . esc_html( $sc['player_city'] ) . ')</span>' : ''; ?></td>
+										<td><?php echo esc_html( wp_trim_words( get_the_title( (int) $sc['quiz_id'] ), 4 ) ); ?></td>
+										<td><strong><?php echo (int) $sc['score'] . '/' . (int) $sc['total']; ?></strong> (<?php echo (int) $sc['percent']; ?>%)</td>
+										<td><?php echo esc_html( gmdate( 'i:s', (int) $sc['elapsed_sec'] ) ); ?></td>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
+						</table>
+					<?php endif; ?>
+				</div>
+			</div>
+		</div>
+
+		<!-- 4. Interactive Plugin & Operations Command Center -->
+		<div id="dpi-plugin-center" class="dpi-cmd-card" style="margin-top:16px;">
+			<div class="dpi-cmd-card-head">
+				<h3><span class="dashicons dashicons-admin-plugins"></span> <?php esc_html_e( 'Interactive Plugin & Site Operations Command Center', 'defencepostind' ); ?></h3>
+				<span class="dpi-cmd-muted" style="font-size:12px;"><?php esc_html_e( 'Click any module below to inspect live telemetry & run controls right here', 'defencepostind' ); ?></span>
+			</div>
+
+			<div class="dpi-cmd-dock" role="tablist">
+				<button type="button" class="dpi-cmd-dock-tile <?php echo 'litespeed' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="litespeed">
+					<span class="dashicons dashicons-performance"></span>
+					<div><strong>LiteSpeed Cache</strong><span>Speed &amp; Cache</span></div>
+				</button>
+				<button type="button" class="dpi-cmd-dock-tile <?php echo 'seo' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="seo">
+					<span class="dashicons dashicons-search"></span>
+					<div><strong>Rank Math &amp; Site Kit</strong><span>SEO &amp; Analytics</span></div>
+				</button>
+				<button type="button" class="dpi-cmd-dock-tile <?php echo 'security' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="security">
+					<span class="dashicons dashicons-shield-alt"></span>
+					<div><strong>Wordfence &amp; Backups</strong><span>Security &amp; Updraft</span></div>
+				</button>
+				<button type="button" class="dpi-cmd-dock-tile <?php echo 'ads' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="ads">
+					<span class="dashicons dashicons-megaphone"></span>
+					<div><strong>Ads &amp; Monetization</strong><span>Ad Inserter &amp; Rails</span></div>
+				</button>
+				<button type="button" class="dpi-cmd-dock-tile <?php echo 'mail' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="mail">
+					<span class="dashicons dashicons-email-alt"></span>
+					<div><strong>Mail &amp; System</strong><span>SMTP, Health, DB</span></div>
+				</button>
+				<button type="button" class="dpi-cmd-dock-tile <?php echo 'all' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="all">
+					<span class="dashicons dashicons-admin-plugins"></span>
+					<div><strong>All Plugins (<?php echo (int) $pl['activeCount']; ?>/<?php echo (int) $pl['totalCount']; ?>)</strong><span>Activate / Deactivate</span></div>
+				</button>
+			</div>
+
+			<!-- Drawer: LiteSpeed Cache -->
+			<div class="dpi-cmd-drawer <?php echo 'litespeed' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="litespeed">
+				<div class="dpi-cmd-drawer-grid">
+					<div class="dpi-cmd-mini-stat"><span>LiteSpeed Plugin</span><strong><?php echo defined( 'LSCWP_V' ) ? 'Active v' . esc_html( LSCWP_V ) : 'Inactive'; ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>Object Cache Drop-in</span><strong><?php echo $pl['objCache'] ? 'Enabled' : 'Not Active'; ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>Theme Asset Version</span><strong>v<?php echo esc_html( DPI_THEME_VERSION ); ?></strong></div>
+				</div>
+				<div class="dpi-cmd-drawer-actions">
+					<?php if ( $can_manage ) : ?>
+						<a href="<?php echo esc_url( $purge_all_url ); ?>" class="button button-primary"><?php esc_html_e( 'Purge All Cache Now', 'defencepostind' ); ?></a>
+						<a href="<?php echo esc_url( $purge_obj_url ); ?>" class="button"><?php esc_html_e( 'Flush Object Cache', 'defencepostind' ); ?></a>
+						<a href="<?php echo esc_url( $flush_perm_url ); ?>" class="button"><?php esc_html_e( 'Flush Permalinks', 'defencepostind' ); ?></a>
+					<?php endif; ?>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-cache' ) ); ?>" class="button"><?php esc_html_e( 'Cache Settings &rarr;', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-page_optm' ) ); ?>" class="button"><?php esc_html_e( 'Page Optimization &rarr;', 'defencepostind' ); ?></a>
+				</div>
+			</div>
+
+			<!-- Drawer: Rank Math SEO & Google Site Kit -->
+			<div class="dpi-cmd-drawer <?php echo 'seo' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="seo">
+				<div class="dpi-cmd-drawer-grid">
+					<div class="dpi-cmd-mini-stat"><span>Rank Math SEO</span><strong><?php echo defined( 'RANK_MATH_VERSION' ) ? 'v' . esc_html( RANK_MATH_VERSION ) : 'Inactive'; ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>Google Site Kit</span><strong><?php echo defined( 'GOOGLESITEKIT_VERSION' ) ? 'v' . esc_html( GOOGLESITEKIT_VERSION ) : 'Inactive'; ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>Posts with Focus Keyword</span><strong><?php echo (int) $pl['rmWithKw'] . ' / ' . (int) $data['postsPublished']; ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>Search Indexing</span><strong><?php echo $pl['blogPublic'] ? 'Public (Indexable)' : 'Blocked!'; ?></strong></div>
+				</div>
+				<div class="dpi-cmd-drawer-actions">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=googlesitekit-dashboard' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Open Site Kit Analytics', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math' ) ); ?>" class="button"><?php esc_html_e( 'Rank Math Dashboard', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-options-titles' ) ); ?>" class="button"><?php esc_html_e( 'Titles &amp; Meta', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-options-sitemap' ) ); ?>" class="button"><?php esc_html_e( 'Sitemap Settings', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>" target="_blank" rel="noreferrer" class="button"><?php esc_html_e( 'View Live Sitemap &nearr;', 'defencepostind' ); ?></a>
+				</div>
+			</div>
+
+			<!-- Drawer: Wordfence & UpdraftPlus -->
+			<div class="dpi-cmd-drawer <?php echo 'security' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="security">
+				<div class="dpi-cmd-drawer-grid">
+					<div class="dpi-cmd-mini-stat"><span>Wordfence Security</span><strong><?php echo defined( 'WORDFENCE_VERSION' ) ? 'Active v' . esc_html( WORDFENCE_VERSION ) : 'Inactive'; ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>UpdraftPlus Backups</span><strong><?php echo defined( 'UPDRAFTPLUS_DIR' ) ? 'Active' : 'Inactive'; ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>Last Updraft Backup</span><strong><?php echo esc_html( $pl['lastBackup'] ); ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>HTTPS Status</span><strong><?php echo is_ssl() ? 'SSL Active' : 'HTTP'; ?></strong></div>
+				</div>
+				<div class="dpi-cmd-drawer-actions">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=Wordfence' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Wordfence Dashboard', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceScan' ) ); ?>" class="button"><?php esc_html_e( 'Run Security Scan', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceWAF' ) ); ?>" class="button"><?php esc_html_e( 'Firewall Rules', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'options-general.php?page=updraftplus' ) ); ?>" class="button"><?php esc_html_e( 'UpdraftPlus Backup / Restore', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>" class="button"><?php esc_html_e( 'Manage Users &amp; Roles', 'defencepostind' ); ?></a>
+				</div>
+			</div>
+
+			<!-- Drawer: Ads & Monetization -->
+			<div class="dpi-cmd-drawer <?php echo 'ads' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="ads">
+				<div class="dpi-cmd-drawer-grid">
+					<div class="dpi-cmd-mini-stat"><span>Ad Inserter</span><strong><?php echo defined( 'AD_INSERTER_VERSION' ) ? 'v' . esc_html( AD_INSERTER_VERSION ) : 'Inactive'; ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>Header Ad Widgets</span><strong><?php echo (int) $pl['adSlots']['header']; ?> widget(s)</strong></div>
+					<div class="dpi-cmd-mini-stat"><span>Sidebar Widgets</span><strong><?php echo (int) $pl['adSlots']['sidebar']; ?> widget(s)</strong></div>
+					<div class="dpi-cmd-mini-stat"><span>Quiz Left / Right Rails</span><strong><?php echo (int) $pl['adSlots']['quizLeft'] . ' / ' . (int) $pl['adSlots']['quizRight']; ?></strong></div>
+				</div>
+				<div class="dpi-cmd-drawer-actions">
+					<a href="<?php echo esc_url( admin_url( 'options-general.php?page=ad-inserter.php' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Configure Ad Inserter Blocks', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'widgets.php' ) ); ?>" class="button"><?php esc_html_e( 'Manage Header, Sidebar & Quiz Ad Rails', 'defencepostind' ); ?></a>
+				</div>
+			</div>
+
+			<!-- Drawer: Mail & System Health -->
+			<div class="dpi-cmd-drawer <?php echo 'mail' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="mail">
+				<div class="dpi-cmd-drawer-grid">
+					<div class="dpi-cmd-mini-stat"><span>WP Mail SMTP Mailer</span><strong><?php echo esc_html( $pl['wpmsMailer'] ); ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>From Email</span><strong><?php echo esc_html( $pl['wpmsFrom'] ); ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>PHP Memory / Upload</span><strong><?php echo esc_html( $pl['memLimit'] . ' / ' . $pl['uploadLimit'] ); ?></strong></div>
+					<div class="dpi-cmd-mini-stat"><span>Database Size</span><strong><?php echo esc_html( $pl['dbSizeMb'] ); ?> MB</strong></div>
+				</div>
+				<div class="dpi-cmd-drawer-actions">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-mail-smtp' ) ); ?>" class="button button-primary"><?php esc_html_e( 'WP Mail SMTP Settings', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-mail-smtp-tools' ) ); ?>" class="button"><?php esc_html_e( 'Send Test Email', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'site-health.php' ) ); ?>" class="button"><?php esc_html_e( 'WordPress Site Health', 'defencepostind' ); ?></a>
+					<?php if ( $can_manage ) : ?>
+						<a href="<?php echo esc_url( $flush_perm_url ); ?>" class="button"><?php esc_html_e( 'Flush Permalinks', 'defencepostind' ); ?></a>
+					<?php endif; ?>
+				</div>
+			</div>
+
+			<!-- Drawer: All Installed Plugins Quick-Control Table -->
+			<div class="dpi-cmd-drawer <?php echo 'all' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="all">
+				<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+					<strong style="font-size:13px;"><?php echo (int) $pl['activeCount']; ?> Active &bull; <?php echo (int) ( $pl['totalCount'] - $pl['activeCount'] ); ?> Inactive &bull; <?php echo (int) $pl['updateCount']; ?> Update(s) Available</strong>
+					<a href="<?php echo esc_url( admin_url( 'plugins.php' ) ); ?>" class="button"><?php esc_html_e( 'Open Full Plugins Page &rarr;', 'defencepostind' ); ?></a>
+				</div>
+				<div style="overflow-x:auto;">
+					<table class="dpi-cmd-mini-table">
+						<thead>
+							<tr>
+								<th><?php esc_html_e( 'Plugin', 'defencepostind' ); ?></th>
+								<th><?php esc_html_e( 'Status', 'defencepostind' ); ?></th>
+								<th><?php esc_html_e( 'Version', 'defencepostind' ); ?></th>
+								<th style="text-align:right;"><?php esc_html_e( 'Quick Control', 'defencepostind' ); ?></th>
+							</tr>
+						</thead>
+						<tbody>
+							<?php foreach ( $pl['allPlugins'] as $pitem ) : ?>
+								<?php
+								$toggle_mode = $pitem['active'] ? 'deactivate' : 'activate';
+								$toggle_url  = wp_nonce_url(
+									admin_url( 'admin-post.php?action=dpi_dashboard_plugin_toggle&mode=' . $toggle_mode . '&plugin=' . rawurlencode( $pitem['file'] ) ),
+									'dpi_dashboard_plugin_toggle'
+								);
+								?>
+								<tr>
+									<td>
+										<strong><?php echo esc_html( $pitem['name'] ); ?></strong>
+										<div class="dpi-cmd-muted" style="font-size:11px;"><?php echo esc_html( $pitem['desc'] ); ?></div>
+									</td>
+									<td>
+										<span class="dpi-cmd-status <?php echo $pitem['active'] ? 'is-publish' : 'is-draft'; ?>"><?php echo $pitem['active'] ? esc_html__( 'Active', 'defencepostind' ) : esc_html__( 'Inactive', 'defencepostind' ); ?></span>
+									</td>
+									<td>
+										v<?php echo esc_html( $pitem['version'] ); ?>
+										<?php if ( '' !== $pitem['newVersion'] ) : ?>
+											<span class="dpi-cmd-status is-upcoming-pill" style="margin-left:4px;">&rarr; v<?php echo esc_html( $pitem['newVersion'] ); ?></span>
+										<?php endif; ?>
+									</td>
+									<td style="text-align:right;white-space:nowrap;">
+										<?php if ( '' !== $pitem['newVersion'] ) : ?>
+											<a href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>" class="button button-small button-primary"><?php esc_html_e( 'Update', 'defencepostind' ); ?></a>
+										<?php endif; ?>
+										<?php if ( $can_plugins ) : ?>
+											<a href="<?php echo esc_url( $toggle_url ); ?>" class="button button-small" onclick="return confirm('<?php echo esc_js( ucfirst( $toggle_mode ) . ' ' . $pitem['name'] . '?' ); ?>');"><?php echo $pitem['active'] ? esc_html__( 'Deactivate', 'defencepostind' ) : esc_html__( 'Activate', 'defencepostind' ); ?></a>
+										<?php endif; ?>
+									</td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+	</div>
+	<?php
+}
+add_action( 'admin_notices', 'defencepostind_render_command_dashboard', 1 );
+
+/**
+ * Cleanly hide the 3 empty dashed WordPress boxes when no legacy widgets are active.
+ */
+function defencepostind_dashboard_clean_empty_boxes() {
+	$screen = get_current_screen();
+	if ( ! $screen || 'dashboard' !== $screen->id ) {
+		return;
+	}
+	?>
+	<style>
+		#dashboard-widgets-wrap .empty-container {
+			display: none !important;
+		}
+		.index-php .wrap > h1 {
+			display: none;
+		}
+	</style>
+	<?php
+}
+add_action( 'admin_head', 'defencepostind_dashboard_clean_empty_boxes' );

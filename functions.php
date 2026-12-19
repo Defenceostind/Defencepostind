@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.2.4' );
+define( 'DPI_THEME_VERSION', '2.3.0' );
 
 /**
  * Core theme setup.
@@ -72,6 +72,19 @@ function defencepostind_assets() {
 			'strategy'  => 'defer',
 		)
 	);
+
+	if ( function_exists( 'defencepostind_stocks_get_settings' ) ) {
+		$dpi_stk_cfg = defencepostind_stocks_get_settings();
+		wp_localize_script(
+			'defencepostind-script',
+			'dpiStocksConfig',
+			array(
+				'restUrl'       => esc_url_raw( rest_url( 'dpi-stocks/v1/quotes' ) ),
+				'mode'          => $dpi_stk_cfg['mode'],
+				'defaultRegion' => $dpi_stk_cfg['default_region'],
+			)
+		);
+	}
 
 	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
 		wp_enqueue_script( 'comment-reply' );
@@ -565,7 +578,9 @@ function defencepostind_icon( $name, $class = 'w-4 h-4' ) {
 }
 
 /**
- * Load Defence Quiz Arena module (CPT, Categories, Admin Builder, Scheduled Live Contests & Leaderboards).
+ * Load Defence Quiz Arena & Tactical Command Dashboard modules.
  */
 require_once get_template_directory() . '/inc/quiz-arena.php';
 require_once get_template_directory() . '/inc/quiz-live.php';
+require_once get_template_directory() . '/inc/defense-stocks.php';
+require_once get_template_directory() . '/inc/admin-dashboard.php';

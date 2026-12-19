@@ -223,35 +223,47 @@ if ( ! $dpi_quiz_page ) {
 							<?php endif; ?>
 						</div>
 
-						<!-- Panel 2: Defense Stocks -->
-						<div role="tabpanel" data-slot-panel="market" class="w-full hidden">
-							<div class="flex items-center justify-between mb-1.5">
-								<div class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-									<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-									<?php echo defencepostind_icon( 'trending', 'w-3.5 h-3.5' ); ?>
-									<span><?php esc_html_e( 'Defense & Aerospace Equities Benchmark', 'defencepostind' ); ?></span>
-								</div>
-								<span class="text-[10px] text-neutral-500 dark:text-neutral-400 font-medium">BSE &bull; NSE &bull; NYSE</span>
-							</div>
-							<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-								<?php
-								$default_stocks = "HAL (NSE) | ₹4,820.50 | +2.85%\nBEL (NSE) | ₹318.40 | +1.92%\nMAZDOCK | ₹5,145.00 | +3.40%\nBDL (NSE) | ₹1,495.20 | +2.10%\nLMT (US) | $586.40 | +0.88%";
-								$stocks_raw     = trim( (string) get_theme_mod( 'dpi_stocks_lines', $default_stocks ) );
-								$stocks         = array();
-								foreach ( preg_split( '/\r\n|\r|\n/', $stocks_raw ) as $line ) {
-									$parts = array_map( 'trim', explode( '|', $line ) );
-									if ( count( $parts ) >= 3 && '' !== $parts[0] ) {
-										$stocks[] = array( $parts[0], $parts[1], $parts[2] );
-									}
+						<!-- Panel 2: Defense Stocks (Geo-Based Top Performers + Manual Fallback) -->
+						<?php
+						$dpi_stk_cfg  = function_exists( 'defencepostind_stocks_get_settings' ) ? defencepostind_stocks_get_settings() : array( 'mode' => 'manual', 'default_region' => 'IN' );
+						$dpi_stk_init = null;
+						if ( 'auto' === $dpi_stk_cfg['mode'] ) {
+							$dpi_stk_cached = get_transient( 'dpi_stocks_cache_' . $dpi_stk_cfg['default_region'] );
+							if ( is_array( $dpi_stk_cached ) && ! empty( $dpi_stk_cached['items'] ) ) {
+								$dpi_stk_init = $dpi_stk_cached;
+							} else {
+								$dpi_stk_stale = get_option( 'dpi_stocks_stale_' . $dpi_stk_cfg['default_region'], null );
+								if ( is_array( $dpi_stk_stale ) && ! empty( $dpi_stk_stale['items'] ) ) {
+									$dpi_stk_init = $dpi_stk_stale;
 								}
-								$stocks = array_slice( $stocks, 0, 5 );
-								foreach ( $stocks as $s_idx => $st ) :
-									$is_neg = 0 === strpos( $st[2], '-' );
-									?>
-									<div class="bg-white dark:bg-[#121824] p-1.5 sm:p-2 rounded-lg border border-gray-200/70 dark:border-neutral-800/90 text-center flex flex-col justify-center tabular-nums <?php echo 4 === $s_idx ? 'col-span-2 sm:col-span-1' : ''; ?>">
-										<div class="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 truncate"><?php echo esc_html( $st[0] ); ?></div>
-										<div class="text-xs sm:text-[13px] font-bold text-neutral-900 dark:text-white leading-tight my-0.5"><?php echo esc_html( $st[1] ); ?></div>
-										<div class="text-[10px] font-bold <?php echo $is_neg ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'; ?>"><?php echo esc_html( $st[2] ); ?></div>
+							}
+						}
+						$dpi_stk_items = ( is_array( $dpi_stk_init ) && ! empty( $dpi_stk_init['items'] ) )
+							? $dpi_stk_init['items']
+							: ( function_exists( 'defencepostind_stocks_manual_items' ) ? defencepostind_stocks_manual_items() : array() );
+						$dpi_stk_title = ( is_array( $dpi_stk_init ) && ! empty( $dpi_stk_init['regionLabel'] ) )
+							? $dpi_stk_init['regionLabel'] . ' — Top Performers'
+							: __( 'Defense & Aerospace Equities Benchmark', 'defencepostind' );
+						$dpi_stk_exch  = ( is_array( $dpi_stk_init ) && ! empty( $dpi_stk_init['exchanges'] ) )
+							? $dpi_stk_init['exchanges']
+							: 'BSE · NSE · NYSE';
+						?>
+						<div role="tabpanel" data-slot-panel="market" id="dpi-stocks-panel" data-stocks-mode="<?php echo esc_attr( $dpi_stk_cfg['mode'] ); ?>" data-stocks-region="<?php echo esc_attr( $dpi_stk_cfg['default_region'] ); ?>" class="w-full hidden">
+							<div class="flex items-center justify-between gap-2 mb-1.5">
+								<div class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 min-w-0">
+									<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+									<?php echo defencepostind_icon( 'trending', 'w-3.5 h-3.5 shrink-0' ); ?>
+									<span id="dpi-stocks-heading" class="truncate"><?php echo esc_html( $dpi_stk_title ); ?></span>
+								</div>
+								<span id="dpi-stocks-meta" class="text-[10px] text-neutral-500 dark:text-neutral-400 font-medium shrink-0"><?php echo esc_html( $dpi_stk_exch ); ?></span>
+							</div>
+							<div id="dpi-stocks-grid" class="dpi-stocks-vscroll">
+								<?php foreach ( $dpi_stk_items as $st ) : ?>
+									<?php $is_neg = ! empty( $st['isNeg'] ); ?>
+									<div class="bg-white dark:bg-[#121824] p-1.5 sm:p-2 rounded-lg border border-gray-200/70 dark:border-neutral-800/90 text-center flex flex-col justify-center tabular-nums">
+										<div class="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 truncate"><?php echo esc_html( $st['label'] ); ?></div>
+										<div class="text-xs sm:text-[13px] font-bold text-neutral-900 dark:text-white leading-tight my-0.5"><?php echo esc_html( $st['price'] ); ?></div>
+										<div class="text-[10px] font-bold <?php echo $is_neg ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'; ?>"><?php echo esc_html( $st['change'] ); ?></div>
 									</div>
 								<?php endforeach; ?>
 							</div>
