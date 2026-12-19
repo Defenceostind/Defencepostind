@@ -18,7 +18,7 @@ get_header();
 	<div id="dpi-reading-progress" class="h-full bg-orange-600 transition-[width] duration-100 ease-out" style="width: 0%;"></div>
 </div>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2 flex-1 w-full">
+<main class="dpi-single-layout flex-1 w-full">
 	<?php
 	while ( have_posts() ) :
 		the_post();
@@ -38,10 +38,21 @@ get_header();
 			)
 		);
 		?>
-		<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+		<div class="dpi-single-grid">
 
-			<!-- Article Column (8 cols) -->
-			<div class="lg:col-span-8 min-w-0">
+			<!-- Left Sticky Ad Rail (160x600 desktop) -->
+			<aside class="dpi-single-ad-rail" aria-label="<?php esc_attr_e( 'Left Advertisement Rail', 'defencepostind' ); ?>">
+				<?php
+				if ( function_exists( 'defencepostind_render_ad_slot' ) ) {
+					echo defencepostind_render_ad_slot( 'article_left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				} elseif ( is_active_sidebar( 'article-left-ad' ) ) {
+					dynamic_sidebar( 'article-left-ad' );
+				}
+				?>
+			</aside>
+
+			<!-- Centered Article Column -->
+			<div class="dpi-single-center min-w-0">
 				<article <?php post_class( 'bg-white dark:bg-[#0A0E17] rounded-2xl border border-gray-200 dark:border-neutral-800 shadow-sm overflow-hidden' ); ?>>
 
 					<!-- Reader Action Toolbar -->
@@ -235,12 +246,16 @@ get_header();
 				</article>
 			</div>
 
-			<!-- Sticky Sidebar (4 cols) -->
-			<div class="lg:col-span-4">
-				<div class="sticky top-20">
-					<?php get_sidebar(); ?>
-				</div>
-			</div>
+			<!-- Right Sticky Ad Rail (160x600 desktop) -->
+			<aside class="dpi-single-ad-rail" aria-label="<?php esc_attr_e( 'Right Advertisement Rail', 'defencepostind' ); ?>">
+				<?php
+				if ( function_exists( 'defencepostind_render_ad_slot' ) ) {
+					echo defencepostind_render_ad_slot( 'article_right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				} elseif ( is_active_sidebar( 'article-right-ad' ) ) {
+					dynamic_sidebar( 'article-right-ad' );
+				}
+				?>
+			</aside>
 
 		</div>
 	<?php endwhile; ?>

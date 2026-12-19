@@ -57,6 +57,24 @@ function defencepostind_ads_registry() {
 			'layout'     => 'banner',
 			'pitch'      => __( 'High-engagement placement right where readers finish each dossier.', 'defencepostind' ),
 		),
+		'article_left'       => array(
+			'label'      => __( 'Single Article — Left Skyscraper', 'defencepostind' ),
+			'size'       => '160 × 600',
+			'location'   => __( 'Single Post Left Sticky Rail (Desktop)', 'defencepostind' ),
+			'sidebar_id' => 'article-left-ad',
+			'default_ph' => 1,
+			'layout'     => 'rail',
+			'pitch'      => __( 'Sticky left vertical rail flanking centered strategic dispatches.', 'defencepostind' ),
+		),
+		'article_right'      => array(
+			'label'      => __( 'Single Article — Right Skyscraper', 'defencepostind' ),
+			'size'       => '160 × 600',
+			'location'   => __( 'Single Post Right Sticky Rail (Desktop)', 'defencepostind' ),
+			'sidebar_id' => 'article-right-ad',
+			'default_ph' => 1,
+			'layout'     => 'rail',
+			'pitch'      => __( 'Sticky right vertical rail flanking centered strategic dispatches.', 'defencepostind' ),
+		),
 		'quiz_left'          => array(
 			'label'      => __( 'Quiz Arena — Left Skyscraper', 'defencepostind' ),
 			'size'       => '160 × 600',
@@ -302,3 +320,32 @@ function defencepostind_handle_dashboard_ads_save() {
 	exit;
 }
 add_action( 'admin_post_dpi_dashboard_ads_save', 'defencepostind_handle_dashboard_ads_save' );
+
+/**
+ * Register optional Left & Right Sticky Ad Rail widget areas for Single Articles.
+ */
+function defencepostind_register_article_ad_rails() {
+	register_sidebar(
+		array(
+			'name'          => __( 'Single Article — Left Ad Rail (160px)', 'defencepostind' ),
+			'id'            => 'article-left-ad',
+			'description'   => __( 'Optional sticky skyscraper ad slot on the left side of single article pages (desktop).', 'defencepostind' ),
+			'before_widget' => '<div id="%1$s" class="mb-4 %2$s">',
+			'after_widget'  => '</div>',
+			'before_title'  => '<span class="screen-reader-text">',
+			'after_title'   => '</span>',
+		)
+	);
+	register_sidebar(
+		array(
+			'name'          => __( 'Single Article — Right Ad Rail (160px)', 'defencepostind' ),
+			'id'            => 'article-right-ad',
+			'description'   => __( 'Optional sticky skyscraper ad slot on the right side of single article pages (desktop).', 'defencepostind' ),
+			'before_widget' => '<div id="%1$s" class="mb-4 %2$s">',
+			'after_widget'  => '</div>',
+			'before_title'  => '<span class="screen-reader-text">',
+			'after_title'   => '</span>',
+		)
+	);
+}
+add_action( 'widgets_init', 'defencepostind_register_article_ad_rails' );
