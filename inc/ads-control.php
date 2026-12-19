@@ -40,8 +40,8 @@ function defencepostind_ads_registry() {
 			'pitch'      => __( 'High-visibility sticky sidebar placement at the top of the homepage feed.', 'defencepostind' ),
 		),
 		'sidebar_mid_rect'   => array(
-			'label'      => __( 'Mid-Sidebar Rectangle (Above Poll)', 'defencepostind' ),
-			'size'       => '300 × 250',
+			'label'      => __( 'Mid-Sidebar Large Banner (Above Poll)', 'defencepostind' ),
+			'size'       => '300 × 400',
 			'location'   => __( 'Homepage Sidebar — Above Strategic Readiness Poll', 'defencepostind' ),
 			'sidebar_id' => '',
 			'default_ph' => 1,
