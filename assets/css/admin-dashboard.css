@@ -753,7 +753,7 @@ button.dpi-cmd-dock-tile {
   box-shadow: 0 0 0 2px rgba(194, 65, 12, 0.16);
 }
 .dpi-cmd-dock {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 @media (max-width: 1280px) {
   .dpi-cmd-dock {

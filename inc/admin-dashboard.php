@@ -1019,7 +1019,7 @@ function defencepostind_render_command_dashboard() {
 				<div class="dpi-cmd-kpi-sub"><?php echo (int) $data['commentsMod']; ?> <?php esc_html_e( 'pending review', 'defencepostind' ); ?></div>
 			</a>
 
-			<a href="#dpi-plugin-center" class="dpi-cmd-kpi" data-open-plugin-panel="all">
+			<a href="<?php echo esc_url( admin_url( 'plugins.php' ) ); ?>" class="dpi-cmd-kpi">
 				<div class="dpi-cmd-kpi-top"><span class="dashicons dashicons-admin-plugins"></span><span><?php esc_html_e( 'Active Plugins', 'defencepostind' ); ?></span></div>
 				<div class="dpi-cmd-kpi-val"><?php echo (int) $pl['activeCount']; ?> <small>/ <?php echo (int) $pl['totalCount']; ?></small></div>
 				<div class="dpi-cmd-kpi-sub"><?php echo (int) $pl['updateCount']; ?> <?php esc_html_e( 'plugin updates', 'defencepostind' ); ?></div>
@@ -2035,10 +2035,6 @@ function defencepostind_render_command_dashboard() {
 					<span class="dashicons dashicons-email-alt"></span>
 					<div><strong>Mail &amp; System</strong><span>SMTP, Health, DB</span></div>
 				</button>
-				<button type="button" class="dpi-cmd-dock-tile <?php echo 'all' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="all">
-					<span class="dashicons dashicons-admin-plugins"></span>
-					<div><strong>All Plugins (<?php echo (int) $pl['activeCount']; ?>/<?php echo (int) $pl['totalCount']; ?>)</strong><span>Activate / Deactivate</span></div>
-				</button>
 			</div>
 
 			<!-- Drawer: LiteSpeed Cache -->
@@ -2538,60 +2534,6 @@ function defencepostind_render_command_dashboard() {
 						</form>
 					</div>
 				<?php endif; ?>
-			</div>
-
-			<!-- Drawer: All Installed Plugins Quick-Control Table -->
-			<div class="dpi-cmd-drawer <?php echo 'all' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="all">
-				<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-					<strong style="font-size:13px;"><?php echo (int) $pl['activeCount']; ?> Active &bull; <?php echo (int) ( $pl['totalCount'] - $pl['activeCount'] ); ?> Inactive &bull; <?php echo (int) $pl['updateCount']; ?> Update(s) Available</strong>
-					<a href="<?php echo esc_url( admin_url( 'plugins.php' ) ); ?>" class="button"><?php esc_html_e( 'Open Full Plugins Page →', 'defencepostind' ); ?></a>
-				</div>
-				<div style="overflow-x:auto;">
-					<table class="dpi-cmd-mini-table">
-						<thead>
-							<tr>
-								<th><?php esc_html_e( 'Plugin', 'defencepostind' ); ?></th>
-								<th><?php esc_html_e( 'Status', 'defencepostind' ); ?></th>
-								<th><?php esc_html_e( 'Version', 'defencepostind' ); ?></th>
-								<th style="text-align:right;"><?php esc_html_e( 'Quick Control', 'defencepostind' ); ?></th>
-							</tr>
-						</thead>
-						<tbody>
-							<?php foreach ( $pl['allPlugins'] as $pitem ) : ?>
-								<?php
-								$toggle_mode = $pitem['active'] ? 'deactivate' : 'activate';
-								$toggle_url  = wp_nonce_url(
-									admin_url( 'admin-post.php?action=dpi_dashboard_plugin_toggle&mode=' . $toggle_mode . '&plugin=' . rawurlencode( $pitem['file'] ) ),
-									'dpi_dashboard_plugin_toggle'
-								);
-								?>
-								<tr>
-									<td>
-										<strong><?php echo esc_html( $pitem['name'] ); ?></strong>
-										<div class="dpi-cmd-muted" style="font-size:11px;"><?php echo esc_html( $pitem['desc'] ); ?></div>
-									</td>
-									<td>
-										<span class="dpi-cmd-status <?php echo $pitem['active'] ? 'is-publish' : 'is-draft'; ?>"><?php echo $pitem['active'] ? esc_html__( 'Active', 'defencepostind' ) : esc_html__( 'Inactive', 'defencepostind' ); ?></span>
-									</td>
-									<td>
-										v<?php echo esc_html( $pitem['version'] ); ?>
-										<?php if ( '' !== $pitem['newVersion'] ) : ?>
-											<span class="dpi-cmd-status is-upcoming-pill" style="margin-left:4px;">&rarr; v<?php echo esc_html( $pitem['newVersion'] ); ?></span>
-										<?php endif; ?>
-									</td>
-									<td style="text-align:right;white-space:nowrap;">
-										<?php if ( '' !== $pitem['newVersion'] ) : ?>
-											<a href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>" class="button button-small button-primary"><?php esc_html_e( 'Update', 'defencepostind' ); ?></a>
-										<?php endif; ?>
-										<?php if ( $can_plugins ) : ?>
-											<a href="<?php echo esc_url( $toggle_url ); ?>" class="button button-small" onclick="return confirm('<?php echo esc_js( ucfirst( $toggle_mode ) . ' ' . $pitem['name'] . '?' ); ?>');"><?php echo $pitem['active'] ? esc_html__( 'Deactivate', 'defencepostind' ) : esc_html__( 'Activate', 'defencepostind' ); ?></a>
-										<?php endif; ?>
-									</td>
-								</tr>
-							<?php endforeach; ?>
-						</tbody>
-					</table>
-				</div>
 			</div>
 		</div>
 	</div>
