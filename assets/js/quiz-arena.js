@@ -622,9 +622,7 @@
         : '<div class="dpi-qa-hero">' +
           '<div class="dpi-qa-hero-grid">' +
           '<div>' +
-          '<span class="dpi-qa-kicker">' + iconSvg('award') + ' Interactive Command Module</span>' +
-          '<h1>DefencePostInd Quiz Arena</h1>' +
-          '<p>Compete in scheduled Live Contests or test your tactical readiness across Indian Aerospace, Naval Systems, Land Forces, and NDA/CDS/SSB briefings with timed drills and leaderboards.</p>' +
+          '<h1>Quiz Arena</h1>' +
           '</div>' +
           '<div class="dpi-qa-stats">' +
           '<div class="dpi-qa-stat"><span class="dpi-qa-stat-val">' + liveCount + '</span><span class="dpi-qa-stat-lbl">Live</span></div>' +
