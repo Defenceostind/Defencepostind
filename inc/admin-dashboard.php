@@ -1854,6 +1854,34 @@ function defencepostind_render_command_dashboard() {
 						</div>
 					</details>
 
+					<!-- LiteSpeed Cache -->
+					<details class="dpi-cmd-acc-card" id="dpi-ops-litespeed">
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-performance"></span>
+								<span><?php esc_html_e( 'LiteSpeed Cache', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<span class="dpi-cmd-acc-pill <?php echo $pl['objCache'] ? 'is-live-pill-soft' : ''; ?>"><?php echo $pl['objCache'] ? esc_html__( 'Object Cache ON', 'defencepostind' ) : esc_html__( 'Speed & Cache', 'defencepostind' ); ?></span>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<div class="dpi-cmd-acc-body">
+							<div class="dpi-cmd-drawer-grid">
+								<div class="dpi-cmd-mini-stat"><span>LiteSpeed Plugin</span><strong><?php echo defined( 'LSCWP_V' ) ? 'Active v' . esc_html( LSCWP_V ) : 'Inactive'; ?></strong></div>
+								<div class="dpi-cmd-mini-stat"><span>Object Cache Drop-in</span><strong><?php echo $pl['objCache'] ? 'Enabled' : 'Not Active'; ?></strong></div>
+								<div class="dpi-cmd-mini-stat"><span>Theme Asset Version</span><strong>v<?php echo esc_html( DPI_THEME_VERSION ); ?></strong></div>
+							</div>
+							<div class="dpi-cmd-drawer-actions">
+								<a href="<?php echo esc_url( $purge_all_url ); ?>" class="button button-primary button-small"><?php esc_html_e( 'Purge All Cache Now', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( $purge_obj_url ); ?>" class="button button-small"><?php esc_html_e( 'Flush Object Cache', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( $flush_perm_url ); ?>" class="button button-small"><?php esc_html_e( 'Flush Permalinks', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-cache' ) ); ?>" class="button button-small"><?php esc_html_e( 'Cache Settings →', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-page_optm' ) ); ?>" class="button button-small"><?php esc_html_e( 'Page Optimization →', 'defencepostind' ); ?></a>
+							</div>
+						</div>
+					</details>
+
 					<!-- Tactical Maintenance Mode Switch -->
 					<?php
 					$maint_on  = '1' === get_option( 'dpi_maintenance_mode', '0' );
@@ -2401,37 +2429,7 @@ function defencepostind_render_command_dashboard() {
 		<!-- 5. Separate Collapsible Operations Dropdown Cards (All Collapsed by Default) -->
 		<div class="dpi-cmd-ops-stack">
 
-			<!-- Operations Dropdown 1: LiteSpeed Cache -->
-			<details class="dpi-cmd-acc-card" id="dpi-ops-litespeed">
-				<summary class="dpi-cmd-acc-head">
-					<div class="dpi-cmd-acc-title">
-						<span class="dashicons dashicons-performance"></span>
-						<span><?php esc_html_e( 'LiteSpeed Cache', 'defencepostind' ); ?></span>
-					</div>
-					<div class="dpi-cmd-acc-right">
-						<span class="dpi-cmd-acc-pill <?php echo $pl['objCache'] ? 'is-live-pill-soft' : ''; ?>"><?php echo $pl['objCache'] ? esc_html__( 'Object Cache ON', 'defencepostind' ) : esc_html__( 'Speed & Cache', 'defencepostind' ); ?></span>
-						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
-					</div>
-				</summary>
-				<div class="dpi-cmd-acc-body">
-					<div class="dpi-cmd-drawer-grid">
-						<div class="dpi-cmd-mini-stat"><span>LiteSpeed Plugin</span><strong><?php echo defined( 'LSCWP_V' ) ? 'Active v' . esc_html( LSCWP_V ) : 'Inactive'; ?></strong></div>
-						<div class="dpi-cmd-mini-stat"><span>Object Cache Drop-in</span><strong><?php echo $pl['objCache'] ? 'Enabled' : 'Not Active'; ?></strong></div>
-						<div class="dpi-cmd-mini-stat"><span>Theme Asset Version</span><strong>v<?php echo esc_html( DPI_THEME_VERSION ); ?></strong></div>
-					</div>
-					<div class="dpi-cmd-drawer-actions">
-						<?php if ( $can_manage ) : ?>
-							<a href="<?php echo esc_url( $purge_all_url ); ?>" class="button button-primary"><?php esc_html_e( 'Purge All Cache Now', 'defencepostind' ); ?></a>
-							<a href="<?php echo esc_url( $purge_obj_url ); ?>" class="button"><?php esc_html_e( 'Flush Object Cache', 'defencepostind' ); ?></a>
-							<a href="<?php echo esc_url( $flush_perm_url ); ?>" class="button"><?php esc_html_e( 'Flush Permalinks', 'defencepostind' ); ?></a>
-						<?php endif; ?>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-cache' ) ); ?>" class="button"><?php esc_html_e( 'Cache Settings →', 'defencepostind' ); ?></a>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-page_optm' ) ); ?>" class="button"><?php esc_html_e( 'Page Optimization →', 'defencepostind' ); ?></a>
-					</div>
-				</div>
-			</details>
-
-			<!-- Operations Dropdown 2: G23 Unified Ads & Placeholders Control Center -->
+			<!-- Operations Dropdown 1: G23 Unified Ads & Placeholders Control Center -->
 			<?php
 			$ads_reg          = function_exists( 'defencepostind_ads_registry' ) ? defencepostind_ads_registry() : array();
 			$ads_cfg          = function_exists( 'defencepostind_ads_get_settings' ) ? defencepostind_ads_get_settings() : array( 'cta_url' => '', 'slots' => array() );
