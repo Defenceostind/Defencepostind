@@ -2287,92 +2287,105 @@ function defencepostind_render_command_dashboard() {
 			$clean_url_base = admin_url( 'admin-post.php?action=dpi_dashboard_db_cleanup&scope=' );
 			$maint_active   = '1' === get_option( 'dpi_maintenance_mode', '0' );
 			?>
+			<!-- Ops Dropdown A: Mail & Site Health -->
 			<details class="dpi-cmd-acc-card" id="dpi-ops-mail">
 				<summary class="dpi-cmd-acc-head">
 					<div class="dpi-cmd-acc-title">
 						<span class="dashicons dashicons-email-alt"></span>
-						<span><?php esc_html_e( 'Mail, Database & Maintenance', 'defencepostind' ); ?></span>
+						<span><?php esc_html_e( 'Mail & Site Health', 'defencepostind' ); ?></span>
 					</div>
 					<div class="dpi-cmd-acc-right">
-						<?php if ( $maint_active ) : ?>
-							<span class="dpi-cmd-acc-pill" style="background:#fee2e2;color:#b91c1c;"><?php esc_html_e( 'MAINTENANCE ON', 'defencepostind' ); ?></span>
-						<?php else : ?>
-							<span class="dpi-cmd-acc-pill"><?php echo esc_html( $pl['dbSizeMb'] ); ?> MB<?php echo $db_bloat_total > 0 ? ' &bull; ' . (int) $db_bloat_total . ' ' . esc_html__( 'Bloat', 'defencepostind' ) : ''; ?></span>
-						<?php endif; ?>
+						<span class="dpi-cmd-acc-pill"><?php echo esc_html( $pl['wpmsMailer'] ); ?></span>
 						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
 					</div>
 				</summary>
 				<div class="dpi-cmd-acc-body">
-				<div class="dpi-cmd-drawer-grid">
-					<div class="dpi-cmd-mini-stat"><span>WP Mail SMTP Mailer</span><strong><?php echo esc_html( $pl['wpmsMailer'] ); ?></strong></div>
-					<div class="dpi-cmd-mini-stat"><span>From Email</span><strong><?php echo esc_html( $pl['wpmsFrom'] ); ?></strong></div>
-					<div class="dpi-cmd-mini-stat"><span>PHP Memory / Upload</span><strong><?php echo esc_html( $pl['memLimit'] . ' / ' . $pl['uploadLimit'] ); ?></strong></div>
-					<div class="dpi-cmd-mini-stat"><span>Database Size</span><strong><?php echo esc_html( $pl['dbSizeMb'] ); ?> MB</strong></div>
+					<div class="dpi-cmd-drawer-grid">
+						<div class="dpi-cmd-mini-stat"><span>WP Mail SMTP Mailer</span><strong><?php echo esc_html( $pl['wpmsMailer'] ); ?></strong></div>
+						<div class="dpi-cmd-mini-stat"><span>From Email</span><strong><?php echo esc_html( $pl['wpmsFrom'] ); ?></strong></div>
+						<div class="dpi-cmd-mini-stat"><span>PHP Memory / Upload</span><strong><?php echo esc_html( $pl['memLimit'] . ' / ' . $pl['uploadLimit'] ); ?></strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Database Size</span><strong><?php echo esc_html( $pl['dbSizeMb'] ); ?> MB</strong></div>
+					</div>
+					<div class="dpi-cmd-drawer-actions">
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-mail-smtp' ) ); ?>" class="button button-primary"><?php esc_html_e( 'WP Mail SMTP Settings', 'defencepostind' ); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-mail-smtp-tools' ) ); ?>" class="button"><?php esc_html_e( 'Send Test Email', 'defencepostind' ); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'site-health.php' ) ); ?>" class="button"><?php esc_html_e( 'WordPress Site Health', 'defencepostind' ); ?></a>
+						<?php if ( $can_manage ) : ?>
+							<a href="<?php echo esc_url( $flush_perm_url ); ?>" class="button"><?php esc_html_e( 'Flush Permalinks', 'defencepostind' ); ?></a>
+						<?php endif; ?>
+					</div>
 				</div>
-				<div class="dpi-cmd-drawer-actions">
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-mail-smtp' ) ); ?>" class="button button-primary"><?php esc_html_e( 'WP Mail SMTP Settings', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-mail-smtp-tools' ) ); ?>" class="button"><?php esc_html_e( 'Send Test Email', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( admin_url( 'site-health.php' ) ); ?>" class="button"><?php esc_html_e( 'WordPress Site Health', 'defencepostind' ); ?></a>
-					<?php if ( $can_manage ) : ?>
-						<a href="<?php echo esc_url( $flush_perm_url ); ?>" class="button"><?php esc_html_e( 'Flush Permalinks', 'defencepostind' ); ?></a>
-					<?php endif; ?>
-				</div>
+			</details>
 
-				<!-- I30b. Safe 1-Click Database Cleanup Tool (with Inspect/View before Clean) -->
-				<?php if ( $can_manage ) : ?>
-					<?php
-					// Fetch preview lists so admin can inspect exact items before cleaning.
-					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					$rev_preview = $db_revisions > 0 ? $wpdb->get_results(
-						"SELECT r.ID, r.post_parent, r.post_modified, r.post_author, p.post_title AS parent_title
-						 FROM {$wpdb->posts} r
-						 LEFT JOIN {$wpdb->posts} p ON p.ID = r.post_parent
-						 WHERE r.post_type = 'revision'
-						 ORDER BY r.post_modified DESC
+			<!-- Ops Dropdown B: Safe 1-Click Database Cleanup Tool (with Inspect/View before Clean) -->
+			<?php if ( $can_manage ) : ?>
+				<?php
+				// Fetch preview lists so admin can inspect exact items before cleaning.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$rev_preview = $db_revisions > 0 ? $wpdb->get_results(
+					"SELECT r.ID, r.post_parent, r.post_modified, r.post_author, p.post_title AS parent_title
+					 FROM {$wpdb->posts} r
+					 LEFT JOIN {$wpdb->posts} p ON p.ID = r.post_parent
+					 WHERE r.post_type = 'revision'
+					 ORDER BY r.post_modified DESC
+					 LIMIT 50",
+					ARRAY_A
+				) : array();
+
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$trash_preview = $db_draft_trash > 0 ? $wpdb->get_results(
+					"SELECT ID, post_title, post_type, post_status, post_modified
+					 FROM {$wpdb->posts}
+					 WHERE post_status IN ('auto-draft', 'trash')
+					 ORDER BY post_modified DESC
+					 LIMIT 50",
+					ARRAY_A
+				) : array();
+
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$spam_preview = $db_spam_cmts > 0 ? $wpdb->get_results(
+					"SELECT c.comment_ID, c.comment_author, c.comment_content, c.comment_approved, c.comment_date, p.post_title
+					 FROM {$wpdb->comments} c
+					 LEFT JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID
+					 WHERE c.comment_approved IN ('spam', 'trash')
+					 ORDER BY c.comment_date DESC
+					 LIMIT 50",
+					ARRAY_A
+				) : array();
+
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$trans_preview = $db_exp_trans > 0 ? $wpdb->get_results(
+					$wpdb->prepare(
+						"SELECT option_name, option_value
+						 FROM {$wpdb->options}
+						 WHERE option_name LIKE %s AND option_value < %d
+						 ORDER BY CAST(option_value AS UNSIGNED) ASC
 						 LIMIT 50",
-						ARRAY_A
-					) : array();
-
-					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					$trash_preview = $db_draft_trash > 0 ? $wpdb->get_results(
-						"SELECT ID, post_title, post_type, post_status, post_modified
-						 FROM {$wpdb->posts}
-						 WHERE post_status IN ('auto-draft', 'trash')
-						 ORDER BY post_modified DESC
-						 LIMIT 50",
-						ARRAY_A
-					) : array();
-
-					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					$spam_preview = $db_spam_cmts > 0 ? $wpdb->get_results(
-						"SELECT c.comment_ID, c.comment_author, c.comment_content, c.comment_approved, c.comment_date, p.post_title
-						 FROM {$wpdb->comments} c
-						 LEFT JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID
-						 WHERE c.comment_approved IN ('spam', 'trash')
-						 ORDER BY c.comment_date DESC
-						 LIMIT 50",
-						ARRAY_A
-					) : array();
-
-					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					$trans_preview = $db_exp_trans > 0 ? $wpdb->get_results(
-						$wpdb->prepare(
-							"SELECT option_name, option_value
-							 FROM {$wpdb->options}
-							 WHERE option_name LIKE %s AND option_value < %d
-							 ORDER BY CAST(option_value AS UNSIGNED) ASC
-							 LIMIT 50",
-							'_transient_timeout_%',
-							time()
-						),
-						ARRAY_A
-					) : array();
-					?>
-					<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+						'_transient_timeout_%',
+						time()
+					),
+					ARRAY_A
+				) : array();
+				?>
+				<details class="dpi-cmd-acc-card" id="dpi-ops-db">
+					<summary class="dpi-cmd-acc-head">
+						<div class="dpi-cmd-acc-title">
+							<span class="dashicons dashicons-database"></span>
+							<span><?php esc_html_e( 'Database Cleanup', 'defencepostind' ); ?></span>
+						</div>
+						<div class="dpi-cmd-acc-right">
+							<?php if ( $db_bloat_total > 0 ) : ?>
+								<span class="dpi-cmd-acc-pill"><?php echo esc_html( $pl['dbSizeMb'] ); ?> MB &bull; <?php echo (int) $db_bloat_total; ?> <?php esc_html_e( 'Bloat', 'defencepostind' ); ?></span>
+							<?php else : ?>
+								<span class="dpi-cmd-acc-pill" style="background:#dcfce7;color:#166534;"><?php echo esc_html( $pl['dbSizeMb'] ); ?> MB &bull; <?php esc_html_e( 'Clean', 'defencepostind' ); ?></span>
+							<?php endif; ?>
+							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+						</div>
+					</summary>
+					<div class="dpi-cmd-acc-body">
 						<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
 							<div>
-								<strong style="font-size:12.5px;color:#0f172a;"><?php esc_html_e( 'Database Cleanup Tool', 'defencepostind' ); ?></strong>
-								<span class="dpi-cmd-muted" style="font-size:11px;margin-left:6px;"><?php esc_html_e( '(Inspect items with View before cleaning — never touches live posts, quizzes, polls, or subscribers)', 'defencepostind' ); ?></span>
+								<span class="dpi-cmd-muted" style="font-size:11.5px;"><?php esc_html_e( 'Inspect items with View before cleaning — never touches live posts, quizzes, polls, or subscribers.', 'defencepostind' ); ?></span>
 							</div>
 							<?php if ( $db_bloat_total > 0 ) : ?>
 								<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'all', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-primary button-small" onclick="return confirm('Clean all <?php echo (int) $db_bloat_total; ?> unneeded revisions, trash, spam comments & expired transients?');"><?php echo esc_html( sprintf( __( 'Clean All (%d)', 'defencepostind' ), $db_bloat_total ) ); ?></a>
@@ -2502,23 +2515,36 @@ function defencepostind_render_command_dashboard() {
 							</div>
 						<?php endif; ?>
 					</div>
+				</details>
 
-					<!-- I30c. Tactical Maintenance Mode Switch -->
-					<?php
-					$maint_on  = '1' === get_option( 'dpi_maintenance_mode', '0' );
-					$maint_hd  = (string) get_option( 'dpi_maintenance_headline', 'Scheduled Systems Upgrade in Progress' );
-					$maint_msg = (string) get_option( 'dpi_maintenance_message', 'DefencePostInd is performing a scheduled infrastructure upgrade. Live defence intelligence dispatches and quizzes will resume shortly.' );
-					$maint_eta = (string) get_option( 'dpi_maintenance_eta', '' );
-					?>
-					<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+				<!-- Ops Dropdown C: Tactical Maintenance Mode Switch -->
+				<?php
+				$maint_on  = '1' === get_option( 'dpi_maintenance_mode', '0' );
+				$maint_hd  = (string) get_option( 'dpi_maintenance_headline', 'Scheduled Systems Upgrade in Progress' );
+				$maint_msg = (string) get_option( 'dpi_maintenance_message', 'DefencePostInd is performing a scheduled infrastructure upgrade. Live defence intelligence dispatches and quizzes will resume shortly.' );
+				$maint_eta = (string) get_option( 'dpi_maintenance_eta', '' );
+				?>
+				<details class="dpi-cmd-acc-card" id="dpi-ops-maint">
+					<summary class="dpi-cmd-acc-head">
+						<div class="dpi-cmd-acc-title">
+							<span class="dashicons dashicons-hammer"></span>
+							<span><?php esc_html_e( 'Maintenance Mode', 'defencepostind' ); ?></span>
+						</div>
+						<div class="dpi-cmd-acc-right">
+							<?php if ( $maint_on ) : ?>
+								<span class="dpi-cmd-acc-pill" style="background:#fee2e2;color:#b91c1c;"><?php esc_html_e( 'MAINTENANCE ON', 'defencepostind' ); ?></span>
+							<?php else : ?>
+								<span class="dpi-cmd-acc-pill" style="background:#dcfce7;color:#166534;"><?php esc_html_e( 'Site Live (OFF)', 'defencepostind' ); ?></span>
+							<?php endif; ?>
+							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+						</div>
+					</summary>
+					<div class="dpi-cmd-acc-body">
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-field-stack">
 							<input type="hidden" name="action" value="dpi_dashboard_maintenance">
 							<?php wp_nonce_field( 'dpi_dashboard_maintenance' ); ?>
 							<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-								<div>
-									<strong style="font-size:12.5px;color:#0f172a;"><?php esc_html_e( 'Tactical Maintenance Mode', 'defencepostind' ); ?></strong>
-									<span class="dpi-cmd-muted" style="font-size:11px;margin-left:6px;"><?php esc_html_e( '(Visitors see branded HTTP 503 page; Admins & Editors browse normally)', 'defencepostind' ); ?></span>
-								</div>
+								<span class="dpi-cmd-muted" style="font-size:11.5px;"><?php esc_html_e( 'Visitors see a branded HTTP 503 maintenance page; Admins & Editors browse normally.', 'defencepostind' ); ?></span>
 								<span class="dpi-qa-flag <?php echo $maint_on ? 'is-red' : 'is-slate'; ?>"><?php echo $maint_on ? esc_html__( 'MAINTENANCE ON', 'defencepostind' ) : esc_html__( 'Site Live (OFF)', 'defencepostind' ); ?></span>
 							</div>
 
@@ -2547,9 +2573,8 @@ function defencepostind_render_command_dashboard() {
 							</div>
 						</form>
 					</div>
-				<?php endif; ?>
-				</div>
-			</details>
+				</details>
+			<?php endif; ?>
 
 		</div>
 	</div>
