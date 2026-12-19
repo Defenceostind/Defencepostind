@@ -1311,7 +1311,15 @@ function defencepostind_dashboard_clean_empty_boxes() {
 	?>
 	<style>
 		#dashboard-widgets-wrap .empty-container {
+			border: 0 !important;
+			height: auto !important;
+			min-height: 0 !important;
+			margin: 0 !important;
+			padding: 0 !important;
+		}
+		#dashboard-widgets-wrap .empty-container::after {
 			display: none !important;
+			content: none !important;
 		}
 		.index-php .wrap > h1 {
 			display: none;
