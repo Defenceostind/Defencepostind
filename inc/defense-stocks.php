@@ -26,35 +26,35 @@ function defencepostind_stocks_regions_meta() {
 			'short'     => 'IN',
 			'label'     => 'India Defense',
 			'exchanges' => 'NSE · BSE',
-			'default'   => 'HAL.NS:HAL (NSE), BEL.NS:BEL (NSE), MAZDOCK.NS:MAZDOCK, BDL.NS:BDL (NSE), COCHINSHIP.NS:COCHINSHIP, SOLARINDS.NS:SOLARINDS, DATAPATTNS.NS:DATAPATTNS, GRSE.NS:GRSE (NSE), PARAS.NS:PARAS (NSE)',
+			'default'   => 'HAL.NS:HAL, BEL.NS:BEL, MAZDOCK.NS:MAZDOCK, BDL.NS:BDL, COCHINSHIP.NS:COCHINSHIP, SOLARINDS.NS:SOLARINDS, DATAPATTNS.NS:DATAPATTNS, GRSE.NS:GRSE, PARAS.NS:PARAS, BEML.NS:BEML, ZENTEC.NS:ZENTEC, ASTRAMICRO.NS:ASTRAMICRO, MIDHANI.NS:MIDHANI, MTARTECH.NS:MTARTECH, DCXINDIA.NS:DCXINDIA, BHARATFORG.NS:BHARATFORG, IDEAFORGE.NS:IDEAFORGE, APOLLO.NS:APOLLO, CYIENTDLM.NS:CYIENTDLM, DYNAMATECH.NS:DYNAMATECH, PREMEXPLN.NS:PREMEXPLN, WALCHANNAG.NS:WALCHANNAG',
 		),
 		'US'     => array(
 			'code'      => 'US',
 			'short'     => 'US',
 			'label'     => 'US Defense',
 			'exchanges' => 'NYSE · NASDAQ',
-			'default'   => 'LMT:LMT (NYSE), RTX:RTX (NYSE), NOC:NOC (NYSE), GD:GD (NYSE), LHX:LHX (NYSE), BA:BA (NYSE), KTOS:KTOS (US), AVAV:AVAV (US)',
+			'default'   => 'LMT:LMT, RTX:RTX, NOC:NOC, GD:GD, LHX:LHX, BA:BA, KTOS:KTOS, AVAV:AVAV, HII:HII, LDOS:LDOS, BWXT:BWXT, PLTR:PLTR, CW:CW, TDG:TDG, HEI:HEI',
 		),
 		'EU'     => array(
 			'code'      => 'EU',
 			'short'     => 'EU',
 			'label'     => 'Europe Defense',
 			'exchanges' => 'XETRA · LSE · EPA',
-			'default'   => 'RHM.DE:RHM (DE), BA.L:BA. (LSE), AIR.PA:AIR (EU), LDO.MI:LDO (IT), SAAB-B.ST:SAAB (SE), HO.PA:THALES (FR)',
+			'default'   => 'RHM.DE:RHM (DE), BA.L:BA. (LSE), AIR.PA:AIR (EU), LDO.MI:LDO (IT), SAAB-B.ST:SAAB (SE), HO.PA:THALES, SAF.PA:SAFRAN, RR.L:ROLLS (UK), QQ.L:QINETIQ, HAG.DE:HENSOLDT, MTX.DE:MTU AERO, KOG.OL:KONGSBERG',
 		),
 		'APAC'   => array(
 			'code'      => 'APAC',
 			'short'     => 'APAC',
 			'label'     => 'Asia-Pacific Defense',
 			'exchanges' => 'TSE · KRX · ASX · SGX',
-			'default'   => '7011.T:MHI (JP), 7012.T:KHI (JP), 012450.KS:HANWHA (KR), 079550.KS:LIG NEX1, DRO.AX:DRONESHLD, S63.SI:ST ENG (SG)',
+			'default'   => '7011.T:MHI (JP), 7012.T:KHI (JP), 7013.T:IHI (JP), 012450.KS:HANWHA, 079550.KS:LIG NEX1, 047810.KS:KAI (KR), 064350.KS:ROTEM, DRO.AX:DRONESHLD, EOS.AX:EOS (AU), S63.SI:ST ENG, ASB.AX:AUSTAL, 2634.TW:AIDC (TW)',
 		),
 		'GLOBAL' => array(
 			'code'      => 'GLOBAL',
 			'short'     => 'Global',
 			'label'     => 'Global Defense',
 			'exchanges' => 'NYSE · NSE · XETRA · LSE',
-			'default'   => 'LMT:LMT (US), RTX:RTX (US), HAL.NS:HAL (IN), RHM.DE:RHM (DE), BA.L:BA. (UK), BEL.NS:BEL (IN), NOC:NOC (US), AIR.PA:AIR (EU)',
+			'default'   => 'LMT:LMT (US), RTX:RTX (US), HAL.NS:HAL (IN), RHM.DE:RHM (DE), BA.L:BA. (UK), BEL.NS:BEL (IN), NOC:NOC (US), GD:GD (US), AIR.PA:AIR (EU), LDO.MI:LDO (IT), SAAB-B.ST:SAAB (SE), MAZDOCK.NS:MAZDOCK, 7011.T:MHI (JP), 012450.KS:HANWHA, PLTR:PLTR (US), HO.PA:THALES',
 		),
 	);
 }
@@ -212,9 +212,11 @@ function defencepostind_stocks_format_price( $price, $currency ) {
 		'SGD' => 'S$',
 		'CHF' => 'CHF ',
 		'SEK' => 'kr ',
+		'NOK' => 'kr ',
+		'TWD' => 'NT$',
 	);
 	$prefix   = isset( $symbols[ $cur_upper ] ) ? $symbols[ $cur_upper ] : ( $cur_upper ? $cur_upper . ' ' : '' );
-	$decimals = in_array( $cur_upper, array( 'JPY', 'KRW' ), true ) ? 0 : 2;
+	$decimals = in_array( $cur_upper, array( 'JPY', 'KRW', 'TWD' ), true ) ? 0 : 2;
 
 	return $prefix . number_format( (float) $price, $decimals, '.', ',' );
 }
@@ -378,6 +380,8 @@ function defencepostind_stocks_to_twelvedata_symbol( $symbol ) {
 		'.KS' => ':KRX',
 		'.AX' => ':ASX',
 		'.SI' => ':SGX',
+		'.OL' => ':OSL',
+		'.TW' => ':TWSE',
 	);
 	foreach ( $map as $suffix => $exchange ) {
 		if ( substr( $symbol, -strlen( $suffix ) ) === $suffix ) {
