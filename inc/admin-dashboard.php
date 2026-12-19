@@ -1001,7 +1001,7 @@ function defencepostind_render_command_dashboard() {
 
 							<div class="dpi-cmd-field-stack">
 								<div class="dpi-cmd-muted" style="font-size:11.5px;">
-									<?php esc_html_e( 'Paste only your channel links below (leave blank to hide). Sidebar auto-displays @handles, or live subscriber/follower counts when optional APIs are connected.', 'defencepostind' ); ?>
+									<?php esc_html_e( 'Paste only your channel links below (leave blank to hide across Header, Sidebar & Footer).', 'defencepostind' ); ?>
 								</div>
 								<?php foreach ( $socials as $net => $sinfo ) : ?>
 									<?php
@@ -1022,47 +1022,9 @@ function defencepostind_render_command_dashboard() {
 										<input type="url" name="dpi_social_<?php echo esc_attr( $net ); ?>" value="<?php echo esc_attr( $sinfo[1] ); ?>" placeholder="<?php echo esc_attr( $sinfo[2] ); ?>">
 									</div>
 								<?php endforeach; ?>
-
-								<details class="dpi-stk-manual-details" style="margin-top:4px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;">
-									<summary style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-										<span><?php esc_html_e( 'Optional: Free Live Follower Count APIs (YouTube & Meta)', 'defencepostind' ); ?></span>
-										<?php if ( ! empty( $social_api['youtube_api_key'] ) || ! empty( $social_api['meta_access_token'] ) ) : ?>
-											<span class="dpi-stk-saved-badge"><?php esc_html_e( 'Connected', 'defencepostind' ); ?></span>
-										<?php endif; ?>
-									</summary>
-									<div class="dpi-cmd-field-stack" style="margin-top:8px;">
-										<div>
-											<label><?php esc_html_e( 'YouTube Data API v3 Key (Free)', 'defencepostind' ); ?> <?php if ( ! empty( $social_api['youtube_api_key'] ) ) : ?><span class="dpi-stk-saved-badge"><?php esc_html_e( 'Saved', 'defencepostind' ); ?></span><?php endif; ?></label>
-											<div style="display:flex;gap:8px;align-items:center;">
-												<input type="password" name="dpi_social_yt_key" value="" autocomplete="new-password" placeholder="<?php echo ! empty( $social_api['youtube_api_key'] ) ? esc_attr__( 'Leave blank to keep saved key...', 'defencepostind' ) : esc_attr__( 'Paste YouTube Data API v3 key...', 'defencepostind' ); ?>">
-												<?php if ( ! empty( $social_api['youtube_api_key'] ) ) : ?>
-													<label style="white-space:nowrap;font-size:11px;display:flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" name="dpi_social_clear_yt_key" value="1"> <?php esc_html_e( 'Clear', 'defencepostind' ); ?></label>
-												<?php endif; ?>
-											</div>
-										</div>
-										<div>
-											<label><?php esc_html_e( 'Meta Page Access Token (Facebook & Linked Instagram)', 'defencepostind' ); ?> <?php if ( ! empty( $social_api['meta_access_token'] ) ) : ?><span class="dpi-stk-saved-badge"><?php esc_html_e( 'Saved', 'defencepostind' ); ?></span><?php endif; ?></label>
-											<div style="display:flex;gap:8px;align-items:center;">
-												<input type="password" name="dpi_social_meta_token" value="" autocomplete="new-password" placeholder="<?php echo ! empty( $social_api['meta_access_token'] ) ? esc_attr__( 'Leave blank to keep saved token...', 'defencepostind' ) : esc_attr__( 'Paste Meta Graph Page Access Token...', 'defencepostind' ); ?>">
-												<?php if ( ! empty( $social_api['meta_access_token'] ) ) : ?>
-													<label style="white-space:nowrap;font-size:11px;display:flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" name="dpi_social_clear_meta_token" value="1"> <?php esc_html_e( 'Clear', 'defencepostind' ); ?></label>
-												<?php endif; ?>
-											</div>
-										</div>
-										<div>
-											<label><?php esc_html_e( 'Instagram Business Account ID (Optional — auto-detected if linked to FB Page)', 'defencepostind' ); ?></label>
-											<input type="text" name="dpi_social_ig_id" value="<?php echo esc_attr( $social_api['ig_business_id'] ); ?>" placeholder="e.g. 17841400000000000">
-										</div>
-										<?php if ( ! empty( $social_api['youtube_api_key'] ) || ! empty( $social_api['meta_access_token'] ) ) : ?>
-											<div>
-												<a href="<?php echo esc_url( $social_refresh_url ); ?>" class="button button-small">&#8635; <?php esc_html_e( 'Sync Live Counts Now', 'defencepostind' ); ?></a>
-											</div>
-										<?php endif; ?>
-									</div>
-								</details>
 							</div>
 							<div class="dpi-cmd-form-foot">
-								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Header, Sidebar & Footer links (auto-syncs counts every 6h).', 'defencepostind' ); ?></span>
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Header, Sidebar & Footer links live.', 'defencepostind' ); ?></span>
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Social Channels', 'defencepostind' ); ?></button>
 							</div>
 						</form>
