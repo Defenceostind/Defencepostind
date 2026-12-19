@@ -74,9 +74,6 @@ function defencepostind_handle_dashboard_controls_save() {
 		if ( isset( $_POST['dpi_top_dossiers_count'] ) ) {
 			set_theme_mod( 'dpi_top_dossiers_count', max( 1, min( 10, absint( $_POST['dpi_top_dossiers_count'] ) ) ) );
 		}
-		if ( isset( $_POST['dpi_ad_cta_url'] ) ) {
-			set_theme_mod( 'dpi_ad_cta_url', esc_url_raw( wp_unslash( $_POST['dpi_ad_cta_url'] ) ) );
-		}
 	} elseif ( 'stocks' === $section ) {
 		if ( function_exists( 'defencepostind_stocks_get_settings' ) && function_exists( 'defencepostind_stocks_regions_meta' ) ) {
 			$existing = defencepostind_stocks_get_settings();
@@ -768,10 +765,9 @@ function defencepostind_render_command_dashboard() {
 								<div><label><?php esc_html_e( 'Hero Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_hero_badge" value="<?php echo esc_attr( $hero_badge ); ?>"></div>
 								<div><label><?php esc_html_e( 'Readers Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_community_badge" value="<?php echo esc_attr( $comm_badge ); ?>"></div>
 							</div>
-							<div class="dpi-cmd-inputs-3" style="margin-top:8px;">
+							<div class="dpi-cmd-inputs-2" style="margin-top:8px;">
 								<div><label><?php esc_html_e( 'Hero Slides (1-6)', 'defencepostind' ); ?></label><input type="number" min="1" max="6" name="dpi_hero_count" value="<?php echo (int) $hero_count; ?>"></div>
 								<div><label><?php esc_html_e( 'Top Dossiers (1-10)', 'defencepostind' ); ?></label><input type="number" min="1" max="10" name="dpi_top_dossiers_count" value="<?php echo (int) $top_count; ?>"></div>
-								<div><label><?php esc_html_e( 'Ad CTA URL', 'defencepostind' ); ?></label><input type="url" name="dpi_ad_cta_url" value="<?php echo esc_attr( $ad_cta_url ); ?>" placeholder="/contact/"></div>
 							</div>
 							<div class="dpi-cmd-form-foot">
 								<span class="dpi-cmd-muted"><?php esc_html_e( 'Saves & purges LiteSpeed Cache automatically.', 'defencepostind' ); ?></span>
