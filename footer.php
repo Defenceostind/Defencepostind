@@ -22,9 +22,10 @@ $dpi_recent    = get_posts(
 		'posts_per_page' => 3,
 	)
 );
-$about_page   = get_page_by_path( 'about' );
-$contact_page = get_page_by_path( 'contact' );
-$quizzes_page = get_page_by_path( 'quizzes' );
+$about_page       = get_page_by_path( 'about' );
+$contact_page     = get_page_by_path( 'contact' );
+$quizzes_page     = get_page_by_path( 'quizzes' );
+$dpi_is_quiz_page = is_page( 'quizzes' ) || is_page_template( 'page-quizzes.php' );
 ?>
 
 	<!-- 4-Column Rich Footer (exact Footer.tsx) -->
@@ -87,18 +88,20 @@ $quizzes_page = get_page_by_path( 'quizzes' );
 						</div>
 					</div>
 
-					<a href="<?php echo esc_url( $quizzes_page ? get_permalink( $quizzes_page ) : home_url( '/' ) ); ?>" class="w-full group flex items-center justify-between p-2.5 rounded-xl bg-orange-50/90 hover:bg-orange-100/90 dark:bg-orange-950/30 dark:hover:bg-orange-950/50 border border-orange-200 dark:border-orange-900/50 text-orange-950 dark:text-orange-200 transition-all shadow-xs">
-						<div class="flex items-center gap-2.5 min-w-0">
-							<div class="w-7 h-7 rounded-lg bg-orange-600 text-white flex items-center justify-center shrink-0">
-								<?php echo defencepostind_icon( 'award', 'w-3.5 h-3.5' ); ?>
+					<?php if ( ! $dpi_is_quiz_page ) : ?>
+						<a href="<?php echo esc_url( $quizzes_page ? get_permalink( $quizzes_page ) : home_url( '/' ) ); ?>" class="w-full group flex items-center justify-between p-2.5 rounded-xl bg-orange-50/90 hover:bg-orange-100/90 dark:bg-orange-950/30 dark:hover:bg-orange-950/50 border border-orange-200 dark:border-orange-900/50 text-orange-950 dark:text-orange-200 transition-all shadow-xs">
+							<div class="flex items-center gap-2.5 min-w-0">
+								<div class="w-7 h-7 rounded-lg bg-orange-600 text-white flex items-center justify-center shrink-0">
+									<?php echo defencepostind_icon( 'award', 'w-3.5 h-3.5' ); ?>
+								</div>
+								<div class="flex flex-col min-w-0">
+									<span class="font-bold text-xs text-orange-950 dark:text-orange-300 group-hover:text-orange-600 truncate"><?php esc_html_e( 'Defence Quizzes & Archives', 'defencepostind' ); ?></span>
+									<span class="text-[10px] text-orange-800 dark:text-orange-300 truncate"><?php esc_html_e( 'Test Strategic Knowledge & Read Dossiers', 'defencepostind' ); ?></span>
+								</div>
 							</div>
-							<div class="flex flex-col min-w-0">
-								<span class="font-bold text-xs text-orange-950 dark:text-orange-300 group-hover:text-orange-600 truncate"><?php esc_html_e( 'Defence Quizzes & Archives', 'defencepostind' ); ?></span>
-								<span class="text-[10px] text-orange-800 dark:text-orange-300 truncate"><?php esc_html_e( 'Test Strategic Knowledge & Read Dossiers', 'defencepostind' ); ?></span>
-							</div>
-						</div>
-						<span class="px-2 py-0.5 text-[9px] font-black uppercase rounded bg-orange-600 text-white shrink-0 ml-2"><?php esc_html_e( 'Open', 'defencepostind' ); ?></span>
-					</a>
+							<span class="px-2 py-0.5 text-[9px] font-black uppercase rounded bg-orange-600 text-white shrink-0 ml-2"><?php esc_html_e( 'Open', 'defencepostind' ); ?></span>
+						</a>
+					<?php endif; ?>
 				</div>
 
 				<!-- Column 3: Editorial & Intelligence -->
@@ -132,7 +135,7 @@ $quizzes_page = get_page_by_path( 'quizzes' );
 								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'mail', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Morning 06:00 Dispatch', 'defencepostind' ); ?></span></span>
 								<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">Daily</span>
 							</a>
-							<?php if ( $quizzes_page ) : ?>
+							<?php if ( $quizzes_page && ! $dpi_is_quiz_page ) : ?>
 								<a href="<?php echo esc_url( get_permalink( $quizzes_page ) ); ?>" class="group flex items-center justify-between py-2 px-2.5 rounded-lg text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-neutral-900 transition-all">
 									<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'award', 'w-3.5 h-3.5 text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Defence Quiz Arena', 'defencepostind' ); ?></span></span>
 									<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-orange-600 text-white">Live</span>
