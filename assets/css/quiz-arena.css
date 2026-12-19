@@ -58,6 +58,26 @@
 .dark .dpi-qa-theme-btn:hover {
   background: #1e293b;
 }
+.dpi-qa-icon-sun {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: #fbbf24;
+  line-height: 0;
+}
+.dpi-qa-icon-moon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ea580c;
+  line-height: 0;
+}
+.dark .dpi-qa-icon-sun {
+  display: inline-flex;
+}
+.dark .dpi-qa-icon-moon {
+  display: none;
+}
 .dpi-qa-home-btn {
   height: 36px;
   padding: 0 12px;
@@ -72,8 +92,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   flex-shrink: 0;
   transition: background-color 0.15s ease;
+}
+.dpi-qa-home-arrow {
+  display: block;
+  flex-shrink: 0;
 }
 .dpi-qa-home-btn:hover {
   background: #9a3412;

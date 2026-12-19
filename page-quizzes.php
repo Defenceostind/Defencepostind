@@ -34,11 +34,12 @@ $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
 			</a>
 			<div class="dpi-qa-header-actions">
 				<button type="button" id="dpi-theme-toggle" title="<?php esc_attr_e( 'Toggle Dark / Light Mode', 'defencepostind' ); ?>" aria-label="<?php esc_attr_e( 'Toggle theme', 'defencepostind' ); ?>" class="dpi-qa-theme-btn">
-					<span class="hidden dark:inline-flex items-center justify-center"><?php echo defencepostind_icon( 'sun', 'w-4 h-4 text-amber-400' ); ?></span>
-					<span class="inline-flex dark:hidden items-center justify-center"><?php echo defencepostind_icon( 'moon', 'w-4 h-4 text-orange-600' ); ?></span>
+					<span class="dpi-qa-icon-sun"><?php echo defencepostind_icon( 'sun', 'w-4 h-4' ); ?></span>
+					<span class="dpi-qa-icon-moon"><?php echo defencepostind_icon( 'moon', 'w-4 h-4' ); ?></span>
 				</button>
 				<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-qa-home-btn">
-					<span>&larr; <?php esc_html_e( 'Back to Home', 'defencepostind' ); ?></span>
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dpi-qa-home-arrow"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+					<span><?php esc_html_e( 'Back to Home', 'defencepostind' ); ?></span>
 				</a>
 			</div>
 		</div>
