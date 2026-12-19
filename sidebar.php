@@ -158,6 +158,16 @@ $tags = $show_tags ? get_tags( array( 'number' => 14, 'orderby' => 'count', 'ord
 		</div>
 	<?php endif; ?>
 
+	<!-- 3b. Mid-Sidebar Ad Slot (Above Strategic Readiness Poll) -->
+	<?php
+	if ( $show_poll && function_exists( 'defencepostind_render_ad_slot' ) ) {
+		$dpi_mid_sb_ad = defencepostind_render_ad_slot( 'sidebar_mid_rect' );
+		if ( '' !== $dpi_mid_sb_ad ) {
+			echo $dpi_mid_sb_ad; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+	}
+	?>
+
 	<!-- 4. Strategic Readiness Poll (100% Real MySQL-Backed Votes via Defence Polls) -->
 	<?php if ( $show_poll && function_exists( 'defencepostind_poll_get_payload' ) ) : ?>
 		<?php $dpi_poll = defencepostind_poll_get_payload( 0, '', false ); ?>

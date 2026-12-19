@@ -33,11 +33,20 @@ function defencepostind_ads_registry() {
 		'sidebar_rect'       => array(
 			'label'      => __( 'Primary Sidebar Rectangle', 'defencepostind' ),
 			'size'       => '300 × 250',
-			'location'   => __( 'Top of Primary Sidebar', 'defencepostind' ),
+			'location'   => __( 'Top of Homepage Sidebar', 'defencepostind' ),
 			'sidebar_id' => 'primary-sidebar',
 			'default_ph' => 0,
 			'layout'     => 'rect',
-			'pitch'      => __( 'High-visibility sticky sidebar placement alongside every article & feed.', 'defencepostind' ),
+			'pitch'      => __( 'High-visibility sticky sidebar placement at the top of the homepage feed.', 'defencepostind' ),
+		),
+		'sidebar_mid_rect'   => array(
+			'label'      => __( 'Mid-Sidebar Rectangle (Above Poll)', 'defencepostind' ),
+			'size'       => '300 × 250',
+			'location'   => __( 'Homepage Sidebar — Above Strategic Readiness Poll', 'defencepostind' ),
+			'sidebar_id' => '',
+			'default_ph' => 1,
+			'layout'     => 'rect',
+			'pitch'      => __( 'High-attention mid-sidebar slot directly above the community readiness poll.', 'defencepostind' ),
 		),
 		'in_feed'            => array(
 			'label'      => __( 'Homepage In-Feed Banner', 'defencepostind' ),
