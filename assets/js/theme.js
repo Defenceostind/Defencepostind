@@ -556,9 +556,13 @@
       feed.setAttribute('data-view', mode);
       viewBtns.forEach(function (btn) {
         var active = btn.getAttribute('data-view-btn') === mode;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         btn.classList.toggle('bg-orange-600', active);
         btn.classList.toggle('text-white', active);
         btn.classList.toggle('text-neutral-500', !active);
+        btn.classList.toggle('dark:text-neutral-400', !active);
+        btn.classList.toggle('hover:text-neutral-900', !active);
+        btn.classList.toggle('dark:hover:text-white', !active);
       });
       try { localStorage.setItem('dpi_view_mode', mode); } catch (e) {}
     };

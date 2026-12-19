@@ -395,11 +395,11 @@ if ( ! $dpi_quiz_page ) {
 
 					<?php if ( ! is_singular() ) : ?>
 						<div class="flex items-center bg-gray-100 dark:bg-[#121824] rounded-lg p-0.5 border border-gray-200 dark:border-neutral-800">
-							<button type="button" data-view-btn="list" aria-label="<?php esc_attr_e( 'List View', 'defencepostind' ); ?>" class="dpi-view-btn flex items-center gap-1 px-1.5 py-1 sm:px-2 rounded-md text-xs font-bold transition-all cursor-pointer bg-orange-600 text-white">
+							<button type="button" data-view-btn="list" aria-pressed="true" aria-label="<?php esc_attr_e( 'List View', 'defencepostind' ); ?>" class="dpi-view-btn flex items-center gap-1 px-1.5 py-1 sm:px-2 rounded-md text-xs font-bold transition-all cursor-pointer bg-orange-600 text-white">
 								<?php echo defencepostind_icon( 'list', 'w-3.5 h-3.5' ); ?>
 								<span class="hidden md:inline text-xs"><?php esc_html_e( 'List', 'defencepostind' ); ?></span>
 							</button>
-							<button type="button" data-view-btn="grid" aria-label="<?php esc_attr_e( 'Grid View', 'defencepostind' ); ?>" class="dpi-view-btn flex items-center gap-1 px-1.5 py-1 sm:px-2 rounded-md text-xs font-bold transition-all cursor-pointer text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white">
+							<button type="button" data-view-btn="grid" aria-pressed="false" aria-label="<?php esc_attr_e( 'Grid View', 'defencepostind' ); ?>" class="dpi-view-btn flex items-center gap-1 px-1.5 py-1 sm:px-2 rounded-md text-xs font-bold transition-all cursor-pointer text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white">
 								<?php echo defencepostind_icon( 'grid', 'w-3.5 h-3.5' ); ?>
 								<span class="hidden md:inline text-xs"><?php esc_html_e( 'Grid', 'defencepostind' ); ?></span>
 							</button>
