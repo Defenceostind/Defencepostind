@@ -10,7 +10,7 @@
       try {
         var params = new URLSearchParams(window.location.search);
         var dirty = false;
-        ['dpi_tab', 'dpi_dash_msg', 'dpi_stocks_preview', 'dpi_draft_id'].forEach(function (k) {
+        ['dpi_tab', 'dpi_dash_msg', 'dpi_stocks_preview', 'dpi_draft_id', 'dpi_plugin_open', 'dpi_cleaned'].forEach(function (k) {
           if (params.has(k)) {
             params.delete(k);
             dirty = true;

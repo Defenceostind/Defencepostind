@@ -2007,55 +2007,49 @@ function defencepostind_render_command_dashboard() {
 			</div>
 		</div>
 
-		<!-- 4. Interactive Plugin & Operations Command Center -->
-		<div id="dpi-plugin-center" class="dpi-cmd-card" style="margin-top:16px;">
-			<div class="dpi-cmd-card-head">
-				<h3><span class="dashicons dashicons-admin-plugins"></span> <?php esc_html_e( 'Interactive Plugin & Site Operations Command Center', 'defencepostind' ); ?></h3>
-				<span class="dpi-cmd-muted" style="font-size:12px;"><?php esc_html_e( 'Click any module below to inspect live telemetry & run controls right here', 'defencepostind' ); ?></span>
+		<!-- 4. Section Divider Ribbon: Interactive Plugin & Site Operations Command Center -->
+		<div id="dpi-plugin-center" class="dpi-cmd-section-ribbon">
+			<div class="dpi-cmd-section-ribbon-left">
+				<span class="dashicons dashicons-admin-plugins"></span>
+				<h3><?php esc_html_e( 'Interactive Plugin & Site Operations Command Center', 'defencepostind' ); ?></h3>
 			</div>
+			<span class="dpi-cmd-section-ribbon-sub"><?php esc_html_e( 'Click any module below to expand controls', 'defencepostind' ); ?></span>
+		</div>
 
-			<div class="dpi-cmd-dock" role="tablist">
-				<button type="button" class="dpi-cmd-dock-tile <?php echo 'litespeed' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="litespeed">
-					<span class="dashicons dashicons-performance"></span>
-					<div><strong>LiteSpeed Cache</strong><span>Speed &amp; Cache</span></div>
-				</button>
-				<button type="button" class="dpi-cmd-dock-tile <?php echo 'seo' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="seo">
-					<span class="dashicons dashicons-search"></span>
-					<div><strong>Rank Math &amp; Site Kit</strong><span>SEO &amp; Analytics</span></div>
-				</button>
-				<button type="button" class="dpi-cmd-dock-tile <?php echo 'security' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="security">
-					<span class="dashicons dashicons-shield-alt"></span>
-					<div><strong>Wordfence &amp; Backups</strong><span>Security &amp; Updraft</span></div>
-				</button>
-				<button type="button" class="dpi-cmd-dock-tile <?php echo 'ads' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="ads">
-					<span class="dashicons dashicons-megaphone"></span>
-					<div><strong>Ads &amp; Monetization</strong><span>Ad Inserter &amp; Rails</span></div>
-				</button>
-				<button type="button" class="dpi-cmd-dock-tile <?php echo 'mail' === $open_plugin ? 'is-selected' : ''; ?>" data-plugin-panel="mail">
-					<span class="dashicons dashicons-email-alt"></span>
-					<div><strong>Mail &amp; System</strong><span>SMTP, Health, DB</span></div>
-				</button>
-			</div>
+		<!-- 5. Separate Collapsible Operations Dropdown Cards (All Collapsed by Default) -->
+		<div class="dpi-cmd-ops-stack">
 
-			<!-- Drawer: LiteSpeed Cache -->
-			<div class="dpi-cmd-drawer <?php echo 'litespeed' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="litespeed">
-				<div class="dpi-cmd-drawer-grid">
-					<div class="dpi-cmd-mini-stat"><span>LiteSpeed Plugin</span><strong><?php echo defined( 'LSCWP_V' ) ? 'Active v' . esc_html( LSCWP_V ) : 'Inactive'; ?></strong></div>
-					<div class="dpi-cmd-mini-stat"><span>Object Cache Drop-in</span><strong><?php echo $pl['objCache'] ? 'Enabled' : 'Not Active'; ?></strong></div>
-					<div class="dpi-cmd-mini-stat"><span>Theme Asset Version</span><strong>v<?php echo esc_html( DPI_THEME_VERSION ); ?></strong></div>
+			<!-- Operations Dropdown 1: LiteSpeed Cache -->
+			<details class="dpi-cmd-acc-card" id="dpi-ops-litespeed">
+				<summary class="dpi-cmd-acc-head">
+					<div class="dpi-cmd-acc-title">
+						<span class="dashicons dashicons-performance"></span>
+						<span><?php esc_html_e( 'LiteSpeed Cache', 'defencepostind' ); ?></span>
+					</div>
+					<div class="dpi-cmd-acc-right">
+						<span class="dpi-cmd-acc-pill <?php echo $pl['objCache'] ? 'is-live-pill-soft' : ''; ?>"><?php echo $pl['objCache'] ? esc_html__( 'Object Cache ON', 'defencepostind' ) : esc_html__( 'Speed & Cache', 'defencepostind' ); ?></span>
+						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+					</div>
+				</summary>
+				<div class="dpi-cmd-acc-body">
+					<div class="dpi-cmd-drawer-grid">
+						<div class="dpi-cmd-mini-stat"><span>LiteSpeed Plugin</span><strong><?php echo defined( 'LSCWP_V' ) ? 'Active v' . esc_html( LSCWP_V ) : 'Inactive'; ?></strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Object Cache Drop-in</span><strong><?php echo $pl['objCache'] ? 'Enabled' : 'Not Active'; ?></strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Theme Asset Version</span><strong>v<?php echo esc_html( DPI_THEME_VERSION ); ?></strong></div>
+					</div>
+					<div class="dpi-cmd-drawer-actions">
+						<?php if ( $can_manage ) : ?>
+							<a href="<?php echo esc_url( $purge_all_url ); ?>" class="button button-primary"><?php esc_html_e( 'Purge All Cache Now', 'defencepostind' ); ?></a>
+							<a href="<?php echo esc_url( $purge_obj_url ); ?>" class="button"><?php esc_html_e( 'Flush Object Cache', 'defencepostind' ); ?></a>
+							<a href="<?php echo esc_url( $flush_perm_url ); ?>" class="button"><?php esc_html_e( 'Flush Permalinks', 'defencepostind' ); ?></a>
+						<?php endif; ?>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-cache' ) ); ?>" class="button"><?php esc_html_e( 'Cache Settings →', 'defencepostind' ); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-page_optm' ) ); ?>" class="button"><?php esc_html_e( 'Page Optimization →', 'defencepostind' ); ?></a>
+					</div>
 				</div>
-				<div class="dpi-cmd-drawer-actions">
-					<?php if ( $can_manage ) : ?>
-						<a href="<?php echo esc_url( $purge_all_url ); ?>" class="button button-primary"><?php esc_html_e( 'Purge All Cache Now', 'defencepostind' ); ?></a>
-						<a href="<?php echo esc_url( $purge_obj_url ); ?>" class="button"><?php esc_html_e( 'Flush Object Cache', 'defencepostind' ); ?></a>
-						<a href="<?php echo esc_url( $flush_perm_url ); ?>" class="button"><?php esc_html_e( 'Flush Permalinks', 'defencepostind' ); ?></a>
-					<?php endif; ?>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-cache' ) ); ?>" class="button"><?php esc_html_e( 'Cache Settings →', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-page_optm' ) ); ?>" class="button"><?php esc_html_e( 'Page Optimization →', 'defencepostind' ); ?></a>
-				</div>
-			</div>
+			</details>
 
-			<!-- Drawer: Rank Math SEO & Google Site Kit -->
+			<!-- Operations Dropdown 2: Rank Math SEO & Google Site Kit -->
 			<?php
 			$seo_audit_items  = array();
 			$seo_no_kw        = 0;
@@ -2094,7 +2088,22 @@ function defencepostind_render_command_dashboard() {
 			}
 			$seo_audit_count = count( $seo_audit_items );
 			?>
-			<div class="dpi-cmd-drawer <?php echo 'seo' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="seo">
+			<details class="dpi-cmd-acc-card" id="dpi-ops-seo">
+				<summary class="dpi-cmd-acc-head">
+					<div class="dpi-cmd-acc-title">
+						<span class="dashicons dashicons-search"></span>
+						<span><?php esc_html_e( 'Rank Math & Site Kit', 'defencepostind' ); ?></span>
+					</div>
+					<div class="dpi-cmd-acc-right">
+						<?php if ( $seo_audit_count > 0 ) : ?>
+							<span class="dpi-cmd-acc-pill is-warn-pill"><?php echo (int) $seo_audit_count; ?> <?php esc_html_e( 'SEO Flags', 'defencepostind' ); ?></span>
+						<?php else : ?>
+							<span class="dpi-cmd-acc-pill is-live-pill-soft">&#10003; <?php esc_html_e( 'SEO Clean', 'defencepostind' ); ?></span>
+						<?php endif; ?>
+						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+					</div>
+				</summary>
+				<div class="dpi-cmd-acc-body">
 				<div class="dpi-cmd-drawer-grid">
 					<div class="dpi-cmd-mini-stat"><span>Rank Math SEO</span><strong><?php echo defined( 'RANK_MATH_VERSION' ) ? 'v' . esc_html( RANK_MATH_VERSION ) : 'Inactive'; ?></strong></div>
 					<div class="dpi-cmd-mini-stat"><span>Google Site Kit</span><strong><?php echo defined( 'GOOGLESITEKIT_VERSION' ) ? 'v' . esc_html( GOOGLESITEKIT_VERSION ) : 'Inactive'; ?></strong></div>
@@ -2142,9 +2151,10 @@ function defencepostind_render_command_dashboard() {
 						<?php endif; ?>
 					</div>
 				</div>
-			</div>
+				</div>
+			</details>
 
-			<!-- Drawer: Wordfence & UpdraftPlus (+ H26 Users, Roles & Recent Logins) -->
+			<!-- Operations Dropdown 3: Wordfence & UpdraftPlus (+ H26 Users, Roles & Recent Logins) -->
 			<?php
 			$u_counts    = count_users();
 			$u_roles     = isset( $u_counts['avail_roles'] ) && is_array( $u_counts['avail_roles'] ) ? $u_counts['avail_roles'] : array();
@@ -2185,7 +2195,18 @@ function defencepostind_render_command_dashboard() {
 			);
 			$has_caps_plugin = defined( 'PUBLISHPRESS_CAPS_VERSION' ) || function_exists( 'cme_init' );
 			?>
-			<div class="dpi-cmd-drawer <?php echo 'security' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="security">
+			<details class="dpi-cmd-acc-card" id="dpi-ops-security">
+				<summary class="dpi-cmd-acc-head">
+					<div class="dpi-cmd-acc-title">
+						<span class="dashicons dashicons-shield-alt"></span>
+						<span><?php esc_html_e( 'Wordfence, Backups & Users', 'defencepostind' ); ?></span>
+					</div>
+					<div class="dpi-cmd-acc-right">
+						<span class="dpi-cmd-acc-pill"><?php echo (int) $cnt_total_u; ?> <?php echo 1 === $cnt_total_u ? esc_html__( 'User', 'defencepostind' ) : esc_html__( 'Users', 'defencepostind' ); ?> &bull; <?php echo is_ssl() ? 'SSL' : 'HTTP'; ?></span>
+						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+					</div>
+				</summary>
+				<div class="dpi-cmd-acc-body">
 				<div class="dpi-cmd-drawer-grid">
 					<div class="dpi-cmd-mini-stat"><span>Wordfence Security</span><strong><?php echo defined( 'WORDFENCE_VERSION' ) ? 'Active v' . esc_html( WORDFENCE_VERSION ) : 'Inactive'; ?></strong></div>
 					<div class="dpi-cmd-mini-stat"><span>UpdraftPlus Backups</span><strong><?php echo defined( 'UPDRAFTPLUS_DIR' ) ? 'Active' : 'Inactive'; ?></strong></div>
@@ -2252,23 +2273,39 @@ function defencepostind_render_command_dashboard() {
 						<?php endforeach; ?>
 					</div>
 				</div>
-			</div>
-
-			<!-- Drawer: Ads & Monetization -->
-			<div class="dpi-cmd-drawer <?php echo 'ads' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="ads">
-				<div class="dpi-cmd-drawer-grid">
-					<div class="dpi-cmd-mini-stat"><span>Ad Inserter</span><strong><?php echo defined( 'AD_INSERTER_VERSION' ) ? 'v' . esc_html( AD_INSERTER_VERSION ) : 'Inactive'; ?></strong></div>
-					<div class="dpi-cmd-mini-stat"><span>Header Ad Widgets</span><strong><?php echo (int) $pl['adSlots']['header']; ?> widget(s)</strong></div>
-					<div class="dpi-cmd-mini-stat"><span>Sidebar Widgets</span><strong><?php echo (int) $pl['adSlots']['sidebar']; ?> widget(s)</strong></div>
-					<div class="dpi-cmd-mini-stat"><span>Quiz Left / Right Rails</span><strong><?php echo (int) $pl['adSlots']['quizLeft'] . ' / ' . (int) $pl['adSlots']['quizRight']; ?></strong></div>
 				</div>
-				<div class="dpi-cmd-drawer-actions">
-					<a href="<?php echo esc_url( admin_url( 'options-general.php?page=ad-inserter.php' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Configure Ad Inserter Blocks', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( admin_url( 'widgets.php' ) ); ?>" class="button"><?php esc_html_e( 'Manage Header, Sidebar & Quiz Ad Rails', 'defencepostind' ); ?></a>
-				</div>
-			</div>
+			</details>
 
-			<!-- Drawer: Mail & System Health (+ I30b Safe Database Cleanup Tool) -->
+			<!-- Operations Dropdown 4: Ads & Monetization -->
+			<?php
+			$ads_total_widgets = (int) $pl['adSlots']['header'] + (int) $pl['adSlots']['sidebar'] + (int) $pl['adSlots']['quizLeft'] + (int) $pl['adSlots']['quizRight'];
+			?>
+			<details class="dpi-cmd-acc-card" id="dpi-ops-ads">
+				<summary class="dpi-cmd-acc-head">
+					<div class="dpi-cmd-acc-title">
+						<span class="dashicons dashicons-megaphone"></span>
+						<span><?php esc_html_e( 'Ads & Monetization', 'defencepostind' ); ?></span>
+					</div>
+					<div class="dpi-cmd-acc-right">
+						<span class="dpi-cmd-acc-pill"><?php echo (int) $ads_total_widgets; ?> <?php esc_html_e( 'Widgets', 'defencepostind' ); ?></span>
+						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+					</div>
+				</summary>
+				<div class="dpi-cmd-acc-body">
+					<div class="dpi-cmd-drawer-grid">
+						<div class="dpi-cmd-mini-stat"><span>Ad Inserter</span><strong><?php echo defined( 'AD_INSERTER_VERSION' ) ? 'v' . esc_html( AD_INSERTER_VERSION ) : 'Inactive'; ?></strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Header Ad Widgets</span><strong><?php echo (int) $pl['adSlots']['header']; ?> widget(s)</strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Sidebar Widgets</span><strong><?php echo (int) $pl['adSlots']['sidebar']; ?> widget(s)</strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Quiz Left / Right Rails</span><strong><?php echo (int) $pl['adSlots']['quizLeft'] . ' / ' . (int) $pl['adSlots']['quizRight']; ?></strong></div>
+					</div>
+					<div class="dpi-cmd-drawer-actions">
+						<a href="<?php echo esc_url( admin_url( 'options-general.php?page=ad-inserter.php' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Configure Ad Inserter Blocks', 'defencepostind' ); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'widgets.php' ) ); ?>" class="button"><?php esc_html_e( 'Manage Header, Sidebar & Quiz Ad Rails', 'defencepostind' ); ?></a>
+					</div>
+				</div>
+			</details>
+
+			<!-- Operations Dropdown 5: Mail & System Health (+ I30b Safe Database Cleanup + I30c Maintenance Mode) -->
 			<?php
 			global $wpdb;
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -2287,8 +2324,24 @@ function defencepostind_render_command_dashboard() {
 			);
 			$db_bloat_total = $db_revisions + $db_draft_trash + $db_spam_cmts + $db_exp_trans;
 			$clean_url_base = admin_url( 'admin-post.php?action=dpi_dashboard_db_cleanup&scope=' );
+			$maint_active   = '1' === get_option( 'dpi_maintenance_mode', '0' );
 			?>
-			<div class="dpi-cmd-drawer <?php echo 'mail' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="mail">
+			<details class="dpi-cmd-acc-card" id="dpi-ops-mail">
+				<summary class="dpi-cmd-acc-head">
+					<div class="dpi-cmd-acc-title">
+						<span class="dashicons dashicons-email-alt"></span>
+						<span><?php esc_html_e( 'Mail, Database & Maintenance', 'defencepostind' ); ?></span>
+					</div>
+					<div class="dpi-cmd-acc-right">
+						<?php if ( $maint_active ) : ?>
+							<span class="dpi-cmd-acc-pill" style="background:#fee2e2;color:#b91c1c;"><?php esc_html_e( 'MAINTENANCE ON', 'defencepostind' ); ?></span>
+						<?php else : ?>
+							<span class="dpi-cmd-acc-pill"><?php echo esc_html( $pl['dbSizeMb'] ); ?> MB<?php echo $db_bloat_total > 0 ? ' &bull; ' . (int) $db_bloat_total . ' ' . esc_html__( 'Bloat', 'defencepostind' ) : ''; ?></span>
+						<?php endif; ?>
+						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+					</div>
+				</summary>
+				<div class="dpi-cmd-acc-body">
 				<div class="dpi-cmd-drawer-grid">
 					<div class="dpi-cmd-mini-stat"><span>WP Mail SMTP Mailer</span><strong><?php echo esc_html( $pl['wpmsMailer'] ); ?></strong></div>
 					<div class="dpi-cmd-mini-stat"><span>From Email</span><strong><?php echo esc_html( $pl['wpmsFrom'] ); ?></strong></div>
@@ -2534,7 +2587,9 @@ function defencepostind_render_command_dashboard() {
 						</form>
 					</div>
 				<?php endif; ?>
-			</div>
+				</div>
+			</details>
+
 		</div>
 	</div>
 	<?php
