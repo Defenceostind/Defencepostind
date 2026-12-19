@@ -424,6 +424,134 @@ function defencepostind_handle_dashboard_db_cleanup() {
 add_action( 'admin_post_dpi_dashboard_db_cleanup', 'defencepostind_handle_dashboard_db_cleanup' );
 
 /**
+ * I30c: Handle Tactical Maintenance Mode toggle & message save from Dashboard.
+ */
+function defencepostind_handle_dashboard_maintenance() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_dashboard_maintenance' );
+
+	if ( isset( $_GET['quick_off'] ) && '1' === $_GET['quick_off'] ) {
+		update_option( 'dpi_maintenance_mode', '0', false );
+		do_action( 'litespeed_purge_all' );
+		wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=maint_off' ) );
+		exit;
+	}
+
+	$enabled  = ! empty( $_POST['dpi_maint_enabled'] ) ? '1' : '0';
+	$headline = isset( $_POST['dpi_maint_headline'] ) ? sanitize_text_field( wp_unslash( $_POST['dpi_maint_headline'] ) ) : '';
+	$message  = isset( $_POST['dpi_maint_message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['dpi_maint_message'] ) ) : '';
+	$eta      = isset( $_POST['dpi_maint_eta'] ) ? sanitize_text_field( wp_unslash( $_POST['dpi_maint_eta'] ) ) : '';
+
+	update_option( 'dpi_maintenance_mode', $enabled, false );
+	update_option( 'dpi_maintenance_headline', $headline, false );
+	update_option( 'dpi_maintenance_message', $message, false );
+	update_option( 'dpi_maintenance_eta', $eta, false );
+
+	do_action( 'litespeed_purge_all' );
+	$msg = '1' === $enabled ? 'maint_on' : 'maint_off';
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=' . $msg . '&dpi_plugin_open=mail' ) );
+	exit;
+}
+add_action( 'admin_post_dpi_dashboard_maintenance', 'defencepostind_handle_dashboard_maintenance' );
+
+/**
+ * I30c: Show a red Admin Bar badge whenever Tactical Maintenance Mode is ON.
+ */
+function defencepostind_maintenance_admin_bar_badge( $wp_admin_bar ) {
+	if ( '1' !== get_option( 'dpi_maintenance_mode', '0' ) || ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$wp_admin_bar->add_node(
+		array(
+			'id'    => 'dpi-maint-indicator',
+			'title' => '<span style="background:#dc2626;color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">&#9888; Maintenance ON</span>',
+			'href'  => admin_url( 'index.php?dpi_plugin_open=mail' ),
+		)
+	);
+}
+add_action( 'admin_bar_menu', 'defencepostind_maintenance_admin_bar_badge', 999 );
+
+/**
+ * I30c: Serve SEO-safe HTTP 503 branded Tactical Maintenance page to public visitors when enabled.
+ * Logged-in Admins/Editors (`edit_posts`), wp-login, wp-admin, cron, AJAX & REST are NEVER blocked.
+ */
+function defencepostind_maybe_render_maintenance_screen() {
+	if ( '1' !== get_option( 'dpi_maintenance_mode', '0' ) ) {
+		return;
+	}
+	if ( is_admin() || wp_doing_ajax() || ( defined( 'DOING_CRON' ) && DOING_CRON ) || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		return;
+	}
+	if ( is_user_logged_in() && current_user_can( 'edit_posts' ) ) {
+		return;
+	}
+	$req = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+	if ( false !== strpos( $req, 'wp-login.php' ) ) {
+		return;
+	}
+
+	$headline = trim( (string) get_option( 'dpi_maintenance_headline', '' ) );
+	if ( '' === $headline ) {
+		$headline = __( 'Scheduled Systems Upgrade in Progress', 'defencepostind' );
+	}
+	$message = trim( (string) get_option( 'dpi_maintenance_message', '' ) );
+	if ( '' === $message ) {
+		$message = __( 'DefencePostInd is performing a scheduled infrastructure upgrade. Live defence intelligence dispatches and quizzes will resume shortly.', 'defencepostind' );
+	}
+	$eta     = trim( (string) get_option( 'dpi_maintenance_eta', '' ) );
+	$dpi_uri = get_template_directory_uri();
+
+	status_header( 503 );
+	header( 'Content-Type: text/html; charset=utf-8' );
+	header( 'Retry-After: 1800' );
+	header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0' );
+	header( 'X-LiteSpeed-Cache-Control: no-cache' );
+	?>
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex, nofollow">
+	<title><?php echo esc_html( get_bloginfo( 'name' ) . ' — Maintenance' ); ?></title>
+	<style>
+		*{box-sizing:border-box}
+		body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at top,#172033 0%,#090d16 68%);color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+		.card{width:100%;max-width:520px;background:rgba(15,23,42,.88);border:1px solid rgba(148,163,184,.2);border-radius:20px;padding:36px 28px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+		.logo{height:44px;width:auto;margin:0 auto 18px;display:block}
+		.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(234,88,12,.16);border:1px solid rgba(234,88,12,.45);color:#fb923c;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:16px}
+		.dot{width:7px;height:7px;border-radius:999px;background:#f97316;box-shadow:0 0 10px #f97316}
+		h1{margin:0 0 12px;font-size:24px;line-height:1.25;font-weight:800;color:#ffffff}
+		p{margin:0 0 18px;font-size:14.5px;line-height:1.65;color:#cbd5e1}
+		.eta{display:inline-block;padding:8px 14px;border-radius:10px;background:rgba(30,41,59,.9);border:1px solid rgba(148,163,184,.22);color:#e2e8f0;font-size:12.5px;font-weight:700;margin-bottom:18px}
+		.foot{margin-top:14px;padding-top:14px;border-top:1px solid rgba(148,163,184,.14);font-size:11.5px;color:#64748b}
+		.foot a{color:#94a3b8;text-decoration:none}
+		.foot a:hover{color:#fb923c}
+	</style>
+</head>
+<body>
+	<main class="card">
+		<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg' ); ?>" alt="DEFENCEPOSTIND" class="logo">
+		<div class="pill"><span class="dot"></span><span><?php esc_html_e( 'Tactical Maintenance', 'defencepostind' ); ?></span></div>
+		<h1><?php echo esc_html( $headline ); ?></h1>
+		<p><?php echo nl2br( esc_html( $message ) ); ?></p>
+		<?php if ( '' !== $eta ) : ?>
+			<div class="eta">&#128337; <?php echo esc_html( $eta ); ?></div>
+		<?php endif; ?>
+		<div class="foot">
+			&copy; <?php echo esc_html( wp_date( 'Y' ) ); ?> <?php echo esc_html( get_bloginfo( 'name' ) ); ?> &bull; <a href="<?php echo esc_url( wp_login_url() ); ?>"><?php esc_html_e( 'Admin Login', 'defencepostind' ); ?></a>
+		</div>
+	</main>
+</body>
+</html>
+	<?php
+	exit;
+}
+add_action( 'template_redirect', 'defencepostind_maybe_render_maintenance_screen', 1 );
+
+/**
  * Handle 1-click Plugin Activate / Deactivate right from the Dashboard Plugin Command Center.
  */
 function defencepostind_handle_dashboard_plugin_toggle() {
@@ -724,6 +852,10 @@ function defencepostind_render_command_dashboard() {
 			__( 'Database cleanup complete — removed %d unneeded item(s) & purged cache.', 'defencepostind' ),
 			$cl_cnt
 		);
+	} elseif ( 'maint_on' === $msg_key ) {
+		$notice = __( 'Tactical Maintenance Mode ENABLED — visitors see the maintenance screen while you can browse & edit normally.', 'defencepostind' );
+	} elseif ( 'maint_off' === $msg_key ) {
+		$notice = __( 'Tactical Maintenance Mode DISABLED — public site is live & LiteSpeed Cache purged.', 'defencepostind' );
 	} elseif ( 'draft_created' === $msg_key ) {
 		$did    = isset( $_GET['dpi_draft_id'] ) ? absint( $_GET['dpi_draft_id'] ) : 0;
 		$notice = __( 'Quick Draft saved!', 'defencepostind' ) . ( $did ? ' <a href="' . esc_url( get_edit_post_link( $did ) ) . '">' . esc_html__( 'Open in Editor →', 'defencepostind' ) . '</a>' : '' );
@@ -803,6 +935,19 @@ function defencepostind_render_command_dashboard() {
 			<div class="dpi-cmd-alert">
 				<span class="dashicons dashicons-warning"></span>
 				<span><strong><?php esc_html_e( 'Warning: Search engines are currently discouraged from indexing this site!', 'defencepostind' ); ?></strong> <a href="<?php echo esc_url( admin_url( 'options-reading.php' ) ); ?>"><?php esc_html_e( 'Fix in Reading Settings →', 'defencepostind' ); ?></a></span>
+			</div>
+		<?php endif; ?>
+
+		<?php if ( '1' === get_option( 'dpi_maintenance_mode', '0' ) ) : ?>
+			<?php $maint_off_url = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_dashboard_maintenance&quick_off=1' ), 'dpi_dashboard_maintenance' ); ?>
+			<div class="dpi-cmd-alert" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
+				<span style="display:inline-flex;align-items:center;gap:8px;">
+					<span class="dashicons dashicons-hammer"></span>
+					<span><strong><?php esc_html_e( 'Tactical Maintenance Mode is ACTIVE:', 'defencepostind' ); ?></strong> <?php esc_html_e( 'Public visitors currently see the maintenance page (HTTP 503). Admins & Editors browse normally.', 'defencepostind' ); ?></span>
+				</span>
+				<?php if ( $can_manage ) : ?>
+					<a href="<?php echo esc_url( $maint_off_url ); ?>" class="button button-primary button-small" style="white-space:nowrap;"><?php esc_html_e( 'Turn Maintenance OFF Now', 'defencepostind' ); ?></a>
+				<?php endif; ?>
 			</div>
 		<?php endif; ?>
 
@@ -2346,6 +2491,51 @@ function defencepostind_render_command_dashboard() {
 								<?php endif; ?>
 							</div>
 						<?php endif; ?>
+					</div>
+
+					<!-- I30c. Tactical Maintenance Mode Switch -->
+					<?php
+					$maint_on  = '1' === get_option( 'dpi_maintenance_mode', '0' );
+					$maint_hd  = (string) get_option( 'dpi_maintenance_headline', 'Scheduled Systems Upgrade in Progress' );
+					$maint_msg = (string) get_option( 'dpi_maintenance_message', 'DefencePostInd is performing a scheduled infrastructure upgrade. Live defence intelligence dispatches and quizzes will resume shortly.' );
+					$maint_eta = (string) get_option( 'dpi_maintenance_eta', '' );
+					?>
+					<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-field-stack">
+							<input type="hidden" name="action" value="dpi_dashboard_maintenance">
+							<?php wp_nonce_field( 'dpi_dashboard_maintenance' ); ?>
+							<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+								<div>
+									<strong style="font-size:12.5px;color:#0f172a;"><?php esc_html_e( 'Tactical Maintenance Mode', 'defencepostind' ); ?></strong>
+									<span class="dpi-cmd-muted" style="font-size:11px;margin-left:6px;"><?php esc_html_e( '(Visitors see branded HTTP 503 page; Admins & Editors browse normally)', 'defencepostind' ); ?></span>
+								</div>
+								<span class="dpi-qa-flag <?php echo $maint_on ? 'is-red' : 'is-slate'; ?>"><?php echo $maint_on ? esc_html__( 'MAINTENANCE ON', 'defencepostind' ) : esc_html__( 'Site Live (OFF)', 'defencepostind' ); ?></span>
+							</div>
+
+							<label class="dpi-cmd-toggle" style="background:<?php echo $maint_on ? '#fef2f2' : '#ffffff'; ?>;border-color:<?php echo $maint_on ? '#fecaca' : '#e2e8f0'; ?>;">
+								<input type="checkbox" name="dpi_maint_enabled" value="1" <?php checked( $maint_on ); ?>>
+								<span class="dpi-cmd-switch"></span>
+								<span><strong><?php esc_html_e( 'Enable Maintenance Mode for Public Visitors', 'defencepostind' ); ?></strong></span>
+							</label>
+
+							<div class="dpi-cmd-inputs-2">
+								<div>
+									<label><?php esc_html_e( 'Maintenance Headline', 'defencepostind' ); ?></label>
+									<input type="text" name="dpi_maint_headline" value="<?php echo esc_attr( $maint_hd ); ?>">
+								</div>
+								<div>
+									<label><?php esc_html_e( 'Optional ETA (e.g., Back in 30 mins)', 'defencepostind' ); ?></label>
+									<input type="text" name="dpi_maint_eta" value="<?php echo esc_attr( $maint_eta ); ?>" placeholder="<?php esc_attr_e( 'Optional return estimate...', 'defencepostind' ); ?>">
+								</div>
+							</div>
+							<div>
+								<label><?php esc_html_e( 'Visitor Message', 'defencepostind' ); ?></label>
+								<textarea name="dpi_maint_message" rows="2"><?php echo esc_textarea( $maint_msg ); ?></textarea>
+							</div>
+							<div style="display:flex;justify-content:flex-end;">
+								<button type="submit" class="button button-primary button-small"><?php esc_html_e( 'Save Maintenance Settings', 'defencepostind' ); ?></button>
+							</div>
+						</form>
 					</div>
 				<?php endif; ?>
 			</div>
