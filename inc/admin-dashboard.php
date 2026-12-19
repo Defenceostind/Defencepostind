@@ -1636,6 +1636,281 @@ function defencepostind_render_command_dashboard() {
 							</div>
 						</div>
 					</details>
+
+					<!-- Database Cleanup Tool (with Inspect/View before Clean) -->
+					<?php
+					global $wpdb;
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$db_revisions   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'revision'" );
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$db_draft_trash = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status IN ('auto-draft', 'trash')" );
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$db_spam_cmts   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->comments} WHERE comment_approved IN ('spam', 'trash')" );
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$db_exp_trans   = (int) $wpdb->get_var(
+						$wpdb->prepare(
+							"SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value < %d",
+							'_transient_timeout_%',
+							time()
+						)
+					);
+					$db_bloat_total = $db_revisions + $db_draft_trash + $db_spam_cmts + $db_exp_trans;
+					$clean_url_base = admin_url( 'admin-post.php?action=dpi_dashboard_db_cleanup&scope=' );
+
+					// Fetch preview lists so admin can inspect exact items before cleaning.
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$rev_preview = $db_revisions > 0 ? $wpdb->get_results(
+						"SELECT r.ID, r.post_parent, r.post_modified, r.post_author, p.post_title AS parent_title
+						 FROM {$wpdb->posts} r
+						 LEFT JOIN {$wpdb->posts} p ON p.ID = r.post_parent
+						 WHERE r.post_type = 'revision'
+						 ORDER BY r.post_modified DESC
+						 LIMIT 50",
+						ARRAY_A
+					) : array();
+
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$trash_preview = $db_draft_trash > 0 ? $wpdb->get_results(
+						"SELECT ID, post_title, post_type, post_status, post_modified
+						 FROM {$wpdb->posts}
+						 WHERE post_status IN ('auto-draft', 'trash')
+						 ORDER BY post_modified DESC
+						 LIMIT 50",
+						ARRAY_A
+					) : array();
+
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$spam_preview = $db_spam_cmts > 0 ? $wpdb->get_results(
+						"SELECT c.comment_ID, c.comment_author, c.comment_content, c.comment_approved, c.comment_date, p.post_title
+						 FROM {$wpdb->comments} c
+						 LEFT JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID
+						 WHERE c.comment_approved IN ('spam', 'trash')
+						 ORDER BY c.comment_date DESC
+						 LIMIT 50",
+						ARRAY_A
+					) : array();
+
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+					$trans_preview = $db_exp_trans > 0 ? $wpdb->get_results(
+						$wpdb->prepare(
+							"SELECT option_name, option_value
+							 FROM {$wpdb->options}
+							 WHERE option_name LIKE %s AND option_value < %d
+							 ORDER BY CAST(option_value AS UNSIGNED) ASC
+							 LIMIT 50",
+							'_transient_timeout_%',
+							time()
+						),
+						ARRAY_A
+					) : array();
+					?>
+					<details class="dpi-cmd-acc-card" id="dpi-ops-db">
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-database"></span>
+								<span><?php esc_html_e( 'Database Cleanup', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<?php if ( $db_bloat_total > 0 ) : ?>
+									<span class="dpi-cmd-acc-pill"><?php echo esc_html( $pl['dbSizeMb'] ); ?> MB &bull; <?php echo (int) $db_bloat_total; ?> <?php esc_html_e( 'Bloat', 'defencepostind' ); ?></span>
+								<?php else : ?>
+									<span class="dpi-cmd-acc-pill" style="background:#dcfce7;color:#166534;"><?php echo esc_html( $pl['dbSizeMb'] ); ?> MB &bull; <?php esc_html_e( 'Clean', 'defencepostind' ); ?></span>
+								<?php endif; ?>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<div class="dpi-cmd-acc-body">
+							<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+								<div>
+									<span class="dpi-cmd-muted" style="font-size:11.5px;"><?php esc_html_e( 'Inspect items with View before cleaning — never touches live posts, quizzes, polls, or subscribers.', 'defencepostind' ); ?></span>
+								</div>
+								<?php if ( $db_bloat_total > 0 ) : ?>
+									<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'all', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-primary button-small" onclick="return confirm('Clean all <?php echo (int) $db_bloat_total; ?> unneeded revisions, trash, spam comments & expired transients?');"><?php echo esc_html( sprintf( __( 'Clean All (%d)', 'defencepostind' ), $db_bloat_total ) ); ?></a>
+								<?php else : ?>
+									<span class="dpi-qa-flag" style="background:#dcfce7;color:#166534;">&#10003; <?php esc_html_e( 'Database Clean', 'defencepostind' ); ?></span>
+								<?php endif; ?>
+							</div>
+							<div class="dpi-cmd-drawer-grid" style="margin-bottom:8px;">
+								<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+									<div><span><?php esc_html_e( 'Post Revisions', 'defencepostind' ); ?></span><strong><?php echo (int) $db_revisions; ?></strong></div>
+									<?php if ( $db_revisions > 0 ) : ?>
+										<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'revisions', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small" onclick="return confirm('Delete <?php echo (int) $db_revisions; ?> old post revisions?');"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
+									<?php endif; ?>
+								</div>
+								<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+									<div><span><?php esc_html_e( 'Auto-Drafts / Trash', 'defencepostind' ); ?></span><strong><?php echo (int) $db_draft_trash; ?></strong></div>
+									<?php if ( $db_draft_trash > 0 ) : ?>
+										<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'drafts_trash', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small" onclick="return confirm('Permanently delete <?php echo (int) $db_draft_trash; ?> auto-drafts & trashed items?');"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
+									<?php endif; ?>
+								</div>
+								<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+									<div><span><?php esc_html_e( 'Spam / Trash Comments', 'defencepostind' ); ?></span><strong><?php echo (int) $db_spam_cmts; ?></strong></div>
+									<?php if ( $db_spam_cmts > 0 ) : ?>
+										<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'comments', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small" onclick="return confirm('Permanently delete <?php echo (int) $db_spam_cmts; ?> spam & trashed comments?');"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
+									<?php endif; ?>
+								</div>
+								<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+									<div><span><?php esc_html_e( 'Expired Transients', 'defencepostind' ); ?></span><strong><?php echo (int) $db_exp_trans; ?></strong></div>
+									<?php if ( $db_exp_trans > 0 ) : ?>
+										<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'transients', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
+									<?php endif; ?>
+								</div>
+							</div>
+
+							<!-- Collapsible Inspect / View Panels for Every Cleanup Bucket -->
+							<?php if ( $db_bloat_total > 0 ) : ?>
+								<div style="display:flex;flex-direction:column;gap:6px;">
+									<?php if ( ! empty( $rev_preview ) ) : ?>
+										<details class="dpi-stk-manual-details" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;">
+											<summary style="cursor:pointer;font-size:12px;font-weight:700;color:#0f172a;"><?php echo esc_html( sprintf( __( 'View Post Revisions (%d)', 'defencepostind' ), $db_revisions ) ); ?></summary>
+											<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:180px;margin-top:8px;">
+												<?php foreach ( $rev_preview as $rv ) : ?>
+													<div class="dpi-cmd-row" style="padding:6px 8px;background:#f8fafc;border-radius:6px;">
+														<div class="dpi-cmd-row-main">
+															<strong style="font-size:12px;"><?php echo esc_html( $rv['parent_title'] ? $rv['parent_title'] : sprintf( __( 'Parent #%d', 'defencepostind' ), (int) $rv['post_parent'] ) ); ?></strong>
+															<div class="dpi-cmd-row-meta">
+																<span><?php esc_html_e( 'Revision', 'defencepostind' ); ?> #<?php echo (int) $rv['ID']; ?></span>
+																<span>&bull;</span>
+																<span><?php echo esc_html( mysql2date( 'M j, Y · g:i A', $rv['post_modified'] ) ); ?></span>
+															</div>
+														</div>
+														<div class="dpi-cmd-row-actions">
+															<a href="<?php echo esc_url( admin_url( 'revision.php?revision=' . (int) $rv['ID'] ) ); ?>" class="button button-small"><?php esc_html_e( 'Inspect →', 'defencepostind' ); ?></a>
+														</div>
+													</div>
+												<?php endforeach; ?>
+											</div>
+										</details>
+									<?php endif; ?>
+
+									<?php if ( ! empty( $trash_preview ) ) : ?>
+										<details class="dpi-stk-manual-details" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;">
+											<summary style="cursor:pointer;font-size:12px;font-weight:700;color:#0f172a;"><?php echo esc_html( sprintf( __( 'View Auto-Drafts & Trashed Items (%d)', 'defencepostind' ), $db_draft_trash ) ); ?></summary>
+											<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:180px;margin-top:8px;">
+												<?php foreach ( $trash_preview as $tr ) : ?>
+													<div class="dpi-cmd-row" style="padding:6px 8px;background:#f8fafc;border-radius:6px;">
+														<div class="dpi-cmd-row-main">
+															<strong style="font-size:12px;"><?php echo esc_html( $tr['post_title'] ? $tr['post_title'] : __( '(Auto-Draft / Untitled)', 'defencepostind' ) ); ?></strong>
+															<div class="dpi-cmd-row-meta">
+																<span class="dpi-qa-flag <?php echo 'trash' === $tr['post_status'] ? 'is-red' : 'is-amber'; ?>"><?php echo esc_html( ucfirst( $tr['post_status'] ) ); ?></span>
+																<span><?php echo esc_html( $tr['post_type'] ); ?></span>
+																<span>&bull;</span>
+																<span><?php echo esc_html( mysql2date( 'M j, Y · g:i A', $tr['post_modified'] ) ); ?></span>
+															</div>
+														</div>
+														<?php if ( 'trash' === $tr['post_status'] ) : ?>
+															<div class="dpi-cmd-row-actions">
+																<a href="<?php echo esc_url( admin_url( 'edit.php?post_status=trash&post_type=' . rawurlencode( $tr['post_type'] ) ) ); ?>" class="button button-small"><?php esc_html_e( 'Open Trash →', 'defencepostind' ); ?></a>
+															</div>
+														<?php endif; ?>
+													</div>
+												<?php endforeach; ?>
+											</div>
+										</details>
+									<?php endif; ?>
+
+									<?php if ( ! empty( $spam_preview ) ) : ?>
+										<details class="dpi-stk-manual-details" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;">
+											<summary style="cursor:pointer;font-size:12px;font-weight:700;color:#0f172a;"><?php echo esc_html( sprintf( __( 'View Spam & Trashed Comments (%d)', 'defencepostind' ), $db_spam_cmts ) ); ?></summary>
+											<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:180px;margin-top:8px;">
+												<?php foreach ( $spam_preview as $sc ) : ?>
+													<div class="dpi-cmd-row" style="padding:6px 8px;background:#f8fafc;border-radius:6px;">
+														<div class="dpi-cmd-row-main">
+															<strong style="font-size:12px;"><?php echo esc_html( $sc['comment_author'] ); ?></strong>
+															<span class="dpi-qa-flag <?php echo 'spam' === $sc['comment_approved'] ? 'is-red' : 'is-amber'; ?>" style="margin-left:5px;"><?php echo esc_html( ucfirst( $sc['comment_approved'] ) ); ?></span>
+															<div class="dpi-cmd-row-meta">
+																<span><?php echo esc_html( wp_trim_words( wp_strip_all_tags( (string) $sc['comment_content'] ), 14 ) ); ?></span>
+																<span>&bull;</span>
+																<span><?php echo esc_html( mysql2date( 'M j, Y', $sc['comment_date'] ) ); ?></span>
+															</div>
+														</div>
+														<div class="dpi-cmd-row-actions">
+															<a href="<?php echo esc_url( admin_url( 'edit-comments.php?comment_status=' . rawurlencode( $sc['comment_approved'] ) ) ); ?>" class="button button-small"><?php esc_html_e( 'Open →', 'defencepostind' ); ?></a>
+														</div>
+													</div>
+												<?php endforeach; ?>
+											</div>
+										</details>
+									<?php endif; ?>
+
+									<?php if ( ! empty( $trans_preview ) ) : ?>
+										<details class="dpi-stk-manual-details" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;">
+											<summary style="cursor:pointer;font-size:12px;font-weight:700;color:#0f172a;"><?php echo esc_html( sprintf( __( 'View Expired Cache Transients (%d)', 'defencepostind' ), $db_exp_trans ) ); ?></summary>
+											<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:180px;margin-top:8px;">
+												<?php foreach ( $trans_preview as $tp ) : ?>
+													<?php $t_key = preg_replace( '/^_transient_timeout_/', '', (string) $tp['option_name'] ); ?>
+													<div class="dpi-cmd-row" style="padding:5px 8px;background:#f8fafc;border-radius:6px;">
+														<div class="dpi-cmd-row-main">
+															<code style="font-size:11px;"><?php echo esc_html( $t_key ); ?></code>
+															<span class="dpi-cmd-muted" style="font-size:10.5px;margin-left:6px;"><?php esc_html_e( 'Expired:', 'defencepostind' ); ?> <?php echo esc_html( wp_date( 'M j, Y · g:i A', (int) $tp['option_value'] ) ); ?></span>
+														</div>
+													</div>
+												<?php endforeach; ?>
+											</div>
+										</details>
+									<?php endif; ?>
+								</div>
+							<?php endif; ?>
+						</div>
+					</details>
+
+					<!-- Tactical Maintenance Mode Switch -->
+					<?php
+					$maint_on  = '1' === get_option( 'dpi_maintenance_mode', '0' );
+					$maint_hd  = (string) get_option( 'dpi_maintenance_headline', 'Scheduled Systems Upgrade in Progress' );
+					$maint_msg = (string) get_option( 'dpi_maintenance_message', 'DefencePostInd is performing a scheduled infrastructure upgrade. Live defence intelligence dispatches and quizzes will resume shortly.' );
+					$maint_eta = (string) get_option( 'dpi_maintenance_eta', '' );
+					?>
+					<details class="dpi-cmd-acc-card" id="dpi-ops-maint">
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-hammer"></span>
+								<span><?php esc_html_e( 'Maintenance Mode', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<?php if ( $maint_on ) : ?>
+									<span class="dpi-cmd-acc-pill" style="background:#fee2e2;color:#b91c1c;"><?php esc_html_e( 'MAINTENANCE ON', 'defencepostind' ); ?></span>
+								<?php else : ?>
+									<span class="dpi-cmd-acc-pill" style="background:#dcfce7;color:#166534;"><?php esc_html_e( 'Site Live (OFF)', 'defencepostind' ); ?></span>
+								<?php endif; ?>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<div class="dpi-cmd-acc-body">
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-field-stack">
+								<input type="hidden" name="action" value="dpi_dashboard_maintenance">
+								<?php wp_nonce_field( 'dpi_dashboard_maintenance' ); ?>
+								<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+									<span class="dpi-cmd-muted" style="font-size:11.5px;"><?php esc_html_e( 'Visitors see a branded HTTP 503 maintenance page; Admins & Editors browse normally.', 'defencepostind' ); ?></span>
+									<span class="dpi-qa-flag <?php echo $maint_on ? 'is-red' : 'is-slate'; ?>"><?php echo $maint_on ? esc_html__( 'MAINTENANCE ON', 'defencepostind' ) : esc_html__( 'Site Live (OFF)', 'defencepostind' ); ?></span>
+								</div>
+
+								<label class="dpi-cmd-toggle" style="background:<?php echo $maint_on ? '#fef2f2' : '#ffffff'; ?>;border-color:<?php echo $maint_on ? '#fecaca' : '#e2e8f0'; ?>;">
+									<input type="checkbox" name="dpi_maint_enabled" value="1" <?php checked( $maint_on ); ?>>
+									<span class="dpi-cmd-switch"></span>
+									<span><strong><?php esc_html_e( 'Enable Maintenance Mode for Public Visitors', 'defencepostind' ); ?></strong></span>
+								</label>
+
+								<div class="dpi-cmd-inputs-2">
+									<div>
+										<label><?php esc_html_e( 'Maintenance Headline', 'defencepostind' ); ?></label>
+										<input type="text" name="dpi_maint_headline" value="<?php echo esc_attr( $maint_hd ); ?>">
+									</div>
+									<div>
+										<label><?php esc_html_e( 'Optional ETA (e.g., Back in 30 mins)', 'defencepostind' ); ?></label>
+										<input type="text" name="dpi_maint_eta" value="<?php echo esc_attr( $maint_eta ); ?>" placeholder="<?php esc_attr_e( 'Optional return estimate...', 'defencepostind' ); ?>">
+									</div>
+								</div>
+								<div>
+									<label><?php esc_html_e( 'Visitor Message', 'defencepostind' ); ?></label>
+									<textarea name="dpi_maint_message" rows="2"><?php echo esc_textarea( $maint_msg ); ?></textarea>
+								</div>
+								<div style="display:flex;justify-content:flex-end;">
+									<button type="submit" class="button button-primary button-small"><?php esc_html_e( 'Save Maintenance Settings', 'defencepostind' ); ?></button>
+								</div>
+							</form>
+						</div>
+					</details>
 				<?php endif; ?>
 			</div>
 
@@ -2266,28 +2541,7 @@ function defencepostind_render_command_dashboard() {
 				</div>
 			</details>
 
-			<!-- Operations Dropdown 5: Mail & System Health (+ I30b Safe Database Cleanup + I30c Maintenance Mode) -->
-			<?php
-			global $wpdb;
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$db_revisions   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'revision'" );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$db_draft_trash = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status IN ('auto-draft', 'trash')" );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$db_spam_cmts   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->comments} WHERE comment_approved IN ('spam', 'trash')" );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			$db_exp_trans   = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value < %d",
-					'_transient_timeout_%',
-					time()
-				)
-			);
-			$db_bloat_total = $db_revisions + $db_draft_trash + $db_spam_cmts + $db_exp_trans;
-			$clean_url_base = admin_url( 'admin-post.php?action=dpi_dashboard_db_cleanup&scope=' );
-			$maint_active   = '1' === get_option( 'dpi_maintenance_mode', '0' );
-			?>
-			<!-- Ops Dropdown A: Mail & Site Health -->
+			<!-- Operations Dropdown 3: Mail & Site Health -->
 			<details class="dpi-cmd-acc-card" id="dpi-ops-mail">
 				<summary class="dpi-cmd-acc-head">
 					<div class="dpi-cmd-acc-title">
@@ -2316,265 +2570,6 @@ function defencepostind_render_command_dashboard() {
 					</div>
 				</div>
 			</details>
-
-			<!-- Ops Dropdown B: Safe 1-Click Database Cleanup Tool (with Inspect/View before Clean) -->
-			<?php if ( $can_manage ) : ?>
-				<?php
-				// Fetch preview lists so admin can inspect exact items before cleaning.
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$rev_preview = $db_revisions > 0 ? $wpdb->get_results(
-					"SELECT r.ID, r.post_parent, r.post_modified, r.post_author, p.post_title AS parent_title
-					 FROM {$wpdb->posts} r
-					 LEFT JOIN {$wpdb->posts} p ON p.ID = r.post_parent
-					 WHERE r.post_type = 'revision'
-					 ORDER BY r.post_modified DESC
-					 LIMIT 50",
-					ARRAY_A
-				) : array();
-
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$trash_preview = $db_draft_trash > 0 ? $wpdb->get_results(
-					"SELECT ID, post_title, post_type, post_status, post_modified
-					 FROM {$wpdb->posts}
-					 WHERE post_status IN ('auto-draft', 'trash')
-					 ORDER BY post_modified DESC
-					 LIMIT 50",
-					ARRAY_A
-				) : array();
-
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$spam_preview = $db_spam_cmts > 0 ? $wpdb->get_results(
-					"SELECT c.comment_ID, c.comment_author, c.comment_content, c.comment_approved, c.comment_date, p.post_title
-					 FROM {$wpdb->comments} c
-					 LEFT JOIN {$wpdb->posts} p ON p.ID = c.comment_post_ID
-					 WHERE c.comment_approved IN ('spam', 'trash')
-					 ORDER BY c.comment_date DESC
-					 LIMIT 50",
-					ARRAY_A
-				) : array();
-
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$trans_preview = $db_exp_trans > 0 ? $wpdb->get_results(
-					$wpdb->prepare(
-						"SELECT option_name, option_value
-						 FROM {$wpdb->options}
-						 WHERE option_name LIKE %s AND option_value < %d
-						 ORDER BY CAST(option_value AS UNSIGNED) ASC
-						 LIMIT 50",
-						'_transient_timeout_%',
-						time()
-					),
-					ARRAY_A
-				) : array();
-				?>
-				<details class="dpi-cmd-acc-card" id="dpi-ops-db">
-					<summary class="dpi-cmd-acc-head">
-						<div class="dpi-cmd-acc-title">
-							<span class="dashicons dashicons-database"></span>
-							<span><?php esc_html_e( 'Database Cleanup', 'defencepostind' ); ?></span>
-						</div>
-						<div class="dpi-cmd-acc-right">
-							<?php if ( $db_bloat_total > 0 ) : ?>
-								<span class="dpi-cmd-acc-pill"><?php echo esc_html( $pl['dbSizeMb'] ); ?> MB &bull; <?php echo (int) $db_bloat_total; ?> <?php esc_html_e( 'Bloat', 'defencepostind' ); ?></span>
-							<?php else : ?>
-								<span class="dpi-cmd-acc-pill" style="background:#dcfce7;color:#166534;"><?php echo esc_html( $pl['dbSizeMb'] ); ?> MB &bull; <?php esc_html_e( 'Clean', 'defencepostind' ); ?></span>
-							<?php endif; ?>
-							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
-						</div>
-					</summary>
-					<div class="dpi-cmd-acc-body">
-						<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-							<div>
-								<span class="dpi-cmd-muted" style="font-size:11.5px;"><?php esc_html_e( 'Inspect items with View before cleaning — never touches live posts, quizzes, polls, or subscribers.', 'defencepostind' ); ?></span>
-							</div>
-							<?php if ( $db_bloat_total > 0 ) : ?>
-								<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'all', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-primary button-small" onclick="return confirm('Clean all <?php echo (int) $db_bloat_total; ?> unneeded revisions, trash, spam comments & expired transients?');"><?php echo esc_html( sprintf( __( 'Clean All (%d)', 'defencepostind' ), $db_bloat_total ) ); ?></a>
-							<?php else : ?>
-								<span class="dpi-qa-flag" style="background:#dcfce7;color:#166534;">&#10003; <?php esc_html_e( 'Database Clean', 'defencepostind' ); ?></span>
-							<?php endif; ?>
-						</div>
-						<div class="dpi-cmd-drawer-grid" style="margin-bottom:8px;">
-							<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-								<div><span><?php esc_html_e( 'Post Revisions', 'defencepostind' ); ?></span><strong><?php echo (int) $db_revisions; ?></strong></div>
-								<?php if ( $db_revisions > 0 ) : ?>
-									<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'revisions', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small" onclick="return confirm('Delete <?php echo (int) $db_revisions; ?> old post revisions?');"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
-								<?php endif; ?>
-							</div>
-							<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-								<div><span><?php esc_html_e( 'Auto-Drafts / Trash', 'defencepostind' ); ?></span><strong><?php echo (int) $db_draft_trash; ?></strong></div>
-								<?php if ( $db_draft_trash > 0 ) : ?>
-									<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'drafts_trash', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small" onclick="return confirm('Permanently delete <?php echo (int) $db_draft_trash; ?> auto-drafts & trashed items?');"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
-								<?php endif; ?>
-							</div>
-							<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-								<div><span><?php esc_html_e( 'Spam / Trash Comments', 'defencepostind' ); ?></span><strong><?php echo (int) $db_spam_cmts; ?></strong></div>
-								<?php if ( $db_spam_cmts > 0 ) : ?>
-									<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'comments', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small" onclick="return confirm('Permanently delete <?php echo (int) $db_spam_cmts; ?> spam & trashed comments?');"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
-								<?php endif; ?>
-							</div>
-							<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-								<div><span><?php esc_html_e( 'Expired Transients', 'defencepostind' ); ?></span><strong><?php echo (int) $db_exp_trans; ?></strong></div>
-								<?php if ( $db_exp_trans > 0 ) : ?>
-									<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'transients', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
-								<?php endif; ?>
-							</div>
-						</div>
-
-						<!-- Collapsible Inspect / View Panels for Every Cleanup Bucket -->
-						<?php if ( $db_bloat_total > 0 ) : ?>
-							<div style="display:flex;flex-direction:column;gap:6px;">
-								<?php if ( ! empty( $rev_preview ) ) : ?>
-									<details class="dpi-stk-manual-details" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;">
-										<summary style="cursor:pointer;font-size:12px;font-weight:700;color:#0f172a;"><?php echo esc_html( sprintf( __( 'View Post Revisions (%d)', 'defencepostind' ), $db_revisions ) ); ?></summary>
-										<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:180px;margin-top:8px;">
-											<?php foreach ( $rev_preview as $rv ) : ?>
-												<div class="dpi-cmd-row" style="padding:6px 8px;background:#f8fafc;border-radius:6px;">
-													<div class="dpi-cmd-row-main">
-														<strong style="font-size:12px;"><?php echo esc_html( $rv['parent_title'] ? $rv['parent_title'] : sprintf( __( 'Parent #%d', 'defencepostind' ), (int) $rv['post_parent'] ) ); ?></strong>
-														<div class="dpi-cmd-row-meta">
-															<span><?php esc_html_e( 'Revision', 'defencepostind' ); ?> #<?php echo (int) $rv['ID']; ?></span>
-															<span>&bull;</span>
-															<span><?php echo esc_html( mysql2date( 'M j, Y · g:i A', $rv['post_modified'] ) ); ?></span>
-														</div>
-													</div>
-													<div class="dpi-cmd-row-actions">
-														<a href="<?php echo esc_url( admin_url( 'revision.php?revision=' . (int) $rv['ID'] ) ); ?>" class="button button-small"><?php esc_html_e( 'Inspect →', 'defencepostind' ); ?></a>
-													</div>
-												</div>
-											<?php endforeach; ?>
-										</div>
-									</details>
-								<?php endif; ?>
-
-								<?php if ( ! empty( $trash_preview ) ) : ?>
-									<details class="dpi-stk-manual-details" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;">
-										<summary style="cursor:pointer;font-size:12px;font-weight:700;color:#0f172a;"><?php echo esc_html( sprintf( __( 'View Auto-Drafts & Trashed Items (%d)', 'defencepostind' ), $db_draft_trash ) ); ?></summary>
-										<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:180px;margin-top:8px;">
-											<?php foreach ( $trash_preview as $tr ) : ?>
-												<div class="dpi-cmd-row" style="padding:6px 8px;background:#f8fafc;border-radius:6px;">
-													<div class="dpi-cmd-row-main">
-														<strong style="font-size:12px;"><?php echo esc_html( $tr['post_title'] ? $tr['post_title'] : __( '(Auto-Draft / Untitled)', 'defencepostind' ) ); ?></strong>
-														<div class="dpi-cmd-row-meta">
-															<span class="dpi-qa-flag <?php echo 'trash' === $tr['post_status'] ? 'is-red' : 'is-amber'; ?>"><?php echo esc_html( ucfirst( $tr['post_status'] ) ); ?></span>
-															<span><?php echo esc_html( $tr['post_type'] ); ?></span>
-															<span>&bull;</span>
-															<span><?php echo esc_html( mysql2date( 'M j, Y · g:i A', $tr['post_modified'] ) ); ?></span>
-														</div>
-													</div>
-													<?php if ( 'trash' === $tr['post_status'] ) : ?>
-														<div class="dpi-cmd-row-actions">
-															<a href="<?php echo esc_url( admin_url( 'edit.php?post_status=trash&post_type=' . rawurlencode( $tr['post_type'] ) ) ); ?>" class="button button-small"><?php esc_html_e( 'Open Trash →', 'defencepostind' ); ?></a>
-														</div>
-													<?php endif; ?>
-												</div>
-											<?php endforeach; ?>
-										</div>
-									</details>
-								<?php endif; ?>
-
-								<?php if ( ! empty( $spam_preview ) ) : ?>
-									<details class="dpi-stk-manual-details" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;">
-										<summary style="cursor:pointer;font-size:12px;font-weight:700;color:#0f172a;"><?php echo esc_html( sprintf( __( 'View Spam & Trashed Comments (%d)', 'defencepostind' ), $db_spam_cmts ) ); ?></summary>
-										<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:180px;margin-top:8px;">
-											<?php foreach ( $spam_preview as $sc ) : ?>
-												<div class="dpi-cmd-row" style="padding:6px 8px;background:#f8fafc;border-radius:6px;">
-													<div class="dpi-cmd-row-main">
-														<strong style="font-size:12px;"><?php echo esc_html( $sc['comment_author'] ); ?></strong>
-														<span class="dpi-qa-flag <?php echo 'spam' === $sc['comment_approved'] ? 'is-red' : 'is-amber'; ?>" style="margin-left:5px;"><?php echo esc_html( ucfirst( $sc['comment_approved'] ) ); ?></span>
-														<div class="dpi-cmd-row-meta">
-															<span><?php echo esc_html( wp_trim_words( wp_strip_all_tags( (string) $sc['comment_content'] ), 14 ) ); ?></span>
-															<span>&bull;</span>
-															<span><?php echo esc_html( mysql2date( 'M j, Y', $sc['comment_date'] ) ); ?></span>
-														</div>
-													</div>
-													<div class="dpi-cmd-row-actions">
-														<a href="<?php echo esc_url( admin_url( 'edit-comments.php?comment_status=' . rawurlencode( $sc['comment_approved'] ) ) ); ?>" class="button button-small"><?php esc_html_e( 'Open →', 'defencepostind' ); ?></a>
-													</div>
-												</div>
-											<?php endforeach; ?>
-										</div>
-									</details>
-								<?php endif; ?>
-
-								<?php if ( ! empty( $trans_preview ) ) : ?>
-									<details class="dpi-stk-manual-details" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;">
-										<summary style="cursor:pointer;font-size:12px;font-weight:700;color:#0f172a;"><?php echo esc_html( sprintf( __( 'View Expired Cache Transients (%d)', 'defencepostind' ), $db_exp_trans ) ); ?></summary>
-										<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:180px;margin-top:8px;">
-											<?php foreach ( $trans_preview as $tp ) : ?>
-												<?php $t_key = preg_replace( '/^_transient_timeout_/', '', (string) $tp['option_name'] ); ?>
-												<div class="dpi-cmd-row" style="padding:5px 8px;background:#f8fafc;border-radius:6px;">
-													<div class="dpi-cmd-row-main">
-														<code style="font-size:11px;"><?php echo esc_html( $t_key ); ?></code>
-														<span class="dpi-cmd-muted" style="font-size:10.5px;margin-left:6px;"><?php esc_html_e( 'Expired:', 'defencepostind' ); ?> <?php echo esc_html( wp_date( 'M j, Y · g:i A', (int) $tp['option_value'] ) ); ?></span>
-													</div>
-												</div>
-											<?php endforeach; ?>
-										</div>
-									</details>
-								<?php endif; ?>
-							</div>
-						<?php endif; ?>
-					</div>
-				</details>
-
-				<!-- Ops Dropdown C: Tactical Maintenance Mode Switch -->
-				<?php
-				$maint_on  = '1' === get_option( 'dpi_maintenance_mode', '0' );
-				$maint_hd  = (string) get_option( 'dpi_maintenance_headline', 'Scheduled Systems Upgrade in Progress' );
-				$maint_msg = (string) get_option( 'dpi_maintenance_message', 'DefencePostInd is performing a scheduled infrastructure upgrade. Live defence intelligence dispatches and quizzes will resume shortly.' );
-				$maint_eta = (string) get_option( 'dpi_maintenance_eta', '' );
-				?>
-				<details class="dpi-cmd-acc-card" id="dpi-ops-maint">
-					<summary class="dpi-cmd-acc-head">
-						<div class="dpi-cmd-acc-title">
-							<span class="dashicons dashicons-hammer"></span>
-							<span><?php esc_html_e( 'Maintenance Mode', 'defencepostind' ); ?></span>
-						</div>
-						<div class="dpi-cmd-acc-right">
-							<?php if ( $maint_on ) : ?>
-								<span class="dpi-cmd-acc-pill" style="background:#fee2e2;color:#b91c1c;"><?php esc_html_e( 'MAINTENANCE ON', 'defencepostind' ); ?></span>
-							<?php else : ?>
-								<span class="dpi-cmd-acc-pill" style="background:#dcfce7;color:#166534;"><?php esc_html_e( 'Site Live (OFF)', 'defencepostind' ); ?></span>
-							<?php endif; ?>
-							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
-						</div>
-					</summary>
-					<div class="dpi-cmd-acc-body">
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-field-stack">
-							<input type="hidden" name="action" value="dpi_dashboard_maintenance">
-							<?php wp_nonce_field( 'dpi_dashboard_maintenance' ); ?>
-							<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-								<span class="dpi-cmd-muted" style="font-size:11.5px;"><?php esc_html_e( 'Visitors see a branded HTTP 503 maintenance page; Admins & Editors browse normally.', 'defencepostind' ); ?></span>
-								<span class="dpi-qa-flag <?php echo $maint_on ? 'is-red' : 'is-slate'; ?>"><?php echo $maint_on ? esc_html__( 'MAINTENANCE ON', 'defencepostind' ) : esc_html__( 'Site Live (OFF)', 'defencepostind' ); ?></span>
-							</div>
-
-							<label class="dpi-cmd-toggle" style="background:<?php echo $maint_on ? '#fef2f2' : '#ffffff'; ?>;border-color:<?php echo $maint_on ? '#fecaca' : '#e2e8f0'; ?>;">
-								<input type="checkbox" name="dpi_maint_enabled" value="1" <?php checked( $maint_on ); ?>>
-								<span class="dpi-cmd-switch"></span>
-								<span><strong><?php esc_html_e( 'Enable Maintenance Mode for Public Visitors', 'defencepostind' ); ?></strong></span>
-							</label>
-
-							<div class="dpi-cmd-inputs-2">
-								<div>
-									<label><?php esc_html_e( 'Maintenance Headline', 'defencepostind' ); ?></label>
-									<input type="text" name="dpi_maint_headline" value="<?php echo esc_attr( $maint_hd ); ?>">
-								</div>
-								<div>
-									<label><?php esc_html_e( 'Optional ETA (e.g., Back in 30 mins)', 'defencepostind' ); ?></label>
-									<input type="text" name="dpi_maint_eta" value="<?php echo esc_attr( $maint_eta ); ?>" placeholder="<?php esc_attr_e( 'Optional return estimate...', 'defencepostind' ); ?>">
-								</div>
-							</div>
-							<div>
-								<label><?php esc_html_e( 'Visitor Message', 'defencepostind' ); ?></label>
-								<textarea name="dpi_maint_message" rows="2"><?php echo esc_textarea( $maint_msg ); ?></textarea>
-							</div>
-							<div style="display:flex;justify-content:flex-end;">
-								<button type="submit" class="button button-primary button-small"><?php esc_html_e( 'Save Maintenance Settings', 'defencepostind' ); ?></button>
-							</div>
-						</form>
-					</div>
-				</details>
-			<?php endif; ?>
 
 		</div>
 	</div>
