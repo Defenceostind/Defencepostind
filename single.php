@@ -164,6 +164,15 @@ get_header();
 							?>
 						</div>
 
+						<?php
+						if ( function_exists( 'defencepostind_render_ad_slot' ) ) {
+							$dpi_art_ad = defencepostind_render_ad_slot( 'in_article' );
+							if ( '' !== $dpi_art_ad ) {
+								echo '<div class="my-6">' . $dpi_art_ad . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+							}
+						}
+						?>
+
 						<!-- Tags -->
 						<?php if ( ! empty( $tags ) && ! is_wp_error( $tags ) ) : ?>
 							<div class="my-8 pt-6 border-t border-gray-200 dark:border-neutral-800 flex flex-wrap items-center gap-2">

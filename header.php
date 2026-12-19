@@ -176,14 +176,20 @@ if ( ! $dpi_quiz_page ) {
 				</div>
 
 				<!-- RIGHT: Multipurpose Strategic Desk Card -->
+				<?php
+				$dpi_header_ad_html = function_exists( 'defencepostind_render_ad_slot' ) ? defencepostind_render_ad_slot( 'header_leaderboard' ) : '';
+				$dpi_show_ad_tab    = '' !== trim( $dpi_header_ad_html );
+				?>
 				<div id="dpi-header-desk-wrap" class="w-full flex-1 max-w-full lg:max-w-2xl xl:max-w-3xl min-w-0 flex flex-col gap-1.5">
 					<div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar py-0.5">
 						<div class="flex items-center gap-1 text-xs shrink-0" role="tablist" aria-label="Header Desk Switcher">
-							<button type="button" role="tab" data-slot-tab="adSlot" aria-selected="true" class="dpi-slot-tab px-2 xl:px-2.5 py-1 rounded-md text-[11px] xl:text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap bg-orange-600 text-white shadow-xs">
-								<?php echo defencepostind_icon( 'megaphone', 'w-3 h-3 shrink-0' ); ?>
-								<span><?php esc_html_e( 'Ad Space', 'defencepostind' ); ?></span>
-							</button>
-							<button type="button" role="tab" data-slot-tab="market" aria-selected="false" class="dpi-slot-tab px-2 xl:px-2.5 py-1 rounded-md text-[11px] xl:text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap bg-gray-100 dark:bg-[#121824] text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white">
+							<?php if ( $dpi_show_ad_tab ) : ?>
+								<button type="button" role="tab" data-slot-tab="adSlot" aria-selected="true" class="dpi-slot-tab px-2 xl:px-2.5 py-1 rounded-md text-[11px] xl:text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap bg-orange-600 text-white shadow-xs">
+									<?php echo defencepostind_icon( 'megaphone', 'w-3 h-3 shrink-0' ); ?>
+									<span><?php esc_html_e( 'Ad Space', 'defencepostind' ); ?></span>
+								</button>
+							<?php endif; ?>
+							<button type="button" role="tab" data-slot-tab="market" aria-selected="<?php echo $dpi_show_ad_tab ? 'false' : 'true'; ?>" class="dpi-slot-tab px-2 xl:px-2.5 py-1 rounded-md text-[11px] xl:text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap <?php echo $dpi_show_ad_tab ? 'bg-gray-100 dark:bg-[#121824] text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white' : 'bg-orange-600 text-white shadow-xs'; ?>">
 								<?php echo defencepostind_icon( 'trending', 'w-3 h-3 shrink-0 text-emerald-600 dark:text-emerald-400' ); ?>
 								<span><?php esc_html_e( 'Defense Stocks', 'defencepostind' ); ?></span>
 							</button>
@@ -195,33 +201,12 @@ if ( ! $dpi_quiz_page ) {
 					</div>
 
 					<div id="header-multipurpose-slot" class="w-full bg-slate-50/90 dark:bg-[#0A0E17] rounded-xl border border-gray-200/90 dark:border-neutral-800 p-2 sm:p-2.5 relative overflow-hidden transition-all duration-200 min-h-[72px] flex items-center shadow-xs">
-						<!-- Panel 1: Ad Space -->
-						<div role="tabpanel" data-slot-panel="adSlot" class="w-full">
-							<?php if ( is_active_sidebar( 'header-ad-slot' ) ) : ?>
-								<?php dynamic_sidebar( 'header-ad-slot' ); ?>
-							<?php else : ?>
-								<div id="header-ad-placeholder" class="w-full rounded-lg border border-dashed border-gray-300 dark:border-neutral-700 bg-white/80 dark:bg-[#121824]/90 px-3 py-2.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
-									<div class="flex items-center gap-3 min-w-0 flex-1">
-										<div class="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-slate-100 dark:bg-neutral-800/90 border border-gray-200 dark:border-neutral-700 flex items-center justify-center shrink-0">
-											<?php echo defencepostind_icon( 'megaphone', 'w-5 h-5 text-orange-600 dark:text-orange-400' ); ?>
-										</div>
-										<div class="min-w-0 flex-1">
-											<div class="flex items-center gap-2 flex-wrap">
-												<span class="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-neutral-200/80 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300"><?php esc_html_e( 'Advertisement', 'defencepostind' ); ?></span>
-												<span class="hidden sm:inline text-[10px] font-mono text-neutral-400 dark:text-neutral-500">728 &times; 90 Leaderboard</span>
-												<span class="sm:hidden text-[10px] font-mono text-neutral-400 dark:text-neutral-500">320 &times; 100 Banner</span>
-											</div>
-											<p class="text-xs sm:text-sm font-bold text-neutral-800 dark:text-neutral-100 leading-snug mt-0.5"><?php esc_html_e( 'Ad Placeholder — Header Leaderboard Banner', 'defencepostind' ); ?></p>
-											<p class="text-[11px] text-neutral-500 dark:text-neutral-400 leading-snug"><?php esc_html_e( 'Prime top-of-page placement across 500K+ defense & strategy readers.', 'defencepostind' ); ?></p>
-										</div>
-									</div>
-									<a href="<?php echo esc_url( $dpi_ad_cta ); ?>" class="shrink-0 self-end sm:self-center px-3 py-1.5 rounded-lg border border-orange-500/40 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-600 hover:text-white dark:hover:bg-orange-600 text-orange-700 dark:text-orange-300 font-bold text-[11px] transition-colors flex items-center gap-1.5">
-										<span><?php esc_html_e( 'Book Ad Slot', 'defencepostind' ); ?></span>
-										<?php echo defencepostind_icon( 'ext', 'w-3 h-3' ); ?>
-									</a>
-								</div>
-							<?php endif; ?>
-						</div>
+						<?php if ( $dpi_show_ad_tab ) : ?>
+							<!-- Panel 1: Ad Space -->
+							<div role="tabpanel" data-slot-panel="adSlot" class="w-full">
+								<?php echo $dpi_header_ad_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							</div>
+						<?php endif; ?>
 
 						<!-- Panel 2: Defense Stocks (Geo-Based Top Performers + Manual Fallback) -->
 						<?php
@@ -248,7 +233,7 @@ if ( ! $dpi_quiz_page ) {
 							? $dpi_stk_init['exchanges']
 							: 'BSE · NSE · NYSE';
 						?>
-						<div role="tabpanel" data-slot-panel="market" id="dpi-stocks-panel" data-stocks-mode="<?php echo esc_attr( $dpi_stk_cfg['mode'] ); ?>" data-stocks-region="<?php echo esc_attr( $dpi_stk_cfg['default_region'] ); ?>" class="w-full hidden">
+						<div role="tabpanel" data-slot-panel="market" id="dpi-stocks-panel" data-stocks-mode="<?php echo esc_attr( $dpi_stk_cfg['mode'] ); ?>" data-stocks-region="<?php echo esc_attr( $dpi_stk_cfg['default_region'] ); ?>" class="w-full<?php echo $dpi_show_ad_tab ? ' hidden' : ''; ?>">
 							<div class="flex items-center justify-between gap-2 mb-1.5">
 								<div class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 min-w-0">
 									<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>

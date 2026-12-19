@@ -62,7 +62,9 @@ $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
 	<main class="dpi-qa-page-layout flex-1 w-full">
 		<aside class="dpi-qa-ad-rail dpi-qa-ad-rail-left" aria-label="<?php esc_attr_e( 'Left Advertisement Rail', 'defencepostind' ); ?>">
 			<?php
-			if ( is_active_sidebar( 'quiz-left-ad' ) ) {
+			if ( function_exists( 'defencepostind_render_ad_slot' ) ) {
+				echo defencepostind_render_ad_slot( 'quiz_left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			} elseif ( is_active_sidebar( 'quiz-left-ad' ) ) {
 				dynamic_sidebar( 'quiz-left-ad' );
 			}
 			?>
@@ -101,7 +103,9 @@ $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
 
 		<aside class="dpi-qa-ad-rail dpi-qa-ad-rail-right" aria-label="<?php esc_attr_e( 'Right Advertisement Rail', 'defencepostind' ); ?>">
 			<?php
-			if ( is_active_sidebar( 'quiz-right-ad' ) ) {
+			if ( function_exists( 'defencepostind_render_ad_slot' ) ) {
+				echo defencepostind_render_ad_slot( 'quiz_right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			} elseif ( is_active_sidebar( 'quiz-right-ad' ) ) {
 				dynamic_sidebar( 'quiz-right-ad' );
 			}
 			?>

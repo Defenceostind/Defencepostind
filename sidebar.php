@@ -53,6 +53,12 @@ $tags = $show_tags ? get_tags( array( 'number' => 14, 'orderby' => 'count', 'ord
 		<?php dynamic_sidebar( 'primary-sidebar' ); ?>
 	<?php endif; ?>
 
+	<?php
+	if ( function_exists( 'defencepostind_render_ad_slot' ) ) {
+		echo defencepostind_render_ad_slot( 'sidebar_rect' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+	?>
+
 	<!-- 1. Strategic Community & Social Bento Widget (exact Sidebar.tsx) -->
 	<?php if ( $show_community && ! empty( $social_tiles ) ) : ?>
 		<div class="bg-white dark:bg-[#0A0E17] rounded-2xl p-5 border border-gray-200 dark:border-neutral-800 shadow-sm">

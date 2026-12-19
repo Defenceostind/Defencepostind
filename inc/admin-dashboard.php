@@ -856,6 +856,8 @@ function defencepostind_render_command_dashboard() {
 		$notice = __( 'Tactical Maintenance Mode ENABLED — visitors see the maintenance screen while you can browse & edit normally.', 'defencepostind' );
 	} elseif ( 'maint_off' === $msg_key ) {
 		$notice = __( 'Tactical Maintenance Mode DISABLED — public site is live & LiteSpeed Cache purged.', 'defencepostind' );
+	} elseif ( 'ads_saved' === $msg_key ) {
+		$notice = __( 'Ads & Placeholder settings updated & LiteSpeed Cache purged.', 'defencepostind' );
 	} elseif ( 'draft_created' === $msg_key ) {
 		$did    = isset( $_GET['dpi_draft_id'] ) ? absint( $_GET['dpi_draft_id'] ) : 0;
 		$notice = __( 'Quick Draft saved!', 'defencepostind' ) . ( $did ? ' <a href="' . esc_url( get_edit_post_link( $did ) ) . '">' . esc_html__( 'Open in Editor →', 'defencepostind' ) . '</a>' : '' );
@@ -2154,9 +2156,23 @@ function defencepostind_render_command_dashboard() {
 				</div>
 			</details>
 
-			<!-- Operations Dropdown 2: Ads & Monetization -->
+			<!-- Operations Dropdown 2: G23 Unified Ads & Placeholders Control Center -->
 			<?php
-			$ads_total_widgets = (int) $pl['adSlots']['header'] + (int) $pl['adSlots']['sidebar'] + (int) $pl['adSlots']['quizLeft'] + (int) $pl['adSlots']['quizRight'];
+			$ads_reg          = function_exists( 'defencepostind_ads_registry' ) ? defencepostind_ads_registry() : array();
+			$ads_cfg          = function_exists( 'defencepostind_ads_get_settings' ) ? defencepostind_ads_get_settings() : array( 'cta_url' => '', 'slots' => array() );
+			$ads_active_count = 0;
+			$ads_ph_count     = 0;
+			foreach ( $ads_reg as $ak => $am ) {
+				$st_k = function_exists( 'defencepostind_ads_slot_status' ) ? defencepostind_ads_slot_status( $ak ) : 'hidden';
+				if ( 'widget' === $st_k || 'code' === $st_k ) {
+					++$ads_active_count;
+				} elseif ( 'placeholder' === $st_k ) {
+					++$ads_ph_count;
+				}
+			}
+			$ads_pill_text = $ads_active_count > 0
+				? sprintf( __( '%d Live • %d Placeholders', 'defencepostind' ), $ads_active_count, $ads_ph_count )
+				: sprintf( __( '%d / %d Placeholders ON', 'defencepostind' ), $ads_ph_count, count( $ads_reg ) );
 			?>
 			<details class="dpi-cmd-acc-card" id="dpi-ops-ads">
 				<summary class="dpi-cmd-acc-head">
@@ -2165,21 +2181,88 @@ function defencepostind_render_command_dashboard() {
 						<span><?php esc_html_e( 'Ads & Monetization', 'defencepostind' ); ?></span>
 					</div>
 					<div class="dpi-cmd-acc-right">
-						<span class="dpi-cmd-acc-pill"><?php echo (int) $ads_total_widgets; ?> <?php esc_html_e( 'Widgets', 'defencepostind' ); ?></span>
+						<span class="dpi-cmd-acc-pill <?php echo $ads_active_count > 0 ? 'is-live-pill-soft' : ( $ads_ph_count > 0 ? 'is-warn-pill' : '' ); ?>"><?php echo esc_html( $ads_pill_text ); ?></span>
 						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
 					</div>
 				</summary>
 				<div class="dpi-cmd-acc-body">
 					<div class="dpi-cmd-drawer-grid">
 						<div class="dpi-cmd-mini-stat"><span>Ad Inserter</span><strong><?php echo defined( 'AD_INSERTER_VERSION' ) ? 'v' . esc_html( AD_INSERTER_VERSION ) : 'Inactive'; ?></strong></div>
-						<div class="dpi-cmd-mini-stat"><span>Header Ad Widgets</span><strong><?php echo (int) $pl['adSlots']['header']; ?> widget(s)</strong></div>
-						<div class="dpi-cmd-mini-stat"><span>Sidebar Widgets</span><strong><?php echo (int) $pl['adSlots']['sidebar']; ?> widget(s)</strong></div>
-						<div class="dpi-cmd-mini-stat"><span>Quiz Left / Right Rails</span><strong><?php echo (int) $pl['adSlots']['quizLeft'] . ' / ' . (int) $pl['adSlots']['quizRight']; ?></strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Total Ad Slots</span><strong><?php echo count( $ads_reg ); ?> placements</strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Live Ads Active</span><strong><?php echo (int) $ads_active_count; ?> slot(s)</strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Placeholders Enabled</span><strong><?php echo (int) $ads_ph_count; ?> / <?php echo count( $ads_reg ); ?></strong></div>
 					</div>
-					<div class="dpi-cmd-drawer-actions">
-						<a href="<?php echo esc_url( admin_url( 'options-general.php?page=ad-inserter.php' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Configure Ad Inserter Blocks', 'defencepostind' ); ?></a>
-						<a href="<?php echo esc_url( admin_url( 'widgets.php' ) ); ?>" class="button"><?php esc_html_e( 'Manage Header, Sidebar & Quiz Ad Rails', 'defencepostind' ); ?></a>
-					</div>
+
+					<?php if ( $can_manage ) : ?>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-field-stack">
+							<input type="hidden" name="action" value="dpi_dashboard_ads_save">
+							<?php wp_nonce_field( 'dpi_dashboard_ads_save' ); ?>
+
+							<div class="dpi-stk-head-bar" style="background:#f8fafc;border-color:#e2e8f0;">
+								<div style="min-width:0;flex:1;">
+									<label style="display:block;font-size:11.5px;font-weight:700;color:#0f172a;margin-bottom:3px;"><?php esc_html_e( '"Book Ad Slot" CTA URL (used on enabled placeholders)', 'defencepostind' ); ?></label>
+									<input type="url" name="dpi_ad_cta_url" value="<?php echo esc_attr( get_theme_mod( 'dpi_ad_cta_url', '' ) ); ?>" placeholder="<?php echo esc_attr( home_url( '/contact/' ) ); ?>" style="width:100%;max-width:460px;">
+								</div>
+								<div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
+									<button type="submit" name="dpi_ads_bulk" value="enable_all" class="button button-small"><?php esc_html_e( 'Enable All Placeholders', 'defencepostind' ); ?></button>
+									<button type="submit" name="dpi_ads_bulk" value="disable_all" class="button button-small"><?php esc_html_e( 'Disable All Placeholders', 'defencepostind' ); ?></button>
+								</div>
+							</div>
+
+							<div class="dpi-ads-grid">
+								<?php foreach ( $ads_reg as $slot_key => $meta ) : ?>
+									<?php
+									$slot_state = function_exists( 'defencepostind_ads_slot_status' ) ? defencepostind_ads_slot_status( $slot_key ) : 'hidden';
+									$slot_val   = isset( $ads_cfg['slots'][ $slot_key ] ) ? $ads_cfg['slots'][ $slot_key ] : array( 'placeholder' => 0, 'code' => '' );
+									$badge_cls  = 'is-slate';
+									$badge_lbl  = __( 'Hidden', 'defencepostind' );
+									if ( 'widget' === $slot_state ) {
+										$badge_cls = 'is-green';
+										$badge_lbl = __( 'Live Widget', 'defencepostind' );
+									} elseif ( 'code' === $slot_state ) {
+										$badge_cls = 'is-green';
+										$badge_lbl = __( 'Live Code', 'defencepostind' );
+									} elseif ( 'placeholder' === $slot_state ) {
+										$badge_cls = 'is-amber';
+										$badge_lbl = __( 'Placeholder ON', 'defencepostind' );
+									}
+									?>
+									<div class="dpi-ads-slot-card">
+										<div class="dpi-ads-slot-top">
+											<div style="min-width:0;">
+												<strong class="dpi-ads-slot-title"><?php echo esc_html( $meta['label'] ); ?></strong>
+												<div class="dpi-ads-slot-meta">
+													<span><?php echo esc_html( $meta['location'] ); ?></span>
+													<span>&bull;</span>
+													<code><?php echo esc_html( $meta['size'] ); ?></code>
+												</div>
+											</div>
+											<span class="dpi-qa-flag <?php echo esc_attr( $badge_cls ); ?>"><?php echo esc_html( $badge_lbl ); ?></span>
+										</div>
+
+										<label class="dpi-cmd-toggle" style="margin-top:8px;">
+											<input type="checkbox" name="dpi_ad_ph_<?php echo esc_attr( $slot_key ); ?>" value="1" <?php checked( ! empty( $slot_val['placeholder'] ) ); ?>>
+											<span class="dpi-cmd-switch"></span>
+											<span><?php esc_html_e( 'Show Ad Placeholder (when no live ad is placed)', 'defencepostind' ); ?></span>
+										</label>
+
+										<details class="dpi-ads-code-details">
+											<summary><?php echo '' !== trim( $slot_val['code'] ) ? esc_html__( '✓ Edit Custom AdSense / Sponsor HTML', 'defencepostind' ) : esc_html__( '+ Paste AdSense / Sponsor HTML Code (Optional)', 'defencepostind' ); ?></summary>
+											<textarea name="dpi_ad_code_<?php echo esc_attr( $slot_key ); ?>" rows="3" placeholder="<?php esc_attr_e( 'Paste AdSense unit or sponsor banner HTML here (overrides placeholder automatically)...', 'defencepostind' ); ?>"><?php echo esc_textarea( $slot_val['code'] ); ?></textarea>
+										</details>
+									</div>
+								<?php endforeach; ?>
+							</div>
+
+							<div class="dpi-cmd-form-foot" style="flex-wrap:wrap;gap:8px;">
+								<div style="display:flex;gap:6px;flex-wrap:wrap;">
+									<a href="<?php echo esc_url( admin_url( 'options-general.php?page=ad-inserter.php' ) ); ?>" class="button button-small"><?php esc_html_e( 'Ad Inserter Blocks →', 'defencepostind' ); ?></a>
+									<a href="<?php echo esc_url( admin_url( 'widgets.php' ) ); ?>" class="button button-small"><?php esc_html_e( 'WP Widgets →', 'defencepostind' ); ?></a>
+								</div>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Ads & Placeholders', 'defencepostind' ); ?></button>
+							</div>
+						</form>
+					<?php endif; ?>
 				</div>
 			</details>
 

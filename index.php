@@ -193,9 +193,17 @@ if ( get_theme_mod( 'dpi_hero_show', 1 ) && ( is_home() || is_front_page() ) && 
 			<?php if ( have_posts() ) : ?>
 				<div id="dpi-feed-container" data-view="list" class="flex flex-col gap-3 sm:gap-4">
 					<?php
+					$dpi_feed_idx = 0;
 					while ( have_posts() ) :
 						the_post();
+						++$dpi_feed_idx;
 						get_template_part( 'template-parts/post-card' );
+						if ( 3 === $dpi_feed_idx && function_exists( 'defencepostind_render_ad_slot' ) ) {
+							$dpi_infeed_ad = defencepostind_render_ad_slot( 'in_feed' );
+							if ( '' !== $dpi_infeed_ad ) {
+								echo '<div class="dpi-ad-infeed-wrap">' . $dpi_infeed_ad . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+							}
+						}
 					endwhile;
 					?>
 				</div>

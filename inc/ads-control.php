@@ -1,0 +1,304 @@
+<?php
+/**
+ * DefencePostInd Unified Ads & Placeholders Control Center (G23)
+ *
+ * Centralizes all 6 site ad placements (Header Leaderboard, Sidebar Rectangle,
+ * Homepage In-Feed, Below-Article Banner, and Quiz Arena Left/Right 160x600 Rails),
+ * letting WP Admins enable/disable individual placeholders, paste AdSense/sponsor HTML,
+ * or let WordPress Widgets / Ad Inserter take priority automatically.
+ *
+ * @package DefencePostInd
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Authoritative registry of all 6 DefencePostInd ad slots.
+ *
+ * @return array<string, array<string, mixed>>
+ */
+function defencepostind_ads_registry() {
+	return array(
+		'header_leaderboard' => array(
+			'label'      => __( 'Header Leaderboard Banner', 'defencepostind' ),
+			'size'       => '728 × 90 / 320 × 100',
+			'location'   => __( 'Top Header "Ad Space" Tab', 'defencepostind' ),
+			'sidebar_id' => 'header-ad-slot',
+			'default_ph' => 1,
+			'layout'     => 'banner',
+			'pitch'      => __( 'Prime top-of-page placement across defense & strategy readers.', 'defencepostind' ),
+		),
+		'sidebar_rect'       => array(
+			'label'      => __( 'Primary Sidebar Rectangle', 'defencepostind' ),
+			'size'       => '300 × 250',
+			'location'   => __( 'Top of Primary Sidebar', 'defencepostind' ),
+			'sidebar_id' => 'primary-sidebar',
+			'default_ph' => 0,
+			'layout'     => 'rect',
+			'pitch'      => __( 'High-visibility sticky sidebar placement alongside every article & feed.', 'defencepostind' ),
+		),
+		'in_feed'            => array(
+			'label'      => __( 'Homepage In-Feed Banner', 'defencepostind' ),
+			'size'       => '728 × 90 / Fluid',
+			'location'   => __( 'Homepage Feed (after 3rd dispatch)', 'defencepostind' ),
+			'sidebar_id' => '',
+			'default_ph' => 0,
+			'layout'     => 'banner',
+			'pitch'      => __( 'Native mid-feed banner directly between top intelligence stories.', 'defencepostind' ),
+		),
+		'in_article'         => array(
+			'label'      => __( 'Below Article Content Banner', 'defencepostind' ),
+			'size'       => '728 × 90 / 336 × 280',
+			'location'   => __( 'Single Article (above Tags & Comments)', 'defencepostind' ),
+			'sidebar_id' => '',
+			'default_ph' => 0,
+			'layout'     => 'banner',
+			'pitch'      => __( 'High-engagement placement right where readers finish each dossier.', 'defencepostind' ),
+		),
+		'quiz_left'          => array(
+			'label'      => __( 'Quiz Arena — Left Skyscraper', 'defencepostind' ),
+			'size'       => '160 × 600',
+			'location'   => __( '/quizzes/ Left Sticky Rail (Desktop)', 'defencepostind' ),
+			'sidebar_id' => 'quiz-left-ad',
+			'default_ph' => 0,
+			'layout'     => 'rail',
+			'pitch'      => __( 'Sticky vertical rail beside interactive defence quizzes.', 'defencepostind' ),
+		),
+		'quiz_right'         => array(
+			'label'      => __( 'Quiz Arena — Right Skyscraper', 'defencepostind' ),
+			'size'       => '160 × 600',
+			'location'   => __( '/quizzes/ Right Sticky Rail (Desktop)', 'defencepostind' ),
+			'sidebar_id' => 'quiz-right-ad',
+			'default_ph' => 0,
+			'layout'     => 'rail',
+			'pitch'      => __( 'Sticky vertical rail beside live leaderboards & drills.', 'defencepostind' ),
+		),
+	);
+}
+
+/**
+ * Fetch saved ad slot settings with clean defaults.
+ *
+ * @return array<string, mixed>
+ */
+function defencepostind_ads_get_settings() {
+	$saved    = get_option( 'dpi_ads_settings_v1', array() );
+	$saved    = is_array( $saved ) ? $saved : array();
+	$registry = defencepostind_ads_registry();
+
+	$slots = array();
+	foreach ( $registry as $key => $meta ) {
+		$slot_saved    = ( isset( $saved['slots'][ $key ] ) && is_array( $saved['slots'][ $key ] ) ) ? $saved['slots'][ $key ] : array();
+		$slots[ $key ] = array(
+			'placeholder' => isset( $slot_saved['placeholder'] ) ? (int) (bool) $slot_saved['placeholder'] : (int) $meta['default_ph'],
+			'code'        => isset( $slot_saved['code'] ) ? (string) $slot_saved['code'] : '',
+		);
+	}
+
+	$cta_url = trim( (string) get_theme_mod( 'dpi_ad_cta_url', '' ) );
+	if ( '' === $cta_url ) {
+		$contact = get_page_by_path( 'contact' );
+		$cta_url = $contact ? get_permalink( $contact ) : home_url( '/contact/' );
+	}
+
+	return array(
+		'cta_url' => $cta_url,
+		'slots'   => $slots,
+	);
+}
+
+/**
+ * Determine effective live status of a slot: 'widget' | 'code' | 'placeholder' | 'hidden'.
+ *
+ * @param string $slot_key Slot key from registry.
+ * @return string
+ */
+function defencepostind_ads_slot_status( $slot_key ) {
+	$registry = defencepostind_ads_registry();
+	if ( ! isset( $registry[ $slot_key ] ) ) {
+		return 'hidden';
+	}
+	$meta = $registry[ $slot_key ];
+	$cfg  = defencepostind_ads_get_settings();
+	$slot = $cfg['slots'][ $slot_key ];
+
+	// Note: primary-sidebar holds general widgets too, so only treat dedicated ad sidebars as live ad widgets.
+	if ( '' !== $meta['sidebar_id'] && 'primary-sidebar' !== $meta['sidebar_id'] && is_active_sidebar( $meta['sidebar_id'] ) ) {
+		return 'widget';
+	}
+	if ( '' !== trim( $slot['code'] ) ) {
+		return 'code';
+	}
+	if ( ! empty( $slot['placeholder'] ) ) {
+		return 'placeholder';
+	}
+	return 'hidden';
+}
+
+/**
+ * Render an ad slot (Priority: Dedicated WP Widget -> Custom Ad Code -> Optional Placeholder -> Nothing).
+ *
+ * @param string $slot_key Slot key from defencepostind_ads_registry().
+ * @return string Rendered HTML (or empty string if disabled/hidden).
+ */
+function defencepostind_render_ad_slot( $slot_key ) {
+	$registry = defencepostind_ads_registry();
+	if ( ! isset( $registry[ $slot_key ] ) ) {
+		return '';
+	}
+	$meta = $registry[ $slot_key ];
+	$cfg  = defencepostind_ads_get_settings();
+	$slot = $cfg['slots'][ $slot_key ];
+
+	// 1. Dedicated WP Widget sidebar takes top priority when populated.
+	if ( '' !== $meta['sidebar_id'] && 'primary-sidebar' !== $meta['sidebar_id'] && is_active_sidebar( $meta['sidebar_id'] ) ) {
+		ob_start();
+		dynamic_sidebar( $meta['sidebar_id'] );
+		return ob_get_clean();
+	}
+
+	// 2. Custom AdSense / Sponsor HTML code saved in Dashboard -> Ads & Monetization.
+	if ( '' !== trim( $slot['code'] ) ) {
+		return '<div class="dpi-ad-slot-live dpi-ad-slot-' . esc_attr( $slot_key ) . '">' . $slot['code'] . '</div>';
+	}
+
+	// 3. Optional branded "Book Ad Slot" Placeholder (only when enabled!).
+	if ( empty( $slot['placeholder'] ) ) {
+		return '';
+	}
+
+	$cta_url = $cfg['cta_url'];
+
+	// Header leaderboard layout (compact horizontal inside header card).
+	if ( 'header_leaderboard' === $slot_key ) {
+		ob_start();
+		?>
+		<div id="header-ad-placeholder" class="w-full rounded-lg border border-dashed border-gray-300 dark:border-neutral-700 bg-white/80 dark:bg-[#121824]/90 px-3 py-2.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+			<div class="flex items-center gap-3 min-w-0 flex-1">
+				<div class="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-slate-100 dark:bg-neutral-800/90 border border-gray-200 dark:border-neutral-700 flex items-center justify-center shrink-0">
+					<?php echo defencepostind_icon( 'megaphone', 'w-5 h-5 text-orange-600 dark:text-orange-400' ); ?>
+				</div>
+				<div class="min-w-0 flex-1">
+					<div class="flex items-center gap-2 flex-wrap">
+						<span class="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-neutral-200/80 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300"><?php esc_html_e( 'Advertisement', 'defencepostind' ); ?></span>
+						<span class="hidden sm:inline text-[10px] font-mono text-neutral-400 dark:text-neutral-500">728 &times; 90 Leaderboard</span>
+						<span class="sm:hidden text-[10px] font-mono text-neutral-400 dark:text-neutral-500">320 &times; 100 Banner</span>
+					</div>
+					<p class="text-xs sm:text-sm font-bold text-neutral-800 dark:text-neutral-100 leading-snug mt-0.5"><?php esc_html_e( 'Ad Placeholder — Header Leaderboard Banner', 'defencepostind' ); ?></p>
+					<p class="text-[11px] text-neutral-500 dark:text-neutral-400 leading-snug"><?php echo esc_html( $meta['pitch'] ); ?></p>
+				</div>
+			</div>
+			<a href="<?php echo esc_url( $cta_url ); ?>" class="shrink-0 self-end sm:self-center px-3 py-1.5 rounded-lg border border-orange-500/40 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-600 hover:text-white dark:hover:bg-orange-600 text-orange-700 dark:text-orange-300 font-bold text-[11px] transition-colors flex items-center gap-1.5">
+				<span><?php esc_html_e( 'Book Ad Slot', 'defencepostind' ); ?></span>
+				<?php echo defencepostind_icon( 'ext', 'w-3 h-3' ); ?>
+			</a>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
+	// Vertical Skyscraper Rail placeholder for Quiz Arena Left & Right 160x600 rails.
+	if ( 'rail' === $meta['layout'] ) {
+		ob_start();
+		?>
+		<div class="dpi-ad-ph dpi-ad-ph-rail" data-ad-slot="<?php echo esc_attr( $slot_key ); ?>">
+			<span class="dpi-ad-ph-tag"><?php esc_html_e( 'Ad Space', 'defencepostind' ); ?></span>
+			<span class="dpi-ad-ph-size"><?php echo esc_html( $meta['size'] ); ?></span>
+			<strong class="dpi-ad-ph-title"><?php echo esc_html( $meta['label'] ); ?></strong>
+			<p class="dpi-ad-ph-desc"><?php echo esc_html( $meta['pitch'] ); ?></p>
+			<a href="<?php echo esc_url( $cta_url ); ?>" class="dpi-ad-ph-cta"><?php esc_html_e( 'Book Ad Slot', 'defencepostind' ); ?> &nearr;</a>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
+	// Sidebar 300x250 Rectangle placeholder.
+	if ( 'rect' === $meta['layout'] ) {
+		ob_start();
+		?>
+		<div class="dpi-ad-ph dpi-ad-ph-rect" data-ad-slot="<?php echo esc_attr( $slot_key ); ?>">
+			<div class="dpi-ad-ph-top">
+				<span class="dpi-ad-ph-tag"><?php esc_html_e( 'Advertisement', 'defencepostind' ); ?></span>
+				<span class="dpi-ad-ph-size"><?php echo esc_html( $meta['size'] ); ?></span>
+			</div>
+			<strong class="dpi-ad-ph-title"><?php echo esc_html( $meta['label'] ); ?></strong>
+			<p class="dpi-ad-ph-desc"><?php echo esc_html( $meta['pitch'] ); ?></p>
+			<a href="<?php echo esc_url( $cta_url ); ?>" class="dpi-ad-ph-cta"><?php esc_html_e( 'Book Ad Slot', 'defencepostind' ); ?> &nearr;</a>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
+	// Horizontal Banner placeholder (In-Feed & Below-Article).
+	ob_start();
+	?>
+	<div class="dpi-ad-ph dpi-ad-ph-banner" data-ad-slot="<?php echo esc_attr( $slot_key ); ?>">
+		<div class="dpi-ad-ph-banner-info">
+			<div class="dpi-ad-ph-top">
+				<span class="dpi-ad-ph-tag"><?php esc_html_e( 'Advertisement', 'defencepostind' ); ?></span>
+				<span class="dpi-ad-ph-size"><?php echo esc_html( $meta['size'] ); ?></span>
+			</div>
+			<strong class="dpi-ad-ph-title"><?php echo esc_html( $meta['label'] ); ?></strong>
+			<p class="dpi-ad-ph-desc"><?php echo esc_html( $meta['pitch'] ); ?></p>
+		</div>
+		<a href="<?php echo esc_url( $cta_url ); ?>" class="dpi-ad-ph-cta"><?php esc_html_e( 'Book Ad Slot', 'defencepostind' ); ?> &nearr;</a>
+	</div>
+	<?php
+	return ob_get_clean();
+}
+
+/**
+ * Handle saving Unified Ads & Placeholders settings from WP Admin Dashboard.
+ */
+function defencepostind_handle_dashboard_ads_save() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_dashboard_ads_save' );
+
+	$registry = defencepostind_ads_registry();
+	$current  = defencepostind_ads_get_settings();
+	$new_data = array( 'slots' => array() );
+
+	// Quick action: Enable All or Disable All placeholders.
+	$bulk_op = isset( $_POST['dpi_ads_bulk'] ) ? sanitize_key( wp_unslash( $_POST['dpi_ads_bulk'] ) ) : '';
+	if ( 'enable_all' === $bulk_op || 'disable_all' === $bulk_op ) {
+		$flag = 'enable_all' === $bulk_op ? 1 : 0;
+		foreach ( $registry as $key => $meta ) {
+			$new_data['slots'][ $key ] = array(
+				'placeholder' => $flag,
+				'code'        => isset( $current['slots'][ $key ]['code'] ) ? $current['slots'][ $key ]['code'] : '',
+			);
+		}
+		update_option( 'dpi_ads_settings_v1', $new_data, false );
+		do_action( 'litespeed_purge_all' );
+		wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=ads_saved' ) );
+		exit;
+	}
+
+	if ( isset( $_POST['dpi_ad_cta_url'] ) ) {
+		set_theme_mod( 'dpi_ad_cta_url', esc_url_raw( wp_unslash( $_POST['dpi_ad_cta_url'] ) ) );
+	}
+
+	$can_raw_html = current_user_can( 'unfiltered_html' );
+	foreach ( $registry as $key => $meta ) {
+		$ph_on = ! empty( $_POST[ 'dpi_ad_ph_' . $key ] ) ? 1 : 0;
+		$code  = '';
+		if ( isset( $_POST[ 'dpi_ad_code_' . $key ] ) ) {
+			$raw  = (string) wp_unslash( $_POST[ 'dpi_ad_code_' . $key ] );
+			$code = $can_raw_html ? trim( $raw ) : trim( wp_kses_post( $raw ) );
+		}
+		$new_data['slots'][ $key ] = array(
+			'placeholder' => $ph_on,
+			'code'        => $code,
+		);
+	}
+
+	update_option( 'dpi_ads_settings_v1', $new_data, false );
+	do_action( 'litespeed_purge_all' );
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=ads_saved' ) );
+	exit;
+}
+add_action( 'admin_post_dpi_dashboard_ads_save', 'defencepostind_handle_dashboard_ads_save' );

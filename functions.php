@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.4.21' );
+define( 'DPI_THEME_VERSION', '2.5.0' );
 
 /**
  * Core theme setup.
@@ -675,6 +675,7 @@ function defencepostind_icon( $name, $class = 'w-4 h-4' ) {
  * Load Defence Quiz Arena, Unified Google Auth & Tactical Command Dashboard modules.
  */
 require_once get_template_directory() . '/inc/google-auth.php';
+require_once get_template_directory() . '/inc/ads-control.php';
 require_once get_template_directory() . '/inc/quiz-arena.php';
 require_once get_template_directory() . '/inc/quiz-live.php';
 require_once get_template_directory() . '/inc/polls.php';
