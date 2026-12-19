@@ -1182,19 +1182,24 @@ function defencepostind_render_command_dashboard() {
 							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
 						</div>
 					</summary>
+					<?php $rm_wizard_done = (bool) get_option( 'rank_math_wizard_completed', false ); ?>
 					<div class="dpi-cmd-acc-body">
 						<div class="dpi-cmd-drawer-grid">
-							<div class="dpi-cmd-mini-stat"><span>Rank Math SEO</span><strong><?php echo defined( 'RANK_MATH_VERSION' ) ? 'v' . esc_html( RANK_MATH_VERSION ) : 'Inactive'; ?></strong></div>
+							<div class="dpi-cmd-mini-stat"><span>Rank Math SEO</span><strong><?php echo defined( 'RANK_MATH_VERSION' ) ? ( $rm_wizard_done ? 'v' . esc_html( RANK_MATH_VERSION ) : esc_html__( 'Setup Needed', 'defencepostind' ) ) : 'Inactive'; ?></strong></div>
 							<div class="dpi-cmd-mini-stat"><span>Google Site Kit</span><strong><?php echo defined( 'GOOGLESITEKIT_VERSION' ) ? 'v' . esc_html( GOOGLESITEKIT_VERSION ) : 'Inactive'; ?></strong></div>
 							<div class="dpi-cmd-mini-stat"><span>Posts with Focus Keyword</span><strong><?php echo (int) $pl['rmWithKw'] . ' / ' . (int) $data['postsPublished']; ?></strong></div>
 							<div class="dpi-cmd-mini-stat"><span>Search Indexing</span><strong><?php echo $pl['blogPublic'] ? 'Public (Indexable)' : 'Blocked!'; ?></strong></div>
 						</div>
 						<div class="dpi-cmd-drawer-actions">
 							<a href="<?php echo esc_url( admin_url( 'admin.php?page=googlesitekit-dashboard' ) ); ?>" class="button button-primary button-small"><?php esc_html_e( 'Site Kit Analytics', 'defencepostind' ); ?></a>
-							<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math' ) ); ?>" class="button button-small"><?php esc_html_e( 'Rank Math', 'defencepostind' ); ?></a>
-							<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-options-titles' ) ); ?>" class="button button-small"><?php esc_html_e( 'Titles & Meta', 'defencepostind' ); ?></a>
-							<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-options-sitemap' ) ); ?>" class="button button-small"><?php esc_html_e( 'Sitemap', 'defencepostind' ); ?></a>
-							<a href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>" target="_blank" rel="noreferrer" class="button button-small"><?php esc_html_e( 'Live Sitemap ↗', 'defencepostind' ); ?></a>
+							<?php if ( defined( 'RANK_MATH_VERSION' ) && ! $rm_wizard_done ) : ?>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-registration' ) ); ?>" class="button button-primary button-small"><?php esc_html_e( 'Complete Rank Math Setup →', 'defencepostind' ); ?></a>
+							<?php elseif ( defined( 'RANK_MATH_VERSION' ) ) : ?>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math' ) ); ?>" class="button button-small"><?php esc_html_e( 'Rank Math', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-options-titles' ) ); ?>" class="button button-small"><?php esc_html_e( 'Titles & Meta', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-options-sitemap' ) ); ?>" class="button button-small"><?php esc_html_e( 'Sitemap', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>" target="_blank" rel="noreferrer" class="button button-small"><?php esc_html_e( 'Live Sitemap ↗', 'defencepostind' ); ?></a>
+							<?php endif; ?>
 						</div>
 
 						<!-- Unified Content Quality & SEO Audit List -->
