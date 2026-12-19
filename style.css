@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.4.1
+Version: 2.4.2
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -151,8 +151,8 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 .dpi-comment-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.875rem;
-  margin-bottom: 0.875rem;
+  gap: 0.65rem;
+  margin-bottom: 0.65rem;
 }
 @media (max-width: 640px) {
   .dpi-comment-grid {
@@ -164,10 +164,10 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 }
 .dpi-comment-label {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: #374151;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.25rem;
 }
 .dark .dpi-comment-label {
   color: #d1d5db;
@@ -175,10 +175,10 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 .dpi-comment-input {
   width: 100%;
   box-sizing: border-box;
-  padding: 0.625rem 0.875rem;
-  border-radius: 0.75rem;
-  font-size: 0.875rem;
-  line-height: 1.5;
+  padding: 0.48rem 0.75rem;
+  border-radius: 0.65rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
   background: #ffffff;
   border: 1px solid #d1d5db;
   color: #111827;
@@ -200,10 +200,10 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 .dpi-comment-consent {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.78rem;
+  gap: 0.45rem;
+  font-size: 0.74rem;
   color: #4b5563;
-  margin-bottom: 1rem;
+  margin-bottom: 0.7rem;
   cursor: pointer;
 }
 .dark .dpi-comment-consent {
@@ -320,51 +320,27 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   line-height: 1;
   flex-shrink: 0;
 }
-.dpi-comment-google-bar {
+.dpi-comment-top-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.75rem 0.95rem;
-  margin-bottom: 0.9rem;
-  border-radius: 0.85rem;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  gap: 0.45rem 0.75rem;
+  margin-bottom: 0.65rem;
 }
-.dark .dpi-comment-google-bar {
-  background: #111827;
-  border-color: #1f2937;
+.dpi-comment-note {
+  margin: 0;
+  font-size: 0.73rem;
+  color: #6b7280;
 }
-.dpi-comment-google-hint {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #374151;
-}
-.dark .dpi-comment-google-hint {
-  color: #d1d5db;
-}
-.dpi-comment-or-divider {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0.25rem 0 0.75rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.dark .dpi-comment-note {
   color: #9ca3af;
 }
-.dpi-comment-or-divider::before,
-.dpi-comment-or-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: #e5e7eb;
-}
-.dark .dpi-comment-or-divider::before,
-.dark .dpi-comment-or-divider::after {
-  background: #1f2937;
+.dpi-comment-top-row .dpi-google-btn-compact {
+  height: 31px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  border-radius: 0.55rem;
 }
 .dpi-comment-login-gate {
   text-align: center;
@@ -414,13 +390,13 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
-  padding: 0.65rem 0.85rem;
-  margin-bottom: 0.95rem;
-  border-radius: 0.85rem;
+  gap: 0.5rem;
+  padding: 0.45rem 0.7rem;
+  margin-bottom: 0.7rem;
+  border-radius: 0.65rem;
   background: #ffffff;
   border: 1px solid #e5e7eb;
-  font-size: 0.8rem;
+  font-size: 0.77rem;
   color: #374151;
 }
 .dark .dpi-comment-user-bar {
@@ -431,11 +407,11 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 .dpi-comment-user-id {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.45rem;
 }
 .dpi-comment-user-av {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
   object-fit: cover;
 }

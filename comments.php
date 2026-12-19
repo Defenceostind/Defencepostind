@@ -85,14 +85,17 @@ if ( ! defined( 'ABSPATH' ) || post_password_required() ) {
 		$dpi_req_mark    = $dpi_req ? ' <span class="text-orange-600">*</span>' : '';
 		$dpi_redirect    = get_permalink() . '#respond';
 		$dpi_google_btn  = function_exists( 'defencepostind_render_google_btn' )
-			? defencepostind_render_google_btn( __( 'Continue with Google', 'defencepostind' ), $dpi_redirect )
+			? defencepostind_render_google_btn( __( 'Continue with Google', 'defencepostind' ), $dpi_redirect, 'dpi-google-btn-compact' )
 			: '';
 		$dpi_must_log_in = '';
 		if ( ! is_user_logged_in() && get_option( 'comment_registration' ) ) {
+			$dpi_google_full = function_exists( 'defencepostind_render_google_btn' )
+				? defencepostind_render_google_btn( __( 'Continue with Google', 'defencepostind' ), $dpi_redirect )
+				: '';
 			$dpi_must_log_in = '<div class="dpi-comment-login-gate">'
 				. '<p class="dpi-comment-login-text">' . esc_html__( 'Sign in with one click to join the Defense Community Discussion.', 'defencepostind' ) . '</p>'
-				. ( '' !== $dpi_google_btn
-					? '<div class="dpi-comment-login-actions">' . $dpi_google_btn . '</div>'
+				. ( '' !== $dpi_google_full
+					? '<div class="dpi-comment-login-actions">' . $dpi_google_full . '</div>'
 						. '<p class="dpi-comment-login-alt"><a href="' . esc_url( wp_login_url( $dpi_redirect ) ) . '">' . esc_html__( 'Or sign in with WordPress account', 'defencepostind' ) . '</a></p>'
 					: '<div class="dpi-comment-login-actions"><a href="' . esc_url( wp_login_url( $dpi_redirect ) ) . '" class="dpi-comment-wp-login-btn">' . esc_html__( 'Sign in to Comment', 'defencepostind' ) . '</a></div>'
 				)
@@ -104,31 +107,26 @@ if ( ! defined( 'ABSPATH' ) || post_password_required() ) {
 			$dpi_u            = wp_get_current_user();
 			$dpi_logged_in_as = '<div class="dpi-comment-user-bar">'
 				. '<div class="dpi-comment-user-id">'
-				. get_avatar( $dpi_u->ID, 28, '', '', array( 'class' => 'dpi-comment-user-av' ) )
+				. get_avatar( $dpi_u->ID, 24, '', '', array( 'class' => 'dpi-comment-user-av' ) )
 				. '<span>' . esc_html__( 'Commenting as', 'defencepostind' ) . ' <strong>' . esc_html( $dpi_u->display_name ) . '</strong> <span class="dpi-verified-badge" title="' . esc_attr__( 'Verified Account', 'defencepostind' ) . '">&#10003;</span></span>'
 				. '</div>'
 				. '<a href="' . esc_url( wp_logout_url( $dpi_redirect ) ) . '" class="dpi-comment-logout-link">' . esc_html__( 'Sign out', 'defencepostind' ) . '</a>'
 				. '</div>';
 		}
 
-		$dpi_notes_before = '<p class="text-xs text-neutral-500 dark:text-neutral-400 mb-4">' . esc_html__( 'Your email address will not be published. Required fields are marked *', 'defencepostind' ) . '</p>';
-		if ( ! is_user_logged_in() && '' !== $dpi_google_btn ) {
-			$dpi_notes_before = '<div class="dpi-comment-google-bar">'
-				. '<span class="dpi-comment-google-hint">' . esc_html__( 'Fast 1-click sign-in (works across Comments, Polls & Quizzes):', 'defencepostind' ) . '</span>'
-				. $dpi_google_btn
-				. '</div>'
-				. '<div class="dpi-comment-or-divider"><span>' . esc_html__( 'or post as guest', 'defencepostind' ) . '</span></div>'
-				. $dpi_notes_before;
-		}
+		$dpi_notes_before = '<div class="dpi-comment-top-row">'
+			. '<p class="dpi-comment-note">' . esc_html__( 'Email is never published. Required fields *', 'defencepostind' ) . '</p>'
+			. ( ! is_user_logged_in() && '' !== $dpi_google_btn ? $dpi_google_btn : '' )
+			. '</div>';
 
 		$dpi_form_args = array(
-			'class_container'      => 'dpi-comment-respond p-5 sm:p-6 rounded-2xl bg-gray-50 dark:bg-[#0D131F] border border-gray-200 dark:border-neutral-800',
+			'class_container'      => 'dpi-comment-respond p-4 sm:p-5 rounded-2xl bg-gray-50 dark:bg-[#0D131F] border border-gray-200 dark:border-neutral-800',
 			'title_reply_before'   => '<h4 id="reply-title" class="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 mb-2">',
 			'title_reply_after'    => '</h4>',
 			'comment_notes_before' => $dpi_notes_before,
-			'class_submit'         => 'px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs',
+			'class_submit'         => 'px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs transition-colors cursor-pointer shadow-xs',
 			'label_submit'         => __( 'Post Strategic Comment', 'defencepostind' ),
-			'comment_field'        => '<div class="mb-3.5"><label for="comment" class="dpi-comment-label">' . esc_html__( 'Comment', 'defencepostind' ) . ' <span class="text-orange-600">*</span></label><textarea id="comment" name="comment" rows="4" required placeholder="' . esc_attr__( 'Share your strategic perspective...', 'defencepostind' ) . '" class="dpi-comment-input"></textarea></div>',
+			'comment_field'        => '<div class="mb-2.5"><label for="comment" class="dpi-comment-label">' . esc_html__( 'Comment', 'defencepostind' ) . ' <span class="text-orange-600">*</span></label><textarea id="comment" name="comment" rows="3" required placeholder="' . esc_attr__( 'Share your strategic perspective...', 'defencepostind' ) . '" class="dpi-comment-input"></textarea></div>',
 			'fields'               => array(
 				'author'  => '<div class="dpi-comment-grid"><div class="dpi-comment-field"><label for="author" class="dpi-comment-label">' . esc_html__( 'Name', 'defencepostind' ) . $dpi_req_mark . '</label><input id="author" name="author" type="text" value="' . esc_attr( $dpi_commenter['comment_author'] ) . '" placeholder="' . esc_attr__( 'Your name or callsign', 'defencepostind' ) . '" class="dpi-comment-input"' . $dpi_req_attr . '></div>',
 				'email'   => '<div class="dpi-comment-field"><label for="email" class="dpi-comment-label">' . esc_html__( 'Email', 'defencepostind' ) . $dpi_req_mark . '</label><input id="email" name="email" type="email" value="' . esc_attr( $dpi_commenter['comment_author_email'] ) . '" placeholder="' . esc_attr__( 'you@example.com', 'defencepostind' ) . '" class="dpi-comment-input"' . $dpi_req_attr . '></div></div>',
