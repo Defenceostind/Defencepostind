@@ -460,7 +460,7 @@ function defencepostind_get_dashboard_telemetry() {
 		array(
 			'post_type'      => 'post',
 			'post_status'    => array( 'publish', 'draft', 'future', 'pending' ),
-			'posts_per_page' => 6,
+			'posts_per_page' => -1,
 			'orderby'        => 'date',
 			'order'          => 'DESC',
 		)
@@ -706,67 +706,92 @@ function defencepostind_render_command_dashboard() {
 
 		<!-- 3. Main Two-Column Command Grid -->
 		<div class="dpi-cmd-grid-2">
-			<!-- Left: Editorial Desk & Quick Draft -->
-			<div class="dpi-cmd-card">
-				<div class="dpi-cmd-card-head">
-					<h3><span class="dashicons dashicons-media-document"></span> <?php esc_html_e( 'Editorial Desk & Recent Dispatches', 'defencepostind' ); ?></h3>
-					<a href="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Posts &rarr;', 'defencepostind' ); ?></a>
-				</div>
+			<!-- Left: Collapsible Editorial Desk & Recent Dispatches + Quick Draft -->
+			<div class="dpi-cmd-col-stack">
+				<details class="dpi-cmd-acc-card" <?php echo 'draft_created' === $msg_key ? 'open' : ''; ?>>
+					<summary class="dpi-cmd-acc-head">
+						<div class="dpi-cmd-acc-title">
+							<span class="dashicons dashicons-media-document"></span>
+							<span><?php esc_html_e( 'Editorial Desk & Recent Dispatches', 'defencepostind' ); ?></span>
+						</div>
+						<div class="dpi-cmd-acc-right">
+							<span class="dpi-cmd-acc-pill"><?php echo count( $data['recentPosts'] ); ?> <?php esc_html_e( 'Dispatches', 'defencepostind' ); ?></span>
+							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+						</div>
+					</summary>
+					<div class="dpi-cmd-acc-body">
+						<div class="dpi-cmd-desks">
+							<?php foreach ( $data['deskStats'] as $desk ) : ?>
+								<a href="<?php echo esc_url( $desk['id'] ? admin_url( 'edit.php?cat=' . $desk['id'] ) : admin_url( 'edit.php' ) ); ?>" class="dpi-cmd-desk-pill">
+									<span><?php echo esc_html( $desk['label'] ); ?></span>
+									<strong><?php echo (int) $desk['count']; ?></strong>
+								</a>
+							<?php endforeach; ?>
+						</div>
 
-				<div class="dpi-cmd-desks">
-					<?php foreach ( $data['deskStats'] as $desk ) : ?>
-						<a href="<?php echo esc_url( $desk['id'] ? admin_url( 'edit.php?cat=' . $desk['id'] ) : admin_url( 'edit.php' ) ); ?>" class="dpi-cmd-desk-pill">
-							<span><?php echo esc_html( $desk['label'] ); ?></span>
-							<strong><?php echo (int) $desk['count']; ?></strong>
-						</a>
-					<?php endforeach; ?>
-				</div>
-
-				<div class="dpi-cmd-list">
-					<?php if ( empty( $data['recentPosts'] ) ) : ?>
-						<p class="dpi-cmd-muted"><?php esc_html_e( 'No articles published yet.', 'defencepostind' ); ?></p>
-					<?php else : ?>
-						<?php foreach ( $data['recentPosts'] as $p ) : ?>
-							<div class="dpi-cmd-row">
-								<div class="dpi-cmd-row-main">
-									<a href="<?php echo esc_url( get_edit_post_link( $p->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $p->post_title ? $p->post_title : '(Untitled)' ); ?></a>
-									<div class="dpi-cmd-row-meta">
-										<span class="dpi-cmd-status is-<?php echo esc_attr( $p->post_status ); ?>"><?php echo esc_html( ucfirst( $p->post_status ) ); ?></span>
-										<span><?php echo esc_html( get_the_date( 'M j, Y', $p->ID ) ); ?></span>
+						<div class="dpi-cmd-list dpi-cmd-list-vscroll">
+							<?php if ( empty( $data['recentPosts'] ) ) : ?>
+								<p class="dpi-cmd-muted"><?php esc_html_e( 'No articles published yet.', 'defencepostind' ); ?></p>
+							<?php else : ?>
+								<?php foreach ( $data['recentPosts'] as $p ) : ?>
+									<div class="dpi-cmd-row">
+										<div class="dpi-cmd-row-main">
+											<a href="<?php echo esc_url( get_edit_post_link( $p->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $p->post_title ? $p->post_title : '(Untitled)' ); ?></a>
+											<div class="dpi-cmd-row-meta">
+												<span class="dpi-cmd-status is-<?php echo esc_attr( $p->post_status ); ?>"><?php echo esc_html( ucfirst( $p->post_status ) ); ?></span>
+												<span><?php echo esc_html( get_the_date( 'M j, Y · g:i A', $p->ID ) ); ?></span>
+											</div>
+										</div>
+										<div class="dpi-cmd-row-actions">
+											<a href="<?php echo esc_url( get_edit_post_link( $p->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Edit', 'defencepostind' ); ?></a>
+											<?php if ( 'publish' === $p->post_status ) : ?>
+												<a href="<?php echo esc_url( get_permalink( $p->ID ) ); ?>" target="_blank" rel="noreferrer" class="button button-small"><?php esc_html_e( 'View', 'defencepostind' ); ?></a>
+											<?php endif; ?>
+										</div>
 									</div>
-								</div>
-								<div class="dpi-cmd-row-actions">
-									<a href="<?php echo esc_url( get_edit_post_link( $p->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Edit', 'defencepostind' ); ?></a>
-									<?php if ( 'publish' === $p->post_status ) : ?>
-										<a href="<?php echo esc_url( get_permalink( $p->ID ) ); ?>" target="_blank" rel="noreferrer" class="button button-small"><?php esc_html_e( 'View', 'defencepostind' ); ?></a>
-									<?php endif; ?>
-								</div>
-							</div>
-						<?php endforeach; ?>
-					<?php endif; ?>
-				</div>
+								<?php endforeach; ?>
+							<?php endif; ?>
+						</div>
 
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-draft-form">
-					<input type="hidden" name="action" value="dpi_dashboard_quick_draft">
-					<?php wp_nonce_field( 'dpi_dashboard_quick_draft' ); ?>
-					<div class="dpi-cmd-subhead"><?php esc_html_e( 'Quick Intelligence Draft', 'defencepostind' ); ?></div>
-					<div class="dpi-cmd-draft-row">
-						<input type="text" name="dpi_draft_title" required placeholder="<?php esc_attr_e( 'Dispatch headline...', 'defencepostind' ); ?>">
-						<?php
-						wp_dropdown_categories(
-							array(
-								'name'            => 'dpi_draft_cat',
-								'show_option_all' => __( 'Category', 'defencepostind' ),
-								'hide_empty'      => false,
-							)
-						);
-						?>
+						<div class="dpi-cmd-form-foot">
+							<span class="dpi-cmd-muted"><?php esc_html_e( 'Scroll vertically to access every dispatch.', 'defencepostind' ); ?></span>
+							<a href="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Posts &rarr;', 'defencepostind' ); ?></a>
+						</div>
 					</div>
-					<textarea name="dpi_draft_content" rows="2" placeholder="<?php esc_attr_e( 'Quick notes, sources, or outline...', 'defencepostind' ); ?>"></textarea>
-					<div style="display:flex;justify-content:flex-end;">
-						<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Quick Draft', 'defencepostind' ); ?></button>
-					</div>
-				</form>
+				</details>
+
+				<details class="dpi-cmd-acc-card">
+					<summary class="dpi-cmd-acc-head">
+						<div class="dpi-cmd-acc-title">
+							<span class="dashicons dashicons-edit-page"></span>
+							<span><?php esc_html_e( 'Quick Intelligence Draft', 'defencepostind' ); ?></span>
+						</div>
+						<div class="dpi-cmd-acc-right">
+							<span class="dpi-cmd-acc-pill"><?php esc_html_e( 'Compose', 'defencepostind' ); ?></span>
+							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+						</div>
+					</summary>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-acc-body dpi-cmd-draft-form" style="margin-top:0;border-top:1px solid #f1f5f9;">
+						<input type="hidden" name="action" value="dpi_dashboard_quick_draft">
+						<?php wp_nonce_field( 'dpi_dashboard_quick_draft' ); ?>
+						<div class="dpi-cmd-draft-row">
+							<input type="text" name="dpi_draft_title" required placeholder="<?php esc_attr_e( 'Dispatch headline...', 'defencepostind' ); ?>">
+							<?php
+							wp_dropdown_categories(
+								array(
+									'name'            => 'dpi_draft_cat',
+									'show_option_all' => __( 'Category', 'defencepostind' ),
+									'hide_empty'      => false,
+								)
+							);
+							?>
+						</div>
+						<textarea name="dpi_draft_content" rows="2" placeholder="<?php esc_attr_e( 'Quick notes, sources, or outline...', 'defencepostind' ); ?>"></textarea>
+						<div style="display:flex;justify-content:flex-end;">
+							<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Quick Draft', 'defencepostind' ); ?></button>
+						</div>
+					</form>
+				</details>
 			</div>
 
 			<!-- Right: 4 Separate Collapsible Control Dropdown Cards + Quiz Arena Monitor -->
