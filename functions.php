@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.1.6' );
+define( 'DPI_THEME_VERSION', '2.2.0' );
 
 /**
  * Core theme setup.
@@ -563,3 +563,9 @@ function defencepostind_icon( $name, $class = 'w-4 h-4' ) {
 		$icons[ $name ]
 	);
 }
+
+/**
+ * Load Defence Quiz Arena module (CPT, Categories, Admin Builder, Scheduled Live Contests & Leaderboards).
+ */
+require_once get_template_directory() . '/inc/quiz-arena.php';
+require_once get_template_directory() . '/inc/quiz-live.php';
