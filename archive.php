@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 
-global $wpdb, $wp_locale, $post;
+global $wpdb, $wp_locale;
 
 $dpi_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'article_left', 'article_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
 
@@ -37,26 +37,6 @@ if ( ! empty( $dpi_month_rows ) ) {
 
 $dpi_active_year  = is_date() ? (int) get_query_var( 'year' ) : 0;
 $dpi_active_month = is_month() ? (int) get_query_var( 'monthnum' ) : 0;
-
-// Group current page's posts by Year-Month (e.g. "2026-11") while preserving query order.
-$dpi_grouped_posts = array();
-if ( have_posts() ) {
-	while ( have_posts() ) {
-		the_post();
-		$ym_key = get_the_date( 'Y-m' );
-		if ( ! isset( $dpi_grouped_posts[ $ym_key ] ) ) {
-			$dpi_grouped_posts[ $ym_key ] = array(
-				'year'  => (int) get_the_date( 'Y' ),
-				'month' => (int) get_the_date( 'n' ),
-				'label' => get_the_date( 'F Y' ),
-				'url'   => get_month_link( (int) get_the_date( 'Y' ), (int) get_the_date( 'n' ) ),
-				'posts' => array(),
-			);
-		}
-		$dpi_grouped_posts[ $ym_key ]['posts'][] = get_post();
-	}
-	wp_reset_postdata();
-}
 ?>
 <main class="dpi-single-layout flex-1 w-full">
 	<div class="dpi-single-grid<?php echo $dpi_rails['has_rails'] ? ' has-ad-rails' : ''; ?>">
@@ -126,42 +106,14 @@ if ( have_posts() ) {
 				<?php endif; ?>
 			</header>
 
-			<?php if ( ! empty( $dpi_grouped_posts ) ) : ?>
-				<div id="dpi-feed-container" data-view="list" class="dpi-archive-feed flex flex-col gap-5">
-					<?php foreach ( $dpi_grouped_posts as $group ) : ?>
-						<?php $group_count = count( $group['posts'] ); ?>
-						<details open class="dpi-archive-month-group">
-							<summary class="dpi-archive-month-head">
-								<span class="dpi-archive-month-title">
-									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dpi-archive-month-cal"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-									<span><?php echo esc_html( $group['label'] ); ?></span>
-									<span class="dpi-archive-month-badge">
-										<?php
-										/* translators: %d: number of dispatches */
-										echo esc_html( sprintf( _n( '%d dispatch', '%d dispatches', $group_count, 'defencepostind' ), $group_count ) );
-										?>
-									</span>
-								</span>
-								<span class="dpi-archive-month-right">
-									<?php if ( ! is_month() ) : ?>
-										<a href="<?php echo esc_url( $group['url'] ); ?>" class="dpi-archive-month-link" onclick="event.stopPropagation();">
-											<?php esc_html_e( 'Month View', 'defencepostind' ); ?> &nearr;
-										</a>
-									<?php endif; ?>
-									<span class="dpi-archive-month-chev" aria-hidden="true">&#9662;</span>
-								</span>
-							</summary>
-							<div class="dpi-archive-month-list">
-								<?php
-								foreach ( $group['posts'] as $post ) :
-									setup_postdata( $post );
-									get_template_part( 'template-parts/post-card' );
-								endforeach;
-								wp_reset_postdata();
-								?>
-							</div>
-						</details>
-					<?php endforeach; ?>
+			<?php if ( have_posts() ) : ?>
+				<div id="dpi-feed-container" data-view="list" class="flex flex-col gap-3 sm:gap-4">
+					<?php
+					while ( have_posts() ) :
+						the_post();
+						get_template_part( 'template-parts/post-card' );
+					endwhile;
+					?>
 				</div>
 
 				<?php
