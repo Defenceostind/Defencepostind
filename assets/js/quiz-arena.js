@@ -150,6 +150,7 @@
       view: 'lobby', // lobby | running | results
       selectedCat: 'all',
       selectedDiff: 'all',
+      selectedSort: 'featured',
       search: '',
       page: 1,
       reviewFilter: 'all',
@@ -597,6 +598,24 @@
         }
         return true;
       }).sort(function (a, b) {
+        if (state.selectedSort === 'newest') {
+          var na = a.createdTs || 0;
+          var nb = b.createdTs || 0;
+          if (na !== nb) return nb - na;
+          return (b.id || 0) - (a.id || 0);
+        }
+        if (state.selectedSort === 'questions') {
+          var qa = a.questions ? a.questions.length : 0;
+          var qb = b.questions ? b.questions.length : 0;
+          if (qa !== qb) return qb - qa;
+          return (b.id || 0) - (a.id || 0);
+        }
+        if (state.selectedSort === 'quickest') {
+          var durA = (a.timerMode === 'total' && a.timerTotal) ? a.timerTotal : (getQuizSumSec(a) || ((a.questions ? a.questions.length : 0) * 30));
+          var durB = (b.timerMode === 'total' && b.timerTotal) ? b.timerTotal : (getQuizSumSec(b) || ((b.questions ? b.questions.length : 0) * 30));
+          if (durA !== durB) return durA - durB;
+          return (b.id || 0) - (a.id || 0);
+        }
         function tier(q) {
           var st = getLiveStatus(q);
           if (st === 'live') return 0;
@@ -618,21 +637,65 @@
       });
 
       var liveEventsTotal = quizzes.filter(function (q) { return q.live && q.live.isLiveEvent; }).length;
-      var catButtons =
-        '<button type="button" class="dpi-qa-cat-btn' + (state.selectedCat === 'all' ? ' is-active' : '') + '" data-cat="all">All Topics <span class="dpi-qa-cat-count">' + quizzes.length + '</span></button>' +
+
+      var selectedTopicLabel = 'All Topics (' + quizzes.length + ')';
+      if (state.selectedCat === '__live__') {
+        selectedTopicLabel = 'Live Contests (' + liveEventsTotal + ')';
+      } else if (state.selectedCat !== 'all') {
+        for (var ci = 0; ci < categories.length; ci++) {
+          if (categories[ci].slug === state.selectedCat) {
+            selectedTopicLabel = categories[ci].name + ' (' + categories[ci].count + ')';
+            break;
+          }
+        }
+      }
+
+      var sortOptions = [
+        { key: 'featured', label: 'Live & Featured' },
+        { key: 'newest', label: 'Newest First' },
+        { key: 'questions', label: 'Most Questions' },
+        { key: 'quickest', label: 'Quickest Drill' }
+      ];
+      var selectedSortLabel = 'Live & Featured';
+      for (var si = 0; si < sortOptions.length; si++) {
+        if (sortOptions[si].key === state.selectedSort) {
+          selectedSortLabel = sortOptions[si].label;
+          break;
+        }
+      }
+
+      var hasActiveFilters = state.selectedCat !== 'all' || state.selectedDiff !== 'all' || state.selectedSort !== 'featured' || !!state.search;
+      var chevSvg = '<svg class="dpi-qa-dd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+
+      var topicMenuItems =
+        '<button type="button" role="option" aria-selected="' + (state.selectedCat === 'all' ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (state.selectedCat === 'all' ? ' is-active' : '') + '" data-cat="all"><span>All Topics</span><span class="dpi-qa-dd-cnt">(' + quizzes.length + ')</span></button>' +
         (liveEventsTotal > 0
-          ? '<button type="button" class="dpi-qa-cat-btn' + (state.selectedCat === '__live__' ? ' is-active' : '') + '" data-cat="__live__"><span class="dpi-qa-live-dot" style="width:7px;height:7px;"></span> Live Contests <span class="dpi-qa-cat-count">' + liveEventsTotal + '</span></button>'
+          ? '<button type="button" role="option" aria-selected="' + (state.selectedCat === '__live__' ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (state.selectedCat === '__live__' ? ' is-active' : '') + '" data-cat="__live__"><span>Live Contests</span><span class="dpi-qa-dd-cnt">(' + liveEventsTotal + ')</span></button>'
           : '') +
         categories.map(function (c) {
-          return '<button type="button" class="dpi-qa-cat-btn' + (state.selectedCat === c.slug ? ' is-active' : '') + '" data-cat="' + esc(c.slug) + '">' + esc(c.name) + ' <span class="dpi-qa-cat-count">' + c.count + '</span></button>';
+          var act = state.selectedCat === c.slug;
+          return '<button type="button" role="option" aria-selected="' + (act ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (act ? ' is-active' : '') + '" data-cat="' + esc(c.slug) + '"><span>' + esc(c.name) + '</span><span class="dpi-qa-dd-cnt">(' + c.count + ')</span></button>';
         }).join('');
+
+      var diffMenuItems =
+        '<button type="button" role="option" aria-selected="' + (state.selectedDiff === 'all' ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (state.selectedDiff === 'all' ? ' is-active' : '') + '" data-action="diff-pick" data-diff="all"><span>All Difficulties</span></button>' +
+        diffs.map(function (d) {
+          var act = state.selectedDiff === d;
+          return '<button type="button" role="option" aria-selected="' + (act ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (act ? ' is-active' : '') + '" data-action="diff-pick" data-diff="' + esc(d) + '"><span>' + esc(d) + '</span></button>';
+        }).join('');
+
+      var sortMenuItems = sortOptions.map(function (so) {
+        var act = state.selectedSort === so.key;
+        return '<button type="button" role="option" aria-selected="' + (act ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (act ? ' is-active' : '') + '" data-action="sort-pick" data-sort="' + esc(so.key) + '"><span>' + esc(so.label) + '</span></button>';
+      }).join('');
 
       var headerCardHtml = singleMode
         ? ''
         : '<div class="dpi-qa-controls dpi-qa-unified-card">' +
           '<div class="dpi-qa-hero-grid">' +
-          '<div>' +
+          '<div class="dpi-qa-title-row">' +
           '<h1>Quiz Arena</h1>' +
+          (hasActiveFilters ? '<button type="button" class="dpi-qa-reset-btn" data-action="reset-filters">&times; Reset Filters</button>' : '') +
           '</div>' +
           '<div class="dpi-qa-stats">' +
           '<div class="dpi-qa-stat"><span class="dpi-qa-stat-val">' + liveCount + '</span><span class="dpi-qa-stat-lbl">Live</span></div>' +
@@ -640,27 +703,33 @@
           '<div class="dpi-qa-stat"><span class="dpi-qa-stat-val">' + quizzes.length + '</span><span class="dpi-qa-stat-lbl">Quizzes</span></div>' +
           '</div>' +
           '</div>' +
-          '<div class="dpi-qa-controls-divider">' +
-          '<div class="dpi-qa-controls-top">' +
-          '<div class="dpi-qa-cats">' + catButtons + '</div>' +
-          '</div>' +
-          '<div class="dpi-qa-filter-row">' +
-          '<div class="dpi-qa-search"><span class="dpi-qa-search-ico">' + iconSvg('search') + '</span>' +
-          '<input type="search" placeholder="Search quizzes by topic, weapon system, or exam..." value="' + esc(state.search) + '" data-action="search">' +
-          '</div>' +
-          '<details class="dpi-qa-dd" data-qa-diff-dd>' +
-          '<summary class="dpi-qa-dd-btn" aria-label="Filter by Difficulty">' +
-          '<span class="dpi-qa-dd-label">' + esc(state.selectedDiff === 'all' ? 'All Difficulties' : state.selectedDiff) + '</span>' +
-          '<svg class="dpi-qa-dd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>' +
-          '</summary>' +
-          '<div class="dpi-qa-dd-menu" role="listbox" aria-label="Difficulty Filter">' +
-          '<button type="button" role="option" aria-selected="' + (state.selectedDiff === 'all' ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (state.selectedDiff === 'all' ? ' is-active' : '') + '" data-action="diff-pick" data-diff="all">All Difficulties</button>' +
-          diffs.map(function (d) {
-            var act = state.selectedDiff === d;
-            return '<button type="button" role="option" aria-selected="' + (act ? 'true' : 'false') + '" class="dpi-qa-dd-item' + (act ? ' is-active' : '') + '" data-action="diff-pick" data-diff="' + esc(d) + '">' + esc(d) + '</button>';
-          }).join('') +
-          '</div>' +
+          '<div class="dpi-qa-filters-bar">' +
+          '<div class="dpi-qa-filter-col">' +
+          '<span class="dpi-qa-filter-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>Topic</span></span>' +
+          '<details class="dpi-qa-dd" data-qa-dd>' +
+          '<summary class="dpi-qa-dd-btn" aria-label="Filter by Topic"><span class="dpi-qa-dd-label">' + esc(selectedTopicLabel) + '</span>' + chevSvg + '</summary>' +
+          '<div class="dpi-qa-dd-menu" role="listbox" aria-label="Topic Filter">' + topicMenuItems + '</div>' +
           '</details>' +
+          '</div>' +
+          '<div class="dpi-qa-filter-col">' +
+          '<span class="dpi-qa-filter-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg><span>Difficulty</span></span>' +
+          '<details class="dpi-qa-dd" data-qa-dd>' +
+          '<summary class="dpi-qa-dd-btn" aria-label="Filter by Difficulty"><span class="dpi-qa-dd-label">' + esc(state.selectedDiff === 'all' ? 'All Difficulties' : state.selectedDiff) + '</span>' + chevSvg + '</summary>' +
+          '<div class="dpi-qa-dd-menu" role="listbox" aria-label="Difficulty Filter">' + diffMenuItems + '</div>' +
+          '</details>' +
+          '</div>' +
+          '<div class="dpi-qa-filter-col">' +
+          '<span class="dpi-qa-filter-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="9" y2="18"/></svg><span>Sort By</span></span>' +
+          '<details class="dpi-qa-dd" data-qa-dd>' +
+          '<summary class="dpi-qa-dd-btn" aria-label="Sort Quizzes"><span class="dpi-qa-dd-label">' + esc(selectedSortLabel) + '</span>' + chevSvg + '</summary>' +
+          '<div class="dpi-qa-dd-menu" role="listbox" aria-label="Sort Order">' + sortMenuItems + '</div>' +
+          '</details>' +
+          '</div>' +
+          '<div class="dpi-qa-filter-col">' +
+          '<label class="dpi-qa-filter-label"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Search Quizzes</span></label>' +
+          '<div class="dpi-qa-search dpi-qa-search-bar"><span class="dpi-qa-search-ico">' + iconSvg('search') + '</span>' +
+          '<input type="search" placeholder="Filter by topic, exam..." value="' + esc(state.search) + '" data-action="search">' +
+          '</div>' +
           '</div>' +
           '</div>' +
           '</div>';
@@ -1116,6 +1185,17 @@
         state.selectedDiff = el.getAttribute('data-diff') || 'all';
         state.page = 1;
         render();
+      } else if (action === 'sort-pick') {
+        state.selectedSort = el.getAttribute('data-sort') || 'featured';
+        state.page = 1;
+        render();
+      } else if (action === 'reset-filters') {
+        state.selectedCat = 'all';
+        state.selectedDiff = 'all';
+        state.selectedSort = 'featured';
+        state.search = '';
+        state.page = 1;
+        render();
       } else if (action === 'copy-result' && state.activeQuiz) {
         var s = computeScore();
         var rk = getRank(s.pct);
@@ -1148,17 +1228,30 @@
       }
     });
 
-    document.addEventListener('click', function (e) {
-      var dd = root.querySelector('details[data-qa-diff-dd]');
-      if (dd && dd.open && !dd.contains(e.target)) {
-        dd.open = false;
+    root.addEventListener('toggle', function (e) {
+      var target = e.target;
+      if (target && target.matches && target.matches('details[data-qa-dd]') && target.open) {
+        root.querySelectorAll('details[data-qa-dd]').forEach(function (other) {
+          if (other !== target && other.open) other.open = false;
+        });
       }
+    }, true);
+
+    document.addEventListener('click', function (e) {
+      root.querySelectorAll('details[data-qa-dd]').forEach(function (dd) {
+        if (dd.open && !dd.contains(e.target)) {
+          dd.open = false;
+        }
+      });
     });
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
-        var dd = root.querySelector('details[data-qa-diff-dd]');
-        if (dd && dd.open) { dd.open = false; return; }
+        var closedAny = false;
+        root.querySelectorAll('details[data-qa-dd]').forEach(function (dd) {
+          if (dd.open) { dd.open = false; closedAny = true; }
+        });
+        if (closedAny) return;
       }
       if (state.view !== 'running' || !state.activeQuiz) return;
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;

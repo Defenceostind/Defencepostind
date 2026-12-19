@@ -339,12 +339,88 @@
 .dpi-qa-unified-card .dpi-qa-stat-lbl {
   color: var(--qa-subtle);
 }
-.dpi-qa-controls-divider {
+.dpi-qa-title-row {
   display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.dpi-qa-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.34rem 0.72rem;
+  border-radius: 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #dc2626;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.dpi-qa-reset-btn:hover {
+  background: #fee2e2;
+}
+.dark .dpi-qa-reset-btn {
+  color: #fca5a5;
+  background: rgba(127, 29, 29, 0.28);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+.dpi-qa-filters-bar {
   padding-top: 1rem;
   border-top: 1px solid var(--qa-border);
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+@media (min-width: 640px) {
+  .dpi-qa-filters-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .dpi-qa-filters-bar {
+    grid-template-columns: minmax(175px, 1.05fr) minmax(160px, 0.95fr) minmax(160px, 0.9fr) minmax(200px, 1.25fr);
+  }
+}
+.dpi-qa-filter-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.dpi-qa-filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--qa-subtle);
+}
+.dpi-qa-search-bar input {
+  height: 38px;
+  border-radius: 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+.dpi-qa-dd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.dpi-qa-dd-cnt {
+  font-size: 0.74rem;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+.dpi-qa-dd-item.is-active .dpi-qa-dd-cnt {
+  opacity: 0.92;
 }
 
 /* Controls & Category Filter Bar */
@@ -499,7 +575,7 @@
 .dpi-qa-dd-menu {
   position: absolute;
   top: calc(100% + 0.4rem);
-  right: 0;
+  left: 0;
   min-width: 100%;
   max-height: 260px;
   overflow-y: auto;
