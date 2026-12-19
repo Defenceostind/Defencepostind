@@ -146,16 +146,6 @@ get_header();
 							</div>
 						<?php endif; ?>
 
-						<!-- Share Strip -->
-						<div class="my-6 p-4 rounded-2xl bg-gray-50 dark:bg-neutral-900/70 border border-gray-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-3">
-							<span class="text-xs font-bold text-neutral-600 dark:text-neutral-300"><?php esc_html_e( 'Share this strategic dossier:', 'defencepostind' ); ?></span>
-							<div class="flex items-center gap-2">
-								<a href="<?php echo esc_url( 'https://twitter.com/intent/tweet?url=' . rawurlencode( $permalink ) . '&text=' . rawurlencode( $post_title ) ); ?>" target="_blank" rel="noreferrer" class="px-3 py-1.5 rounded-lg bg-white dark:bg-neutral-800 text-xs font-bold text-neutral-700 dark:text-neutral-200 hover:text-sky-500 border border-gray-200 dark:border-neutral-700">X / Twitter</a>
-								<a href="<?php echo esc_url( 'https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode( $permalink ) ); ?>" target="_blank" rel="noreferrer" class="px-3 py-1.5 rounded-lg bg-white dark:bg-neutral-800 text-xs font-bold text-neutral-700 dark:text-neutral-200 hover:text-blue-600 border border-gray-200 dark:border-neutral-700">Facebook</a>
-								<a href="<?php echo esc_url( 'https://www.linkedin.com/sharing/share-offsite/?url=' . rawurlencode( $permalink ) ); ?>" target="_blank" rel="noreferrer" class="px-3 py-1.5 rounded-lg bg-white dark:bg-neutral-800 text-xs font-bold text-neutral-700 dark:text-neutral-200 hover:text-blue-500 border border-gray-200 dark:border-neutral-700">LinkedIn</a>
-							</div>
-						</div>
-
 						<!-- Author Bio -->
 						<?php $bio = get_the_author_meta( 'description' ); ?>
 						<div class="my-8 p-5 rounded-2xl bg-slate-50 dark:bg-[#0D131F] border border-gray-200 dark:border-neutral-800 flex flex-col sm:flex-row gap-4 items-center sm:items-start">
