@@ -127,7 +127,7 @@ if ( have_posts() ) {
 			</header>
 
 			<?php if ( ! empty( $dpi_grouped_posts ) ) : ?>
-				<div id="dpi-feed-container" data-view="list" class="flex flex-col gap-5">
+				<div id="dpi-feed-container" data-view="list" class="dpi-archive-feed flex flex-col gap-5">
 					<?php foreach ( $dpi_grouped_posts as $group ) : ?>
 						<?php $group_count = count( $group['posts'] ); ?>
 						<details open class="dpi-archive-month-group">
