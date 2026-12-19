@@ -1,0 +1,237 @@
+<svg viewBox="0 0 900 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Outer Shield Shadow -->
+    <filter id="plaqueGlow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.85" />
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.6" />
+    </filter>
+
+    <!-- Metallic Edge Gradient for Plaque Outline -->
+    <linearGradient id="crestRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#94A3B8" />
+      <stop offset="25%" stop-color="#334155" />
+      <stop offset="50%" stop-color="#F97316" />
+      <stop offset="75%" stop-color="#EA580C" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+
+    <!-- Deep Metallic Black Crest Background -->
+    <linearGradient id="crestBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141922" />
+      <stop offset="20%" stop-color="#0A0D14" />
+      <stop offset="80%" stop-color="#04060A" />
+      <stop offset="100%" stop-color="#000000" />
+    </linearGradient>
+
+    <!-- DEFENCE: Chrome Silver Split-Tone Bevel -->
+    <linearGradient id="silverBevel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="47%" stop-color="#E2E8F0" />
+      <stop offset="50%" stop-color="#94A3B8" />
+      <stop offset="52%" stop-color="#64748B" />
+      <stop offset="85%" stop-color="#475569" />
+      <stop offset="100%" stop-color="#334155" />
+    </linearGradient>
+
+    <!-- POSTIND: Fiery Amber-Orange Split-Tone Bevel -->
+    <linearGradient id="orangeBevel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF7ED" />
+      <stop offset="20%" stop-color="#FED7AA" />
+      <stop offset="47%" stop-color="#FB923C" />
+      <stop offset="50%" stop-color="#EA580C" />
+      <stop offset="52%" stop-color="#C2410C" />
+      <stop offset="85%" stop-color="#9A3412" />
+      <stop offset="100%" stop-color="#7C2D12" />
+    </linearGradient>
+
+    <!-- Ember Glow Under POSTIND -->
+    <radialGradient id="emberGlow" cx="72%" cy="40%" r="35%">
+      <stop offset="0%" stop-color="#EA580C" stop-opacity="0.35" />
+      <stop offset="60%" stop-color="#C2410C" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <style>
+    .title-text {
+      font-family: 'Anton', 'Oswald', 'Arial Narrow', 'Impact', sans-serif;
+      font-weight: 900;
+      font-size: 86px;
+      letter-spacing: 1px;
+    }
+    .sub-text {
+      font-family: 'Oswald', 'Arial Narrow', sans-serif;
+      font-weight: 800;
+      font-size: 21px;
+      letter-spacing: 3.5px;
+    }
+  </style>
+
+  <g filter="url(#plaqueGlow)">
+    <!-- 1. OUTER WINGED TACTICAL CREST -->
+    <path
+      d="M 12 36 
+         L 52 14 
+         L 848 14 
+         L 888 36 
+         L 866 142 
+         L 824 148 
+         L 776 226 
+         L 124 226 
+         L 76 148 
+         L 34 142 
+         Z"
+      fill="url(#crestBg)"
+      stroke="url(#crestRim)"
+      stroke-width="5"
+      stroke-linejoin="round"
+    />
+
+    <!-- Inner Recessed Armor Bed -->
+    <path
+      d="M 24 40 
+         L 58 22 
+         L 842 22 
+         L 876 40 
+         L 856 136 
+         L 816 142 
+         L 770 218 
+         L 130 218 
+         L 84 142 
+         L 44 136 
+         Z"
+      fill="#030407"
+      stroke="#1E293B"
+      stroke-width="1.8"
+      stroke-linejoin="round"
+    />
+
+    <!-- Subtle Orange Glow Behind POSTIND -->
+    <ellipse cx="640" cy="90" rx="190" ry="60" fill="url(#emberGlow)" />
+
+    <!-- Corner Tactical Notches -->
+    <polygon points="18,36 52,18 64,26 30,44" fill="#F97316" opacity="0.9" />
+    <polygon points="882,36 848,18 836,26 870,44" fill="#F97316" opacity="0.9" />
+
+    <!-- 2. DEFENCEPOSTIND 3D TITULAR LOGO (Centered Single-Flow tspan to prevent overlap) -->
+    <g>
+      <!-- Deep 3D Extrusion Underneath -->
+      <text
+        x="450"
+        y="120"
+        text-anchor="middle"
+        textLength="756"
+        lengthAdjust="spacingAndGlyphs"
+        fill="#000000"
+        stroke="#000000"
+        stroke-width="9"
+        stroke-linejoin="round"
+        class="title-text"
+      >
+        <tspan>DEFENCE</tspan><tspan dx="6">POSTIND</tspan>
+      </text>
+
+      <!-- Black Contour Inset -->
+      <text
+        x="450"
+        y="115"
+        text-anchor="middle"
+        textLength="756"
+        lengthAdjust="spacingAndGlyphs"
+        fill="none"
+        stroke="#000000"
+        stroke-width="5.5"
+        stroke-linejoin="round"
+        class="title-text"
+      >
+        <tspan>DEFENCE</tspan><tspan dx="6">POSTIND</tspan>
+      </text>
+
+      <!-- Main Metallic Chrome & Orange Split Face -->
+      <text
+        x="450"
+        y="115"
+        text-anchor="middle"
+        textLength="756"
+        lengthAdjust="spacingAndGlyphs"
+        class="title-text"
+      >
+        <tspan fill="url(#silverBevel)">DEFENCE</tspan><tspan dx="6" fill="url(#orangeBevel)">POSTIND</tspan>
+      </text>
+
+      <!-- Gloss Specular Top Rim Highlights -->
+      <text
+        x="450"
+        y="115"
+        text-anchor="middle"
+        textLength="756"
+        lengthAdjust="spacingAndGlyphs"
+        fill="none"
+        stroke-width="1"
+        class="title-text"
+      >
+        <tspan stroke="#FFFFFF" opacity="0.65">DEFENCE</tspan><tspan dx="6" stroke="#FED7AA" opacity="0.75">POSTIND</tspan>
+      </text>
+    </g>
+
+    <!-- 3. ARCHING HORIZONTAL BLADE SEPARATOR -->
+    <path
+      d="M 50 142 Q 450 153 850 142"
+      stroke="#FFFFFF"
+      stroke-width="3.2"
+      stroke-linecap="round"
+      fill="none"
+    />
+    <path
+      d="M 64 144 Q 450 155 836 144"
+      stroke="#F97316"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      opacity="0.85"
+      fill="none"
+    />
+
+    <!-- 4. LOWER ROCKER BANNER: NEWS - ANALYSIS - STRATEGY -->
+    <g>
+      <!-- Rocker Inset Plate -->
+      <path
+        d="M 140 160 
+           L 760 160 
+           L 744 212 
+           L 156 212 
+           Z"
+        fill="#020305"
+        stroke="#F97316"
+        stroke-width="1.6"
+        stroke-linejoin="round"
+      />
+
+      <!-- Left Orange Star -->
+      <polygon
+        points="195,176 199,185 208,185 201,191 203,200 195,195 187,200 189,191 182,185 191,185"
+        fill="#F97316"
+        stroke="#EA580C"
+        stroke-width="1"
+      />
+
+      <!-- Subtitle Text -->
+      <text
+        x="450"
+        y="194"
+        text-anchor="middle"
+        fill="#FFFFFF"
+        class="sub-text"
+      >
+        NEWS - ANALYSIS - STRATEGY
+      </text>
+
+      <!-- Right Orange Star -->
+      <polygon
+        points="705,176 709,185 718,185 711,191 713,200 705,195 697,200 699,191 692,185 701,185"
+        fill="#F97316"
+        stroke="#EA580C"
+        stroke-width="1"
+      />
+    </g>
+  </g>
+</svg>

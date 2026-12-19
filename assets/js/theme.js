@@ -1,0 +1,800 @@
+(function () {
+  'use strict';
+
+  // 1. Live TopBar Clock
+  var dateEl = document.getElementById('dpi-live-date');
+  var timeEl = document.getElementById('dpi-live-time');
+  if (dateEl && timeEl) {
+    var weekdays = ['Sun.', 'Mon.', 'Tue.', 'Wed.', 'Thu.', 'Fri.', 'Sat.'];
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var ordinal = function (n) {
+      var s = ['th', 'st', 'nd', 'rd'];
+      var v = n % 100;
+      return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    };
+    var tick = function () {
+      var now = new Date();
+      dateEl.textContent = weekdays[now.getDay()] + ' ' + months[now.getMonth()] + ' ' + ordinal(now.getDate()) + ', ' + now.getFullYear();
+      var h = now.getHours();
+      var m = String(now.getMinutes()).padStart(2, '0');
+      var sec = String(now.getSeconds()).padStart(2, '0');
+      var ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      timeEl.textContent = String(h).padStart(2, '0') + ':' + m + ':' + sec + ' ' + ampm;
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  // 2. Dark / Light Mode Toggle
+  var themeBtn = document.getElementById('dpi-theme-toggle');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('newsgo_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+    });
+  }
+
+  var escHtml = function (s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  };
+
+  // 3. Header Weather Pill Dropdown + Live Location & Open-Meteo Telemetry
+  var wTrigger = document.getElementById('dpi-weather-trigger');
+  var wFlyout = document.getElementById('dpi-weather-flyout');
+  var wClose = document.getElementById('dpi-weather-close');
+  var wLocate = document.getElementById('dpi-weather-locate');
+  var wWrap = document.getElementById('dpi-weather-wrap');
+  var wCaret = document.getElementById('dpi-weather-caret');
+  var setWeatherOpen = function (open) {
+    if (!wFlyout || !wTrigger) return;
+    wFlyout.classList.toggle('hidden', !open);
+    wTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (wCaret) wCaret.classList.toggle('rotate-180', open);
+  };
+  if (wTrigger) {
+    wTrigger.addEventListener('click', function () {
+      setWeatherOpen(wFlyout && wFlyout.classList.contains('hidden'));
+    });
+  }
+  if (wClose) wClose.addEventListener('click', function () { setWeatherOpen(false); });
+  document.addEventListener('click', function (e) {
+    if (wWrap && wFlyout && !wFlyout.classList.contains('hidden') && !wWrap.contains(e.target)) {
+      setWeatherOpen(false);
+    }
+  });
+
+  if (wTrigger) {
+    var W_CACHE_KEY = 'dpi_weather_v1';
+    var W_TTL_MS = 30 * 60 * 1000;
+    var wTempEl = document.getElementById('dpi-weather-temp');
+    var wCityEl = document.getElementById('dpi-weather-city');
+    var wfCityEl = document.getElementById('dpi-wf-city');
+    var wfCondEl = document.getElementById('dpi-wf-cond');
+    var wfStatusEl = document.getElementById('dpi-wf-status');
+    var wfTempEl = document.getElementById('dpi-wf-temp');
+    var wfHlEl = document.getElementById('dpi-wf-hl');
+    var wfHumEl = document.getElementById('dpi-wf-hum');
+    var wfWindEl = document.getElementById('dpi-wf-wind');
+    var wfDaysEl = document.getElementById('dpi-wf-days');
+
+    var wmoDesc = function (code) {
+      if (code === 0) return 'Clear Sky';
+      if (code === 1 || code === 2) return 'Partly Cloudy';
+      if (code === 3) return 'Overcast';
+      if (code === 45 || code === 48) return 'Foggy';
+      if (code >= 51 && code <= 67) return 'Rain / Showers';
+      if (code >= 71 && code <= 77) return 'Snow';
+      if (code >= 80 && code <= 82) return 'Heavy Showers';
+      if (code >= 85 && code <= 86) return 'Snow Showers';
+      if (code >= 95) return 'Thunderstorm';
+      return 'Clear';
+    };
+
+    var fetchJsonTimeout = function (url, ms) {
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var tid = ctrl ? setTimeout(function () { ctrl.abort(); }, ms || 4500) : null;
+      return fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
+        .then(function (r) { if (tid) clearTimeout(tid); return r.ok ? r.json() : null; })
+        .catch(function () { if (tid) clearTimeout(tid); return null; });
+    };
+
+    var applyWeather = function (w) {
+      if (!w || typeof w.temp !== 'number') return;
+      if (wTempEl) wTempEl.textContent = w.temp + '\u00B0C';
+      if (wCityEl) wCityEl.textContent = w.city;
+      if (wfCityEl) wfCityEl.textContent = w.city;
+      if (wfCondEl) wfCondEl.textContent = w.desc || 'Clear';
+      if (wfStatusEl) wfStatusEl.textContent = w.source === 'gps' ? 'GPS Telemetry' : 'Live Telemetry';
+      if (wfTempEl) wfTempEl.textContent = w.temp + '\u00B0C';
+      if (wfHlEl && typeof w.high === 'number' && typeof w.low === 'number') {
+        wfHlEl.textContent = 'H: ' + w.high + '\u00B0 \u2022 L: ' + w.low + '\u00B0';
+      }
+      if (wfHumEl && typeof w.humidity === 'number') wfHumEl.textContent = w.humidity + '%';
+      if (wfWindEl && typeof w.wind === 'number') wfWindEl.textContent = w.wind + ' km/h';
+      if (wfDaysEl && Array.isArray(w.days) && w.days.length) {
+        wfDaysEl.innerHTML = w.days.slice(0, 4).map(function (d) {
+          return '<div class="p-1.5 rounded-lg bg-gray-50 dark:bg-[#121824] border border-gray-100 dark:border-neutral-800 text-[10px]"><span class="text-neutral-500 block">' + escHtml(d.day) + '</span><span class="font-bold text-neutral-900 dark:text-white">' + escHtml(d.temp) + '\u00B0</span></div>';
+        }).join('');
+      }
+    };
+
+    var fetchMeteo = function (lat, lon, city, source) {
+      var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(lat) +
+        '&longitude=' + encodeURIComponent(lon) +
+        '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m' +
+        '&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto';
+      return fetchJsonTimeout(url, 5500).then(function (data) {
+        if (!data || !data.current) return null;
+        var daily = data.daily || {};
+        var times = Array.isArray(daily.time) ? daily.time : [];
+        var maxes = Array.isArray(daily.temperature_2m_max) ? daily.temperature_2m_max : [];
+        var mins = Array.isArray(daily.temperature_2m_min) ? daily.temperature_2m_min : [];
+        var dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        var days = [];
+        for (var i = 1; i <= 4 && i < times.length; i++) {
+          var dt = new Date(times[i] + 'T12:00:00');
+          days.push({
+            day: dayNames[dt.getDay()] || '',
+            temp: Math.round(maxes[i] != null ? maxes[i] : data.current.temperature_2m)
+          });
+        }
+        var payload = {
+          city: city || 'New Delhi (HQ)',
+          lat: lat,
+          lon: lon,
+          temp: Math.round(data.current.temperature_2m),
+          desc: wmoDesc(data.current.weather_code),
+          humidity: Math.round(data.current.relative_humidity_2m),
+          wind: Math.round(data.current.wind_speed_10m),
+          high: Math.round(maxes[0] != null ? maxes[0] : data.current.temperature_2m + 3),
+          low: Math.round(mins[0] != null ? mins[0] : data.current.temperature_2m - 4),
+          days: days,
+          source: source || 'ip',
+          ts: Date.now()
+        };
+        try { localStorage.setItem(W_CACHE_KEY, JSON.stringify(payload)); } catch (e) {}
+        applyWeather(payload);
+        return payload;
+      });
+    };
+
+    var tzFallback = function () {
+      var map = {
+        'Asia/Kolkata': { lat: 28.6139, lon: 77.209, city: 'New Delhi' },
+        'Asia/Calcutta': { lat: 28.6139, lon: 77.209, city: 'New Delhi' },
+        'America/New_York': { lat: 40.7128, lon: -74.006, city: 'New York' },
+        'America/Los_Angeles': { lat: 34.0522, lon: -118.2437, city: 'Los Angeles' },
+        'America/Chicago': { lat: 41.8781, lon: -87.6298, city: 'Chicago' },
+        'Europe/London': { lat: 51.5074, lon: -0.1278, city: 'London' },
+        'Europe/Paris': { lat: 48.8566, lon: 2.3522, city: 'Paris' },
+        'Europe/Berlin': { lat: 52.52, lon: 13.405, city: 'Berlin' },
+        'Asia/Dubai': { lat: 25.2048, lon: 55.2708, city: 'Dubai' },
+        'Asia/Singapore': { lat: 1.3521, lon: 103.8198, city: 'Singapore' },
+        'Asia/Tokyo': { lat: 35.6762, lon: 139.6503, city: 'Tokyo' },
+        'Australia/Sydney': { lat: -33.8688, lon: 151.2093, city: 'Sydney' }
+      };
+      try {
+        var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (tz && map[tz]) return map[tz];
+      } catch (e) {}
+      return { lat: 28.6139, lon: 77.209, city: 'New Delhi (HQ)' };
+    };
+
+    // Silent IP lookup chain: ipwho.is -> get.geojs.io -> ipapi.co -> timezone fallback
+    var detectByIp = function () {
+      var providers = [
+        {
+          url: 'https://ipwho.is/',
+          parse: function (d) {
+            if (d && d.success !== false && d.city && d.latitude != null && d.longitude != null) {
+              return { lat: Number(d.latitude), lon: Number(d.longitude), city: String(d.city) };
+            }
+            return null;
+          }
+        },
+        {
+          url: 'https://get.geojs.io/v1/ip/geo.json',
+          parse: function (d) {
+            if (d && d.city && d.latitude && d.longitude) {
+              return { lat: Number(d.latitude), lon: Number(d.longitude), city: String(d.city) };
+            }
+            return null;
+          }
+        },
+        {
+          url: 'https://ipapi.co/json/',
+          parse: function (d) {
+            if (d && !d.error && d.city && d.latitude != null && d.longitude != null) {
+              return { lat: Number(d.latitude), lon: Number(d.longitude), city: String(d.city) };
+            }
+            return null;
+          }
+        }
+      ];
+
+      var tryNext = function (idx) {
+        if (idx >= providers.length) return Promise.resolve(tzFallback());
+        var p = providers[idx];
+        return fetchJsonTimeout(p.url, 4000).then(function (data) {
+          var loc = p.parse(data);
+          if (loc && isFinite(loc.lat) && isFinite(loc.lon)) return loc;
+          return tryNext(idx + 1);
+        });
+      };
+
+      return tryNext(0).then(function (loc) {
+        return fetchMeteo(loc.lat, loc.lon, loc.city, 'ip');
+      });
+    };
+
+    var loadWeather = function (forceRefresh) {
+      var cached = null;
+      if (!forceRefresh) {
+        try {
+          cached = JSON.parse(localStorage.getItem(W_CACHE_KEY) || 'null');
+          if (cached && cached.city && typeof cached.temp === 'number') {
+            applyWeather(cached);
+            if (Date.now() - (cached.ts || 0) < W_TTL_MS) return;
+          }
+        } catch (e) {}
+      }
+      if (cached && cached.source === 'gps' && isFinite(cached.lat) && isFinite(cached.lon)) {
+        fetchMeteo(cached.lat, cached.lon, cached.city, 'gps');
+        return;
+      }
+      detectByIp();
+    };
+
+    if (wLocate) {
+      wLocate.addEventListener('click', function () {
+        if (wfStatusEl) wfStatusEl.textContent = 'Locating...';
+        if (navigator.geolocation && navigator.geolocation.getCurrentPosition) {
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              var lat = pos.coords.latitude;
+              var lon = pos.coords.longitude;
+              fetchJsonTimeout(
+                'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + encodeURIComponent(lat) + '&longitude=' + encodeURIComponent(lon) + '&localityLanguage=en',
+                4500
+              ).then(function (geo) {
+                var city = (geo && (geo.city || geo.locality || geo.principalSubdivision)) || 'Local Area';
+                return fetchMeteo(lat, lon, city, 'gps');
+              });
+            },
+            function () { detectByIp(); },
+            { timeout: 8000, maximumAge: 300000 }
+          );
+        } else {
+          detectByIp();
+        }
+      });
+    }
+
+    loadWeather(false);
+  }
+
+  // 4. Header Multipurpose Slot Tabs (Ad Space shown by default; other tabs close back to Ad Space on re-click / outside click / Esc)
+  var deskWrap = document.getElementById('dpi-header-desk-wrap');
+  var slotTabs = document.querySelectorAll('.dpi-slot-tab');
+  var slotPanels = document.querySelectorAll('[data-slot-panel]');
+  var activeSlot = 'adSlot';
+
+  var renderSlot = function (target) {
+    activeSlot = target || 'adSlot';
+    slotTabs.forEach(function (t) {
+      var active = t.getAttribute('data-slot-tab') === activeSlot;
+      t.setAttribute('aria-selected', active ? 'true' : 'false');
+      t.classList.toggle('bg-orange-600', active);
+      t.classList.toggle('text-white', active);
+      t.classList.toggle('shadow-xs', active);
+      t.classList.toggle('bg-gray-100', !active);
+      t.classList.toggle('dark:bg-[#121824]', !active);
+      t.classList.toggle('text-neutral-700', !active);
+      t.classList.toggle('dark:text-neutral-300', !active);
+    });
+    slotPanels.forEach(function (panel) {
+      panel.classList.toggle('hidden', panel.getAttribute('data-slot-panel') !== activeSlot);
+    });
+  };
+
+  if (slotTabs.length) {
+    renderSlot('adSlot');
+    slotTabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        var target = tab.getAttribute('data-slot-tab');
+        renderSlot(activeSlot === target ? 'adSlot' : target);
+      });
+    });
+    document.addEventListener('click', function (e) {
+      if (activeSlot !== 'adSlot' && deskWrap && !deskWrap.contains(e.target)) {
+        renderSlot('adSlot');
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && activeSlot !== 'adSlot') {
+        renderSlot('adSlot');
+      }
+    });
+  }
+
+  // 5. Sticky Navbar Compact Logo + Horizontal Scroll Arrows
+  var stickyLogo = document.getElementById('dpi-sticky-logo');
+  var navbar = document.getElementById('defencepost-primary-navbar');
+  var navScroll = document.getElementById('dpi-nav-scroll');
+  var navLeft = document.getElementById('dpi-nav-left');
+  var navRight = document.getElementById('dpi-nav-right');
+  var updateNavArrows = function () {
+    if (!navScroll || !navLeft || !navRight) return;
+    var canLeft = navScroll.scrollLeft > 4;
+    var canRight = navScroll.scrollLeft + navScroll.clientWidth < navScroll.scrollWidth - 4;
+    navLeft.classList.toggle('hidden', !canLeft);
+    navLeft.classList.toggle('flex', canLeft);
+    navRight.classList.toggle('hidden', !canRight);
+    navRight.classList.toggle('flex', canRight);
+  };
+
+  if (stickyLogo && navbar) {
+    window.addEventListener('scroll', function () {
+      var scrolled = window.scrollY > 140;
+      stickyLogo.classList.toggle('lg:flex', scrolled);
+      stickyLogo.classList.toggle('lg:hidden', !scrolled);
+      navbar.classList.toggle('shadow-lg', scrolled);
+      updateNavArrows();
+    }, { passive: true });
+  }
+
+  if (navScroll && navLeft && navRight) {
+    navLeft.addEventListener('click', function () { navScroll.scrollBy({ left: -220, behavior: 'smooth' }); });
+    navRight.addEventListener('click', function () { navScroll.scrollBy({ left: 220, behavior: 'smooth' }); });
+    navScroll.addEventListener('scroll', updateNavArrows, { passive: true });
+    window.addEventListener('resize', updateNavArrows);
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(updateNavArrows);
+    } else {
+      updateNavArrows();
+    }
+  }
+
+  // 6. Hero Cover Story Slider
+  var slider = document.getElementById('dpi-hero-slider');
+  if (slider) {
+    var slides = slider.querySelectorAll('[data-hero-slide]');
+    var dots = slider.querySelectorAll('.dpi-hero-dot');
+    var current = 0;
+    var paused = false;
+
+    var showSlide = function (index) {
+      if (!slides.length) return;
+      current = (index + slides.length) % slides.length;
+      slides.forEach(function (s, i) {
+        s.classList.toggle('hidden', i !== current);
+        s.classList.toggle('flex', i === current);
+      });
+      dots.forEach(function (d, i) {
+        var pill = d.querySelector('.dpi-hero-dot-pill') || d;
+        pill.classList.toggle('w-4', i === current);
+        pill.classList.toggle('sm:w-5', i === current);
+        pill.classList.toggle('bg-orange-500', i === current);
+        pill.classList.toggle('w-1.5', i !== current);
+        pill.classList.toggle('sm:w-2', i !== current);
+        pill.classList.toggle('bg-white/50', i !== current);
+      });
+    };
+
+    var prevBtn = document.getElementById('dpi-hero-prev');
+    var nextBtn = document.getElementById('dpi-hero-next');
+    if (prevBtn) prevBtn.addEventListener('click', function () { showSlide(current - 1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { showSlide(current + 1); });
+    dots.forEach(function (d) {
+      d.addEventListener('click', function () {
+        showSlide(parseInt(d.getAttribute('data-hero-dot'), 10) || 0);
+      });
+    });
+
+    slider.addEventListener('mouseenter', function () { paused = true; });
+    slider.addEventListener('mouseleave', function () { paused = false; });
+
+    if (slides.length > 1) {
+      setInterval(function () { if (!paused) showSlide(current + 1); }, 6500);
+    }
+  }
+
+  // 7. List / Grid View Switcher
+  var feed = document.getElementById('dpi-feed-container');
+  var viewBtns = document.querySelectorAll('.dpi-view-btn');
+  if (feed && viewBtns.length) {
+    var setView = function (mode) {
+      feed.setAttribute('data-view', mode);
+      viewBtns.forEach(function (btn) {
+        var active = btn.getAttribute('data-view-btn') === mode;
+        btn.classList.toggle('bg-orange-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-neutral-500', !active);
+      });
+      try { localStorage.setItem('dpi_view_mode', mode); } catch (e) {}
+    };
+    try {
+      var saved = localStorage.getItem('dpi_view_mode');
+      if (saved === 'grid' || saved === 'list') setView(saved);
+    } catch (e) {}
+    viewBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () { setView(btn.getAttribute('data-view-btn')); });
+    });
+  }
+
+  // 8. Bookmarks (localStorage + Card buttons + Slide-Over Drawer)
+  var BM_KEY = 'defencepost_wp_bookmarks';
+  var loadBookmarks = function () {
+    try {
+      var raw = JSON.parse(localStorage.getItem(BM_KEY) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) { return []; }
+  };
+  var saveBookmarks = function (items) {
+    try { localStorage.setItem(BM_KEY, JSON.stringify(items)); } catch (e) {}
+  };
+  var bmDrawer = document.getElementById('dpi-bookmarks-drawer');
+  var bmList = document.getElementById('dpi-bookmarks-list');
+  var bmCount = document.getElementById('dpi-bookmarks-count');
+  var bmSubtitle = document.getElementById('dpi-bookmarks-subtitle');
+  var bmOpenBtn = document.getElementById('dpi-open-bookmarks');
+  var bmCloseBtn = document.getElementById('dpi-close-bookmarks');
+  var bmClearBtn = document.getElementById('dpi-clear-bookmarks');
+
+  var syncBookmarksUI = function () {
+    var items = loadBookmarks();
+    var ids = items.map(function (i) { return String(i.id); });
+    if (bmCount) {
+      bmCount.textContent = String(items.length);
+      bmCount.classList.toggle('hidden', items.length === 0);
+      bmCount.classList.toggle('flex', items.length > 0);
+    }
+    if (bmSubtitle) {
+      bmSubtitle.textContent = items.length + ' ' + (items.length === 1 ? 'dossier' : 'dossiers') + ' archived';
+    }
+    document.querySelectorAll('.dpi-bookmark-btn').forEach(function (btn) {
+      var active = ids.indexOf(String(btn.getAttribute('data-post-id'))) !== -1;
+      btn.classList.toggle('bg-orange-600', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('border-orange-600', active);
+      btn.classList.toggle('bg-gray-100', !active);
+      btn.classList.toggle('dark:bg-neutral-800', !active);
+      btn.classList.toggle('text-neutral-500', !active);
+    });
+    if (bmList) {
+      if (!items.length) {
+        bmList.innerHTML = '<div class="h-full flex flex-col items-center justify-center text-center p-6 text-neutral-400"><h4 class="font-bold text-neutral-700 dark:text-neutral-300 text-sm mb-1">Your dossier archive is empty</h4><p class="text-xs text-neutral-500 max-w-xs">Click the bookmark icon on any dispatch to save it here.</p></div>';
+      } else {
+        bmList.innerHTML = items.map(function (it) {
+          return '<div class="py-4 flex gap-3.5"><a href="' + escHtml(it.url) + '" class="shrink-0"><img src="' + escHtml(it.img) + '" alt="" class="w-20 h-16 object-cover rounded-lg bg-neutral-900"></a><div class="min-w-0 flex-1 flex flex-col justify-between"><div><span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-orange-600 text-white">' + escHtml(it.cat) + '</span><a href="' + escHtml(it.url) + '" class="block font-serif font-bold text-xs sm:text-sm text-neutral-900 dark:text-white hover:text-orange-600 line-clamp-2 mt-1">' + escHtml(it.title) + '</a></div><div class="flex items-center justify-between text-[11px] text-neutral-400 mt-1"><span>' + escHtml(it.read) + '</span><button type="button" data-remove-bm="' + escHtml(it.id) + '" class="text-orange-600 hover:underline cursor-pointer">Remove</button></div></div></div>';
+        }).join('');
+        bmList.querySelectorAll('[data-remove-bm]').forEach(function (rb) {
+          rb.addEventListener('click', function () {
+            var rid = rb.getAttribute('data-remove-bm');
+            saveBookmarks(loadBookmarks().filter(function (x) { return String(x.id) !== String(rid); }));
+            syncBookmarksUI();
+          });
+        });
+      }
+    }
+  };
+
+  document.querySelectorAll('.dpi-bookmark-btn').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var id = String(btn.getAttribute('data-post-id'));
+      var items = loadBookmarks();
+      var exists = items.some(function (x) { return String(x.id) === id; });
+      if (exists) {
+        items = items.filter(function (x) { return String(x.id) !== id; });
+      } else {
+        items.unshift({
+          id: id,
+          title: btn.getAttribute('data-post-title') || '',
+          url: btn.getAttribute('data-post-url') || '#',
+          img: btn.getAttribute('data-post-img') || '',
+          cat: btn.getAttribute('data-post-cat') || '',
+          read: btn.getAttribute('data-post-read') || ''
+        });
+      }
+      saveBookmarks(items);
+      syncBookmarksUI();
+    });
+  });
+
+  var toggleBmDrawer = function (open) {
+    if (!bmDrawer) return;
+    bmDrawer.classList.toggle('hidden', !open);
+    bmDrawer.classList.toggle('flex', open);
+    if (open) syncBookmarksUI();
+  };
+  if (bmOpenBtn) bmOpenBtn.addEventListener('click', function () { toggleBmDrawer(true); });
+  if (bmCloseBtn) bmCloseBtn.addEventListener('click', function () { toggleBmDrawer(false); });
+  if (bmClearBtn) bmClearBtn.addEventListener('click', function () { saveBookmarks([]); syncBookmarksUI(); });
+  if (bmDrawer) bmDrawer.addEventListener('click', function (e) { if (e.target === bmDrawer) toggleBmDrawer(false); });
+  syncBookmarksUI();
+
+  // 9. Search Modal (click + "/" shortcut + Escape + Live Search-as-You-Type via WP REST API)
+  var searchModal = document.getElementById('dpi-search-modal');
+  var searchInput = document.getElementById('dpi-search-input');
+  var openSearch = document.getElementById('dpi-open-search');
+  var closeSearch = document.getElementById('dpi-close-search');
+  var searchResultsEl = document.getElementById('dpi-search-results');
+  var searchStatusEl = document.getElementById('dpi-search-status');
+  var searchRestBase = searchModal ? (searchModal.getAttribute('data-rest-base') || '/wp-json/wp/v2/') : '/wp-json/wp/v2/';
+  var searchPhotosBase = searchModal ? (searchModal.getAttribute('data-photos-base') || '') : '';
+  var searchAbort = null;
+  var searchTimer = null;
+  var initialPostsCache = null;
+
+  var deskPhotoMap = {
+    'aerospace': 'stealth-fighter-amca.jpg',
+    'naval': 'naval-submarine-stealth.jpg',
+    'land-forces': 'mountain-light-tank.jpg',
+    'strategic-affairs': 'air-defense-missile.jpg',
+    'defence-tech': 'tactical-drone-tech.jpg',
+    'procurement': 'aircraft-carrier-fleet.jpg',
+    'space-defence': 'military-satellite-orbit.jpg'
+  };
+
+  var stripHtmlText = function (html) {
+    if (!html) return '';
+    if (typeof DOMParser !== 'undefined') {
+      var doc = new DOMParser().parseFromString(String(html), 'text/html');
+      return ((doc.body && doc.body.textContent) || '').replace(/\s+/g, ' ').trim();
+    }
+    return String(html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  };
+
+  var safeHref = function (u) {
+    var s = String(u || '').trim();
+    return /^https?:\/\/|^\//i.test(s) ? s : '#';
+  };
+
+  var renderSearchItems = function (items, query) {
+    if (!searchResultsEl) return;
+    if (!items.length) {
+      searchResultsEl.innerHTML = '<div class="py-10 text-center"><p class="text-neutral-600 dark:text-neutral-300 text-sm font-medium">No matching intelligence dossiers found' + (query ? ' for "' + escHtml(query) + '"' : '') + '.</p><p class="text-xs text-neutral-500 mt-1">Try keywords like "AMCA", "Submarine", "Zorawar", "Missile", or "Quizzes".</p></div>';
+      if (searchStatusEl) searchStatusEl.textContent = '0 matching dossiers';
+      return;
+    }
+    searchResultsEl.innerHTML = items.map(function (item) {
+      var imgTag = item.img
+        ? '<img src="' + escHtml(item.img) + '" alt="" width="80" height="64" loading="lazy" class="w-20 h-16 object-cover rounded-lg shrink-0 bg-neutral-900">'
+        : '<div class="w-20 h-16 rounded-lg shrink-0 bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-900 flex items-center justify-center text-orange-600 font-bold text-[10px] uppercase">Page</div>';
+      return '<a href="' + escHtml(safeHref(item.url)) + '" class="py-3 flex items-center gap-3.5 group hover:bg-gray-50 dark:hover:bg-neutral-900/60 -mx-2 px-2 rounded-xl transition-colors">' +
+        imgTag +
+        '<div class="min-w-0 flex-1">' +
+        '<div class="flex items-center gap-2 mb-1"><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-orange-600 text-white">' + escHtml(item.badge) + '</span>' +
+        (item.date ? '<span class="text-[11px] text-neutral-500 dark:text-neutral-400">' + escHtml(item.date) + '</span>' : '') +
+        '</div>' +
+        '<h4 class="font-serif font-bold text-xs sm:text-sm text-neutral-900 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 line-clamp-2 leading-snug">' + escHtml(item.title) + '</h4>' +
+        (item.excerpt ? '<p class="text-[11px] text-neutral-600 dark:text-neutral-400 line-clamp-1 mt-0.5">' + escHtml(item.excerpt) + '</p>' : '') +
+        '</div></a>';
+    }).join('');
+    if (searchStatusEl) {
+      searchStatusEl.textContent = query
+        ? 'Showing ' + items.length + ' matching ' + (items.length === 1 ? 'result' : 'results') + ' for "' + query + '"'
+        : 'Latest ' + items.length + ' strategic dispatches';
+    }
+  };
+
+  var mapWpPost = function (p) {
+    var terms = (p._embedded && p._embedded['wp:term']) ? p._embedded['wp:term'][0] || [] : [];
+    var cat = terms[0] || {};
+    var media = (p._embedded && p._embedded['wp:featuredmedia']) ? p._embedded['wp:featuredmedia'][0] : null;
+    var fallbackFile = deskPhotoMap[cat.slug] || 'stealth-fighter-amca.jpg';
+    var img = (media && media.source_url) ? media.source_url : (searchPhotosBase ? searchPhotosBase + fallbackFile : '');
+    var dt = p.date ? new Date(p.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    return {
+      title: stripHtmlText(p.title && p.title.rendered),
+      excerpt: stripHtmlText(p.excerpt && p.excerpt.rendered),
+      url: p.link || '#',
+      badge: stripHtmlText(cat.name) || 'Dispatch',
+      img: img,
+      date: dt
+    };
+  };
+
+  var mapWpPage = function (pg) {
+    return {
+      title: stripHtmlText(pg.title && pg.title.rendered),
+      excerpt: stripHtmlText(pg.excerpt && pg.excerpt.rendered),
+      url: pg.link || '#',
+      badge: 'Page',
+      img: '',
+      date: ''
+    };
+  };
+
+  var runLiveSearch = function (rawQuery) {
+    var q = (rawQuery || '').trim();
+    if (searchAbort) {
+      try { searchAbort.abort(); } catch (e) {}
+    }
+    if (!q && initialPostsCache) {
+      renderSearchItems(initialPostsCache, '');
+      return;
+    }
+    if (searchStatusEl) searchStatusEl.textContent = q ? 'Searching for "' + q + '"...' : 'Loading latest dispatches...';
+
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    searchAbort = controller;
+    var signal = controller ? controller.signal : undefined;
+
+    var postsUrl = searchRestBase + 'posts?per_page=' + (q ? '8' : '5') + '&_embed=1' + (q ? '&search=' + encodeURIComponent(q) : '');
+    var reqs = [fetch(postsUrl, { signal: signal }).then(function (r) { return r.ok ? r.json() : []; })];
+    if (q) {
+      var pagesUrl = searchRestBase + 'pages?per_page=3&search=' + encodeURIComponent(q);
+      reqs.push(fetch(pagesUrl, { signal: signal }).then(function (r) { return r.ok ? r.json() : []; }));
+    }
+
+    Promise.all(reqs).then(function (res) {
+      var posts = Array.isArray(res[0]) ? res[0].map(mapWpPost) : [];
+      var pages = Array.isArray(res[1]) ? res[1].map(mapWpPage) : [];
+      var combined = posts.concat(pages);
+      if (!q) initialPostsCache = combined;
+      renderSearchItems(combined, q);
+    }).catch(function (err) {
+      if (err && err.name === 'AbortError') return;
+      if (searchStatusEl) searchStatusEl.textContent = 'Press Enter to search.';
+    });
+  };
+
+  var toggleSearch = function (open) {
+    if (!searchModal) return;
+    searchModal.classList.toggle('hidden', !open);
+    searchModal.classList.toggle('flex', open);
+    if (open) {
+      if (searchInput) setTimeout(function () { searchInput.focus(); }, 20);
+      runLiveSearch(searchInput ? searchInput.value : '');
+    }
+  };
+
+  if (searchInput) {
+    searchInput.addEventListener('input', function () {
+      clearTimeout(searchTimer);
+      var val = searchInput.value;
+      searchTimer = setTimeout(function () { runLiveSearch(val); }, 180);
+    });
+  }
+
+  document.querySelectorAll('.dpi-search-lead').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var kw = chip.getAttribute('data-search-lead') || '';
+      if (searchInput) {
+        searchInput.value = kw;
+        searchInput.focus();
+      }
+      runLiveSearch(kw);
+    });
+  });
+
+  if (openSearch) openSearch.addEventListener('click', function () { toggleSearch(true); });
+  if (closeSearch) closeSearch.addEventListener('click', function () { toggleSearch(false); });
+  if (searchModal) searchModal.addEventListener('click', function (e) { if (e.target === searchModal) toggleSearch(false); });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (e.key === '/' && ['INPUT', 'TEXTAREA', 'SELECT'].indexOf(tag) === -1) {
+      e.preventDefault();
+      toggleSearch(true);
+    } else if (e.key === 'Escape') {
+      toggleSearch(false);
+      toggleBmDrawer(false);
+      setWeatherOpen(false);
+    }
+  });
+
+  // 10. Single Post Reading Progress + Font Size + Copy Link
+  var progressBar = document.getElementById('dpi-reading-progress');
+  if (progressBar) {
+    window.addEventListener('scroll', function () {
+      var total = document.documentElement.scrollHeight - window.innerHeight;
+      var pct = total > 0 ? Math.min(100, Math.max(0, (window.scrollY / total) * 100)) : 0;
+      progressBar.style.width = pct + '%';
+    }, { passive: true });
+  }
+
+  var articleBody = document.getElementById('dpi-article-body');
+  var fontBtns = document.querySelectorAll('.dpi-font-btn');
+  if (articleBody && fontBtns.length) {
+    fontBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var size = btn.getAttribute('data-font-btn');
+        articleBody.setAttribute('data-font-size', size);
+        fontBtns.forEach(function (b) {
+          var active = b.getAttribute('data-font-btn') === size;
+          b.classList.toggle('bg-orange-600', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('text-neutral-500', !active);
+        });
+      });
+    });
+  }
+
+  var copyBtn = document.getElementById('dpi-copy-link');
+  var copyToast = document.getElementById('dpi-copy-toast');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var url = copyBtn.getAttribute('data-url') || window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(function () {});
+      }
+      if (copyToast) {
+        copyToast.classList.remove('hidden');
+        copyToast.classList.add('flex');
+        setTimeout(function () {
+          copyToast.classList.add('hidden');
+          copyToast.classList.remove('flex');
+        }, 2500);
+      }
+    });
+  }
+
+  // 11. Back to Top
+  var topBtn = document.getElementById('dpi-back-to-top');
+  if (topBtn) {
+    topBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  }
+
+  // 12. Sidebar Newsletter Form Feedback
+  var nlForm = document.getElementById('dpi-newsletter-form');
+  var nlMsg = document.getElementById('dpi-newsletter-msg');
+  if (nlForm && nlMsg) {
+    nlForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      nlForm.classList.add('hidden');
+      nlMsg.classList.remove('hidden');
+    });
+  }
+
+  // 13. Sidebar Interactive Readiness Poll
+  var pollBox = document.getElementById('dpi-sidebar-poll');
+  if (pollBox) {
+    var pollBtns = pollBox.querySelectorAll('.dpi-poll-opt');
+    var pollTotalEl = document.getElementById('dpi-poll-total');
+    var pollNote = document.getElementById('dpi-poll-note');
+    var renderPoll = function (votedId) {
+      var total = 0;
+      pollBtns.forEach(function (b) {
+        var v = parseInt(b.getAttribute('data-votes'), 10) || 0;
+        if (b.getAttribute('data-poll-opt') === votedId) v += 1;
+        total += v;
+      });
+      if (pollTotalEl) pollTotalEl.textContent = total + ' votes';
+      pollBtns.forEach(function (b) {
+        var isSel = b.getAttribute('data-poll-opt') === votedId;
+        var v = (parseInt(b.getAttribute('data-votes'), 10) || 0) + (isSel ? 1 : 0);
+        var pct = Math.round((v / Math.max(total, 1)) * 100);
+        b.disabled = true;
+        b.classList.toggle('border-orange-600', isSel);
+        var pctEl = b.querySelector('.dpi-poll-pct');
+        var barEl = b.querySelector('.dpi-poll-bar');
+        var fillEl = b.querySelector('.dpi-poll-fill');
+        if (pctEl) { pctEl.textContent = pct + '%'; pctEl.classList.remove('hidden'); }
+        if (barEl) barEl.classList.remove('hidden');
+        if (fillEl) fillEl.style.width = pct + '%';
+      });
+      if (pollNote) {
+        pollNote.textContent = '✓ Your response has been logged into the community tally.';
+        pollNote.classList.add('text-emerald-600', 'font-bold');
+      }
+    };
+    try {
+      var prevVote = localStorage.getItem('dpi_poll_vote');
+      if (prevVote) renderPoll(prevVote);
+    } catch (e) {}
+    pollBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-poll-opt');
+        try { localStorage.setItem('dpi_poll_vote', id); } catch (e) {}
+        renderPoll(id);
+      });
+    });
+  }
+})();

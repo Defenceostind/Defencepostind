@@ -1,0 +1,18 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Dependencies & build caches
+node_modules/
+
+# Never commit backups, dumps, or secrets
+*.zip
+*.tar.gz
+*.sql
+*.env
+.env*
+wp-config.php

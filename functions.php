@@ -1,0 +1,565 @@
+<?php
+/**
+ * DefencePostInd Theme Functions & Setup
+ *
+ * @package DefencePostInd
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'DPI_THEME_VERSION', '2.1.6' );
+
+/**
+ * Core theme setup.
+ */
+function defencepostind_setup() {
+	add_theme_support( 'title-tag' );
+	add_theme_support( 'post-thumbnails' );
+	add_theme_support( 'automatic-feed-links' );
+	add_theme_support( 'responsive-embeds' );
+	add_theme_support( 'align-wide' );
+	add_theme_support( 'wp-block-styles' );
+	add_theme_support(
+		'html5',
+		array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script' )
+	);
+	add_theme_support(
+		'custom-logo',
+		array(
+			'height'      => 80,
+			'width'       => 320,
+			'flex-height' => true,
+			'flex-width'  => true,
+		)
+	);
+
+	register_nav_menus(
+		array(
+			'primary' => __( 'Primary Navbar Menu', 'defencepostind' ),
+			'footer'  => __( 'Footer Editorial Links', 'defencepostind' ),
+		)
+	);
+}
+add_action( 'after_setup_theme', 'defencepostind_setup' );
+
+/**
+ * Enqueue compiled Tailwind CSS and deferred vanilla JS (Google Fonts loaded non-blocking in wp_head).
+ */
+function defencepostind_assets() {
+	wp_enqueue_style(
+		'defencepostind-tailwind',
+		get_template_directory_uri() . '/assets/css/theme.css',
+		array(),
+		DPI_THEME_VERSION
+	);
+
+	wp_enqueue_style(
+		'defencepostind-style',
+		get_stylesheet_uri(),
+		array( 'defencepostind-tailwind' ),
+		DPI_THEME_VERSION
+	);
+
+	wp_enqueue_script(
+		'defencepostind-script',
+		get_template_directory_uri() . '/assets/js/theme.js',
+		array(),
+		DPI_THEME_VERSION,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
+
+	if ( is_singular() && comments_open() && get_option( 'thread_comments' ) ) {
+		wp_enqueue_script( 'comment-reply' );
+	}
+}
+add_action( 'wp_enqueue_scripts', 'defencepostind_assets', 99 );
+
+/**
+ * Remove unnecessary WP emoji scripts on frontend to save main-thread time & requests.
+ */
+function defencepostind_cleanup_head() {
+	remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
+	remove_action( 'wp_print_styles', 'print_emoji_styles' );
+}
+add_action( 'init', 'defencepostind_cleanup_head' );
+
+/**
+ * Head optimizations: pre-paint dark mode, meta description, non-blocking Google Fonts, LCP hero preload.
+ */
+function defencepostind_inline_theme_init() {
+	// 1. Dynamic SEO meta description (skip if a dedicated SEO plugin handles it).
+	if ( ! defined( 'WPSEO_VERSION' ) && ! defined( 'RANK_MATH_VERSION' ) && ! defined( 'AIOSEO_VERSION' ) ) {
+		$desc = '';
+		if ( is_singular() ) {
+			$desc = wp_strip_all_tags( get_the_excerpt() );
+		} elseif ( is_category() || is_tag() ) {
+			$desc = wp_strip_all_tags( term_description() );
+		}
+		if ( empty( $desc ) ) {
+			$desc = "India's authoritative defence and national security platform delivering tactical intelligence, aerospace analysis, weapon system reviews, defence quizzes, and strategic geopolitical dispatches.";
+		}
+		echo '<meta name="description" content="' . esc_attr( wp_trim_words( $desc, 28, '...' ) ) . '">' . "\n";
+	}
+
+	// 2. Non-blocking Google Fonts with preconnect.
+	$fonts_url = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap';
+	echo '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
+	echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
+	echo '<link rel="preload" as="style" href="' . esc_url( $fonts_url ) . '">' . "\n";
+	echo '<link rel="stylesheet" href="' . esc_url( $fonts_url ) . '" media="print" onload="this.media=\'all\'">' . "\n";
+	echo '<noscript><link rel="stylesheet" href="' . esc_url( $fonts_url ) . '"></noscript>' . "\n";
+
+	// 3. Preload LCP Hero image on homepage for instant discovery.
+	if ( ( is_home() || is_front_page() ) && ! is_paged() ) {
+		$sticky = get_option( 'sticky_posts' );
+		$lcp    = get_posts(
+			array(
+				'post__in'            => ! empty( $sticky ) && is_array( $sticky ) ? $sticky : array(),
+				'posts_per_page'      => 1,
+				'ignore_sticky_posts' => 1,
+				'post_status'         => 'publish',
+				'fields'              => 'ids',
+			)
+		);
+		if ( ! empty( $lcp ) ) {
+			$lcp_img = defencepostind_post_image_url( $lcp[0], 'full' );
+			echo '<link rel="preload" as="image" href="' . esc_url( $lcp_img ) . '" fetchpriority="high">' . "\n";
+		}
+	}
+
+	// 4. Pre-paint dark mode class.
+	echo "<script>(function(){try{var t=localStorage.getItem('newsgo_theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}}catch(e){}})();</script>\n";
+}
+add_action( 'wp_head', 'defencepostind_inline_theme_init', 1 );
+
+/**
+ * Register widget areas (Sidebar for quiz/poll/ad widgets + Header Ad Slot).
+ */
+function defencepostind_widgets_init() {
+	register_sidebar(
+		array(
+			'name'          => __( 'Primary Sidebar', 'defencepostind' ),
+			'id'            => 'primary-sidebar',
+			'description'   => __( 'Add Quiz widgets, Polls, Newsletter forms, or Ad blocks here.', 'defencepostind' ),
+			'before_widget' => '<div id="%1$s" class="dpi-sidebar-widget shadow-sm %2$s">',
+			'after_widget'  => '</div>',
+			'before_title'  => '<h3 class="widget-title text-[#111827] dark:text-white tracking-tight">',
+			'after_title'   => '</h3>',
+		)
+	);
+
+	register_sidebar(
+		array(
+			'name'          => __( 'Header Leaderboard Ad Slot', 'defencepostind' ),
+			'id'            => 'header-ad-slot',
+			'description'   => __( 'Optional custom HTML / AdSense banner for the Header Ad Space tab.', 'defencepostind' ),
+			'before_widget' => '<div id="%1$s" class="w-full %2$s">',
+			'after_widget'  => '</div>',
+			'before_title'  => '<span class="screen-reader-text">',
+			'after_title'   => '</span>',
+		)
+	);
+}
+add_action( 'widgets_init', 'defencepostind_widgets_init' );
+
+/**
+ * Auto-create the 8 DefencePostInd categories on theme activation if missing.
+ */
+function defencepostind_create_default_categories() {
+	$desks = defencepostind_default_desks();
+	foreach ( $desks as $slug => $meta ) {
+		if ( ! term_exists( $slug, 'category' ) ) {
+			wp_insert_term(
+				$meta['label'],
+				'category',
+				array( 'slug' => $slug )
+			);
+		}
+	}
+}
+add_action( 'after_switch_theme', 'defencepostind_create_default_categories' );
+
+/**
+ * Sanitize checkbox Customizer setting.
+ */
+function defencepostind_sanitize_checkbox( $val ) {
+	return ! empty( $val ) ? 1 : 0;
+}
+
+/**
+ * Customizer panel & controls for Hero, Sidebar, Community, Poll, Stocks & Expo.
+ */
+function defencepostind_customize_register( $wp_customize ) {
+	$wp_customize->add_panel(
+		'defencepostind_panel',
+		array(
+			'title'       => __( 'DefencePostInd Settings', 'defencepostind' ),
+			'description' => __( 'Manage Hero Slider, Sidebar cards, Social Community counts/links, Readiness Poll, Defense Stocks, and Defense Expo without editing code.', 'defencepostind' ),
+			'priority'    => 30,
+		)
+	);
+
+	$sections = array(
+		'defencepostind_settings'    => __( 'Hero Slider & General', 'defencepostind' ),
+		'defencepostind_sidebar'     => __( 'Sidebar Cards & Community', 'defencepostind' ),
+		'defencepostind_engagement'  => __( 'Sidebar Poll & Newsletter', 'defencepostind' ),
+		'defencepostind_header_desk' => __( 'Header Stocks & Defense Expo', 'defencepostind' ),
+	);
+	foreach ( $sections as $sec_id => $sec_title ) {
+		$wp_customize->add_section(
+			$sec_id,
+			array(
+				'title' => $sec_title,
+				'panel' => 'defencepostind_panel',
+			)
+		);
+	}
+
+	$default_stocks = "HAL (NSE) | ₹4,820.50 | +2.85%\nBEL (NSE) | ₹318.40 | +1.92%\nMAZDOCK | ₹5,145.00 | +3.40%\nBDL (NSE) | ₹1,495.20 | +2.10%\nLMT (US) | $586.40 | +0.88%";
+
+	// Format: key => array( section, label, default, type, description )
+	$controls = array(
+		// 1. Hero Slider & General
+		'dpi_defcon_label'          => array( 'defencepostind_settings', 'DEFCON Status Label', 'DEFCON: NORMAL', 'text', '' ),
+		'dpi_hero_show'             => array( 'defencepostind_settings', 'Show Hero Slider on Homepage', 1, 'checkbox', '' ),
+		'dpi_hero_count'            => array( 'defencepostind_settings', 'Max Hero Slides (1-6)', 4, 'number', 'Sticky posts appear first; if none are sticky, latest posts are shown.' ),
+		'dpi_hero_badge'            => array( 'defencepostind_settings', 'Hero Top Badge Label', 'Featured Strategic Report', 'text', '' ),
+		'dpi_hero_author_subtitle'  => array( 'defencepostind_settings', 'Hero Author Subtitle', 'DefencePostInd Editorial Desk', 'text', '' ),
+		'dpi_ad_cta_url'            => array( 'defencepostind_settings', 'Book Ad Slot Contact URL', '', 'url', 'Leave blank to link to /contact/.' ),
+
+		// 2. Sidebar Cards & Community
+		'dpi_show_community'        => array( 'defencepostind_sidebar', 'Show Strategic Community Card', 1, 'checkbox', '' ),
+		'dpi_community_badge'       => array( 'defencepostind_sidebar', 'Community Readers Badge', '500K+ READERS', 'text', '' ),
+		'dpi_social_twitter'        => array( 'defencepostind_sidebar', 'X / Twitter URL', 'https://twitter.com', 'url', 'Leave blank to hide this social tile.' ),
+		'dpi_social_twitter_count'  => array( 'defencepostind_sidebar', 'X / Twitter Count', '140K', 'text', '' ),
+		'dpi_social_twitter_label'  => array( 'defencepostind_sidebar', 'X / Twitter Subtitle', 'X / Intel Wire', 'text', '' ),
+		'dpi_social_youtube'        => array( 'defencepostind_sidebar', 'YouTube URL', 'https://youtube.com', 'url', 'Leave blank to hide this social tile.' ),
+		'dpi_social_youtube_count'  => array( 'defencepostind_sidebar', 'YouTube Count', '280K', 'text', '' ),
+		'dpi_social_youtube_label'  => array( 'defencepostind_sidebar', 'YouTube Subtitle', 'Warfare Docs', 'text', '' ),
+		'dpi_social_facebook'       => array( 'defencepostind_sidebar', 'Facebook URL', 'https://facebook.com', 'url', 'Leave blank to hide this social tile.' ),
+		'dpi_social_facebook_count' => array( 'defencepostind_sidebar', 'Facebook Count', '95K', 'text', '' ),
+		'dpi_social_facebook_label' => array( 'defencepostind_sidebar', 'Facebook Subtitle', 'Veterans Desk', 'text', '' ),
+		'dpi_social_instagram'      => array( 'defencepostind_sidebar', 'Instagram URL', 'https://instagram.com', 'url', 'Leave blank to hide this social tile.' ),
+		'dpi_social_instagram_count'=> array( 'defencepostind_sidebar', 'Instagram Count', '115K', 'text', '' ),
+		'dpi_social_instagram_label'=> array( 'defencepostind_sidebar', 'Instagram Subtitle', 'Visual Feed', 'text', '' ),
+		'dpi_show_top_dossiers'     => array( 'defencepostind_sidebar', 'Show Top Strategic Dossiers Card', 1, 'checkbox', '' ),
+		'dpi_top_dossiers_count'    => array( 'defencepostind_sidebar', 'Top Dossiers Count (1-10)', 5, 'number', '' ),
+		'dpi_show_newsletter'       => array( 'defencepostind_sidebar', 'Show Daily Dispatch Newsletter Card', 1, 'checkbox', '' ),
+		'dpi_show_poll'             => array( 'defencepostind_sidebar', 'Show Strategic Readiness Poll Card', 1, 'checkbox', '' ),
+		'dpi_show_tags'             => array( 'defencepostind_sidebar', 'Show Key Weapon Systems & Tags Card', 1, 'checkbox', '' ),
+
+		// 3. Sidebar Poll & Newsletter
+		'dpi_nl_heading'            => array( 'defencepostind_engagement', 'Newsletter Heading', 'Receive the daily 06:00 Military & Aerospace intelligence briefing.', 'text', '' ),
+		'dpi_nl_subtext'            => array( 'defencepostind_engagement', 'Newsletter Description', 'Join 85,000+ defense officials, strategists, aerospace engineers, and industry leaders worldwide.', 'textarea', '' ),
+		'dpi_poll_question'         => array( 'defencepostind_engagement', 'Poll Question', 'Which next-generation platform is most critical for multi-domain deterrence by 2030?', 'textarea', '' ),
+		'dpi_poll_opt_1'            => array( 'defencepostind_engagement', 'Poll Option 1', 'AMCA 5.5-Gen Stealth Multi-Role Combat Fighter', 'text', 'Leave any option blank to hide it.' ),
+		'dpi_poll_votes_1'          => array( 'defencepostind_engagement', 'Poll Option 1 Starting Votes', 4120, 'number', '' ),
+		'dpi_poll_opt_2'            => array( 'defencepostind_engagement', 'Poll Option 2', 'Project 75-Alpha Indigenous Nuclear Attack Submarines (SSN)', 'text', '' ),
+		'dpi_poll_votes_2'          => array( 'defencepostind_engagement', 'Poll Option 2 Starting Votes', 2780, 'number', '' ),
+		'dpi_poll_opt_3'            => array( 'defencepostind_engagement', 'Poll Option 3', 'Long-Range Directed Energy Weapons (Laser/Microwave DEWs)', 'text', '' ),
+		'dpi_poll_votes_3'          => array( 'defencepostind_engagement', 'Poll Option 3 Starting Votes', 1240, 'number', '' ),
+		'dpi_poll_opt_4'            => array( 'defencepostind_engagement', 'Poll Option 4', 'Multi-Tier National Air Defense & BMD Shield (Project Kusha)', 'text', '' ),
+		'dpi_poll_votes_4'          => array( 'defencepostind_engagement', 'Poll Option 4 Starting Votes', 800, 'number', '' ),
+
+		// 4. Header Stocks & Defense Expo
+		'dpi_stocks_lines'          => array( 'defencepostind_header_desk', 'Defense Stocks (one per line)', $default_stocks, 'textarea', 'Format: Name | Price | Change (e.g. HAL (NSE) | ₹4,820.50 | +2.85%). Negative changes like -1.10% show in red.' ),
+		'dpi_expo_badge'            => array( 'defencepostind_header_desk', 'Defense Expo Badge', 'Strategic Partner', 'text', '' ),
+		'dpi_expo_title'            => array( 'defencepostind_header_desk', 'Defense Expo Title', 'DefExpo & Aero India Strategic Industry Summit 2026', 'text', '' ),
+		'dpi_expo_desc'             => array( 'defencepostind_header_desk', 'Defense Expo Summary', 'Showcasing next-generation indigenous aerospace platforms, unmanned systems, and naval technologies.', 'textarea', '' ),
+		'dpi_expo_cta_label'        => array( 'defencepostind_header_desk', 'Defense Expo Button Label', 'Read Special Dossier', 'text', '' ),
+		'dpi_expo_cta_url'          => array( 'defencepostind_header_desk', 'Defense Expo Button URL', '', 'url', 'Leave blank to link to your latest article.' ),
+	);
+
+	foreach ( $controls as $key => $cfg ) {
+		$type     = $cfg[3];
+		$sanitize = 'sanitize_text_field';
+		if ( 'url' === $type ) {
+			$sanitize = 'esc_url_raw';
+		} elseif ( 'checkbox' === $type ) {
+			$sanitize = 'defencepostind_sanitize_checkbox';
+		} elseif ( 'number' === $type ) {
+			$sanitize = 'absint';
+		} elseif ( 'textarea' === $type ) {
+			$sanitize = 'sanitize_textarea_field';
+		}
+
+		$wp_customize->add_setting(
+			$key,
+			array(
+				'default'           => $cfg[2],
+				'sanitize_callback' => $sanitize,
+			)
+		);
+		$wp_customize->add_control(
+			$key,
+			array(
+				'label'       => $cfg[1],
+				'description' => $cfg[4],
+				'section'     => $cfg[0],
+				'type'        => $type,
+			)
+		);
+	}
+}
+add_action( 'customize_register', 'defencepostind_customize_register' );
+
+/**
+ * Default 8 Defense Desks registry matching Navbar.tsx & newsUtils.ts.
+ */
+function defencepostind_default_desks() {
+	return array(
+		'aerospace'         => array(
+			'label'      => 'Aerospace & Air Power',
+			'nav_label'  => 'Aerospace',
+			'short'      => 'Air Power',
+			'footer'     => 'Aerospace & Combat Jets',
+			'icon'       => 'plane',
+			'badge'      => 'bg-sky-600 text-white',
+			'color'      => 'text-sky-500 dark:text-sky-400',
+			'photo'      => 'stealth-fighter-amca.jpg',
+			'class_tag'  => 'TECHNICAL DOSSIER',
+		),
+		'naval'             => array(
+			'label'      => 'Naval & Maritime',
+			'nav_label'  => 'Naval Power',
+			'short'      => 'Naval',
+			'footer'     => 'Naval Power & Subs',
+			'icon'       => 'anchor',
+			'badge'      => 'bg-blue-700 text-white',
+			'color'      => 'text-blue-500 dark:text-blue-400',
+			'photo'      => 'naval-submarine-stealth.jpg',
+			'class_tag'  => 'STRATEGIC BRIEF',
+		),
+		'land-forces'       => array(
+			'label'      => 'Land Forces & Armor',
+			'nav_label'  => 'Land Forces',
+			'short'      => 'Armor',
+			'footer'     => 'Land Forces & Armor',
+			'icon'       => 'shield',
+			'badge'      => 'bg-emerald-700 text-white',
+			'color'      => 'text-emerald-500 dark:text-emerald-400',
+			'photo'      => 'mountain-light-tank.jpg',
+			'class_tag'  => 'TECHNICAL DOSSIER',
+		),
+		'strategic-affairs' => array(
+			'label'      => 'Geopolitics & Strategy',
+			'nav_label'  => 'Geopolitics',
+			'short'      => 'Strategy',
+			'footer'     => 'Strategic Geopolitics',
+			'icon'       => 'globe',
+			'badge'      => 'bg-rose-600 text-white',
+			'color'      => 'text-rose-500 dark:text-rose-400',
+			'photo'      => 'air-defense-missile.jpg',
+			'class_tag'  => 'STRATEGIC BRIEF',
+		),
+		'defence-tech'      => array(
+			'label'      => 'Defense Tech & Cyber',
+			'nav_label'  => 'Defense Tech & EW',
+			'short'      => 'Tech/EW',
+			'footer'     => 'Defense Tech & EW',
+			'icon'       => 'cpu',
+			'badge'      => 'bg-purple-600 text-white',
+			'color'      => 'text-purple-500 dark:text-purple-400',
+			'photo'      => 'tactical-drone-tech.jpg',
+			'class_tag'  => 'TECHNICAL DOSSIER',
+		),
+		'procurement'       => array(
+			'label'      => 'Procurement & Industry',
+			'nav_label'  => 'Procurement & Deals',
+			'short'      => 'Deals',
+			'footer'     => 'Deals & Procurement',
+			'icon'       => 'factory',
+			'badge'      => 'bg-amber-600 text-white',
+			'color'      => 'text-amber-500 dark:text-amber-400',
+			'photo'      => 'aircraft-carrier-fleet.jpg',
+			'class_tag'  => 'PROCUREMENT REPORT',
+		),
+		'space-defence'     => array(
+			'label'      => 'Space Defense',
+			'nav_label'  => 'Space Defense',
+			'short'      => 'Space',
+			'footer'     => 'Space Defense',
+			'icon'       => 'satellite',
+			'badge'      => 'bg-indigo-600 text-white',
+			'color'      => 'text-indigo-500 dark:text-indigo-400',
+			'photo'      => 'military-satellite-orbit.jpg',
+			'class_tag'  => 'STRATEGIC BRIEF',
+		),
+	);
+}
+
+/**
+ * Get category badge, classification & fallback photo metadata for a post.
+ */
+function defencepostind_get_post_category_meta( $post_id = null ) {
+	$cats  = get_the_category( $post_id );
+	$desks = defencepostind_default_desks();
+
+	if ( ! empty( $cats ) ) {
+		$primary = $cats[0];
+		$slug    = $primary->slug;
+		if ( isset( $desks[ $slug ] ) ) {
+			return array(
+				'name'      => $primary->name,
+				'slug'      => $slug,
+				'url'       => get_category_link( $primary->term_id ),
+				'badge'     => $desks[ $slug ]['badge'],
+				'photo'     => $desks[ $slug ]['photo'],
+				'class_tag' => $desks[ $slug ]['class_tag'],
+			);
+		}
+		return array(
+			'name'      => $primary->name,
+			'slug'      => $slug,
+			'url'       => get_category_link( $primary->term_id ),
+			'badge'     => 'bg-orange-600 text-white',
+			'photo'     => 'stealth-fighter-amca.jpg',
+			'class_tag' => 'STRATEGIC BRIEF',
+		);
+	}
+
+	return array(
+		'name'      => __( 'Strategic Brief', 'defencepostind' ),
+		'slug'      => 'strategic-affairs',
+		'url'       => home_url( '/' ),
+		'badge'     => 'bg-orange-600 text-white',
+		'photo'     => 'stealth-fighter-amca.jpg',
+		'class_tag' => 'STRATEGIC BRIEF',
+	);
+}
+
+/**
+ * Get post featured image URL or matching bundled domain photo fallback.
+ */
+function defencepostind_post_image_url( $post_id = null, $size = 'large' ) {
+	$post_id = $post_id ? $post_id : get_the_ID();
+	$thumb   = get_the_post_thumbnail_url( $post_id, $size );
+	if ( $thumb ) {
+		return $thumb;
+	}
+	$cat = defencepostind_get_post_category_meta( $post_id );
+	return get_template_directory_uri() . '/assets/images/photos/' . $cat['photo'];
+}
+
+/**
+ * Estimate reading time from post content.
+ */
+function defencepostind_read_time( $post_id = null ) {
+	$content = get_post_field( 'post_content', $post_id ? $post_id : get_the_ID() );
+	$words   = str_word_count( wp_strip_all_tags( (string) $content ) );
+	$minutes = max( 1, (int) ceil( $words / 210 ) );
+	return sprintf( '%d min read', $minutes );
+}
+
+/**
+ * Lightweight post view counter stored in post meta.
+ * shortcut: increments on single post pageviews without bot filtering, upgrade to a dedicated analytics plugin if high-traffic page caching is enabled.
+ */
+function defencepostind_track_views() {
+	if ( ! is_singular( 'post' ) || is_admin() ) {
+		return;
+	}
+	$post_id = get_queried_object_id();
+	if ( ! $post_id ) {
+		return;
+	}
+	$views = (int) get_post_meta( $post_id, '_dpi_views', true );
+	update_post_meta( $post_id, '_dpi_views', $views + 1 );
+}
+add_action( 'wp_head', 'defencepostind_track_views' );
+
+function defencepostind_get_views( $post_id = null ) {
+	$post_id = $post_id ? $post_id : get_the_ID();
+	$views   = (int) get_post_meta( $post_id, '_dpi_views', true );
+	if ( $views >= 1000000 ) {
+		return number_format( $views / 1000000, 1 ) . 'M';
+	}
+	if ( $views >= 1000 ) {
+		return number_format( $views / 1000, 1 ) . 'K';
+	}
+	return (string) max( 1, $views );
+}
+
+/**
+ * Relative time helper matching DefencePostInd's "2h ago" / date format.
+ */
+function defencepostind_time_ago( $post_id = null ) {
+	$timestamp = get_post_time( 'U', true, $post_id );
+	$diff      = time() - $timestamp;
+	if ( $diff < 7 * DAY_IN_SECONDS ) {
+		return human_time_diff( $timestamp, time() ) . ' ago';
+	}
+	return get_the_date( 'M j, Y', $post_id );
+}
+
+/**
+ * Inline Lucide-style SVG icons (zero external icon-font bloat).
+ */
+function defencepostind_icon( $name, $class = 'w-4 h-4' ) {
+	$icons = array(
+		'clock'       => '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+		'search'      => '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+		'moon'        => '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+		'sun'         => '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+		'shuffle'     => '<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>',
+		'bookmark'    => '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+		'heart'       => '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+		'flame'       => '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+		'list'        => '<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',
+		'grid'        => '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+		'chev-left'   => '<path d="m15 18-6-6 6-6"/>',
+		'chev-right'  => '<path d="m9 18 6-6-6-6"/>',
+		'arrow-up'    => '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+		'arrow-ne'    => '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+		'arrow-left'  => '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+		'arrow-right' => '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+		'eye'         => '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+		'message'     => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+		'shield'      => '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+		'radio'       => '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>',
+		'trending'    => '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+		'tag'         => '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+		'share'       => '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>',
+		'megaphone'   => '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+		'zap'         => '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+		'sparkles'    => '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+		'x'           => '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+		'facebook'    => '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>',
+		'twitter'     => '<path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/>',
+		'youtube'     => '<path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/>',
+		'instagram'   => '<rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>',
+		'ext'         => '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+		'award'       => '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+		'archive'     => '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+		'radar'       => '<path d="M19.07 4.93A10 10 0 0 0 6.99 3.34"/><path d="M4 6h.01"/><path d="M2.29 9.62A10 10 0 1 0 21.31 8.35"/><path d="M16.24 7.76A6 6 0 1 0 8.23 16.67"/><path d="M12 18h.01"/><path d="M17.99 11.66A6 6 0 0 1 15.77 16.67"/><circle cx="12" cy="12" r="2"/><path d="m13.41 10.59 5.66-5.66"/>',
+		'plane'       => '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+		'anchor'      => '<path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><circle cx="12" cy="5" r="3"/>',
+		'globe'       => '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+		'cpu'         => '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
+		'factory'     => '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
+		'satellite'   => '<path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/>',
+		'crosshair'   => '<circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/>',
+		'cloud-sun'   => '<path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
+		'mail'        => '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+		'bar-chart'   => '<line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/>',
+		'check'       => '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>',
+		'map-pin'     => '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+		'info'        => '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+		'send'        => '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+	);
+
+	if ( ! isset( $icons[ $name ] ) ) {
+		return '';
+	}
+
+	return sprintf(
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="%s" aria-hidden="true">%s</svg>',
+		esc_attr( $class ),
+		$icons[ $name ]
+	);
+}

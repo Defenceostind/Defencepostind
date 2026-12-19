@@ -1,0 +1,67 @@
+<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="shieldShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.8" />
+    </filter>
+    <linearGradient id="shieldBgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="50%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#020617" />
+    </linearGradient>
+    <linearGradient id="shieldRimGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#94A3B8" />
+      <stop offset="50%" stop-color="#F97316" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+    <linearGradient id="shieldTextGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="35%" stop-color="#FED7AA" />
+      <stop offset="50%" stop-color="#FB923C" />
+      <stop offset="75%" stop-color="#EA580C" />
+      <stop offset="100%" stop-color="#9A3412" />
+    </linearGradient>
+  </defs>
+
+  <g filter="url(#shieldShadow)">
+    <!-- Outer Shield Plate -->
+    <polygon
+      points="60,6 108,20 108,76 60,114 12,76 12,20"
+      fill="url(#shieldBgGrad)"
+      stroke="url(#shieldRimGrad)"
+      stroke-width="4.5"
+      stroke-linejoin="round"
+    />
+    <!-- Inset Shield Plate -->
+    <polygon
+      points="60,15 98,26 98,72 60,103 22,72 22,26"
+      fill="#080B12"
+      stroke="#334155"
+      stroke-width="1.8"
+    />
+
+    <!-- DPI Monogram -->
+    <text
+      x="60"
+      y="64"
+      text-anchor="middle"
+      fill="url(#shieldTextGrad)"
+      stroke="#000000"
+      stroke-width="2"
+      paint-order="stroke fill"
+      font-weight="900"
+      font-size="31"
+      font-family="'Oswald', 'Arial Narrow', 'Arial Black', sans-serif"
+      letter-spacing="1px"
+    >
+      DPI
+    </text>
+
+    <!-- Star & Target Indicators -->
+    <polygon
+      points="60,78 63,84 70,84 64,88 66,94 60,90 54,94 56,88 50,84 57,84"
+      fill="#F97316"
+    />
+    <line x1="28" y1="87" x2="48" y2="87" stroke="#64748B" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="72" y1="87" x2="92" y2="87" stroke="#64748B" stroke-width="1.5" stroke-linecap="round" />
+  </g>
+</svg>
