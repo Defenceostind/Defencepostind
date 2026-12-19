@@ -876,6 +876,94 @@ function defencepostind_render_command_dashboard() {
 					</div>
 				</details>
 
+				<!-- B7. Content Quality Alerts -->
+				<?php
+				$qa_items        = array();
+				$qa_no_img       = 0;
+				$qa_no_excerpt   = 0;
+				$qa_uncat        = 0;
+				$qa_short        = 0;
+				foreach ( $data['recentPosts'] as $qp ) {
+					$flags = array();
+					if ( ! has_post_thumbnail( $qp->ID ) ) {
+						$flags[] = array( 'label' => __( 'No Featured Image', 'defencepostind' ), 'cls' => 'is-red' );
+						++$qa_no_img;
+					}
+					if ( '' === trim( (string) $qp->post_excerpt ) ) {
+						$flags[] = array( 'label' => __( 'No Excerpt', 'defencepostind' ), 'cls' => 'is-amber' );
+						++$qa_no_excerpt;
+					}
+					$q_cats     = wp_get_post_categories( $qp->ID, array( 'fields' => 'slugs' ) );
+					$real_cats  = is_array( $q_cats ) ? array_values( array_diff( $q_cats, array( 'uncategorized' ) ) ) : array();
+					if ( empty( $real_cats ) ) {
+						$flags[] = array( 'label' => __( 'Uncategorized', 'defencepostind' ), 'cls' => 'is-purple' );
+						++$qa_uncat;
+					}
+					if ( 'publish' === $qp->post_status ) {
+						$word_cnt = str_word_count( wp_strip_all_tags( (string) $qp->post_content ) );
+						if ( $word_cnt < 150 ) {
+							$flags[] = array( 'label' => sprintf( __( 'Short (%dw)', 'defencepostind' ), $word_cnt ), 'cls' => 'is-slate' );
+							++$qa_short;
+						}
+					}
+					if ( ! empty( $flags ) ) {
+						$qa_items[] = array(
+							'post'  => $qp,
+							'flags' => $flags,
+						);
+					}
+				}
+				$qa_count = count( $qa_items );
+				?>
+				<details class="dpi-cmd-acc-card">
+					<summary class="dpi-cmd-acc-head">
+						<div class="dpi-cmd-acc-title">
+							<span class="dashicons dashicons-flag"></span>
+							<span><?php esc_html_e( 'Content Quality Alerts', 'defencepostind' ); ?></span>
+						</div>
+						<div class="dpi-cmd-acc-right">
+							<?php if ( $qa_count > 0 ) : ?>
+								<span class="dpi-cmd-acc-pill is-warn-pill"><?php echo (int) $qa_count; ?> <?php echo 1 === $qa_count ? esc_html__( 'Post Flagged', 'defencepostind' ) : esc_html__( 'Posts Flagged', 'defencepostind' ); ?></span>
+							<?php else : ?>
+								<span class="dpi-cmd-acc-pill is-live-pill-soft">&#10003; <?php esc_html_e( 'All Clean', 'defencepostind' ); ?></span>
+							<?php endif; ?>
+							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+						</div>
+					</summary>
+					<div class="dpi-cmd-acc-body">
+						<div class="dpi-qa-alert-summary">
+							<span class="dpi-qa-flag is-red"><?php echo (int) $qa_no_img; ?> <?php esc_html_e( 'No Image', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-amber"><?php echo (int) $qa_no_excerpt; ?> <?php esc_html_e( 'No Excerpt', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-purple"><?php echo (int) $qa_uncat; ?> <?php esc_html_e( 'Uncategorized', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-slate"><?php echo (int) $qa_short; ?> <?php esc_html_e( 'Short (<150w)', 'defencepostind' ); ?></span>
+						</div>
+
+						<div class="dpi-cmd-list dpi-cmd-list-vscroll">
+							<?php if ( empty( $qa_items ) ) : ?>
+								<p class="dpi-cmd-muted" style="margin:4px 0;color:#15803d;font-weight:600;">&#10003; <?php esc_html_e( 'Every dispatch has a Featured Image, Excerpt, Defence Desk category, and solid length!', 'defencepostind' ); ?></p>
+							<?php else : ?>
+								<?php foreach ( $qa_items as $qai ) : ?>
+									<?php $qp = $qai['post']; ?>
+									<div class="dpi-cmd-row">
+										<div class="dpi-cmd-row-main">
+											<a href="<?php echo esc_url( get_edit_post_link( $qp->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $qp->post_title ? $qp->post_title : '(Untitled)' ); ?></a>
+											<div class="dpi-qa-flag-row">
+												<span class="dpi-cmd-status is-<?php echo esc_attr( $qp->post_status ); ?>"><?php echo esc_html( ucfirst( $qp->post_status ) ); ?></span>
+												<?php foreach ( $qai['flags'] as $fl ) : ?>
+													<span class="dpi-qa-flag <?php echo esc_attr( $fl['cls'] ); ?>"><?php echo esc_html( $fl['label'] ); ?></span>
+												<?php endforeach; ?>
+											</div>
+										</div>
+										<div class="dpi-cmd-row-actions">
+											<a href="<?php echo esc_url( get_edit_post_link( $qp->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Fix &rarr;', 'defencepostind' ); ?></a>
+										</div>
+									</div>
+								<?php endforeach; ?>
+							<?php endif; ?>
+						</div>
+					</div>
+				</details>
+
 				<details class="dpi-cmd-acc-card">
 					<summary class="dpi-cmd-acc-head">
 						<div class="dpi-cmd-acc-title">

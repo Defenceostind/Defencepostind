@@ -1117,3 +1117,44 @@ button.dpi-cmd-dock-tile {
 .dpi-cmt-reply-form.is-hidden {
   display: none;
 }
+
+/* B7. Content Quality Alerts Flags */
+.dpi-qa-alert-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.dpi-qa-flag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+.dpi-qa-flag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.dpi-qa-flag.is-red {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.dpi-qa-flag.is-amber {
+  background: #fef3c7;
+  color: #b45309;
+}
+.dpi-qa-flag.is-purple {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+.dpi-qa-flag.is-slate {
+  background: #e2e8f0;
+  color: #334155;
+}
