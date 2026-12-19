@@ -301,14 +301,16 @@
     loadWeather(false);
   }
 
-  // 4. Header Multipurpose Slot Tabs (Ad Space shown by default; other tabs close back to Ad Space on re-click / outside click / Esc)
+  // 4. Header Multipurpose Slot Tabs (Ad Space default when enabled; otherwise Defense Stocks default)
   var deskWrap = document.getElementById('dpi-header-desk-wrap');
   var slotTabs = document.querySelectorAll('.dpi-slot-tab');
   var slotPanels = document.querySelectorAll('[data-slot-panel]');
-  var activeSlot = 'adSlot';
+  var hasAdSlot = !!document.querySelector('[data-slot-panel="adSlot"]');
+  var defaultSlot = hasAdSlot ? 'adSlot' : 'market';
+  var activeSlot = defaultSlot;
 
   var renderSlot = function (target) {
-    activeSlot = target || 'adSlot';
+    activeSlot = target || defaultSlot;
     slotTabs.forEach(function (t) {
       var active = t.getAttribute('data-slot-tab') === activeSlot;
       t.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -326,11 +328,11 @@
   };
 
   if (slotTabs.length) {
-    renderSlot('adSlot');
+    renderSlot(defaultSlot);
     slotTabs.forEach(function (tab) {
       tab.addEventListener('click', function () {
         var target = tab.getAttribute('data-slot-tab');
-        var next = activeSlot === target ? 'adSlot' : target;
+        var next = activeSlot === target ? defaultSlot : target;
         renderSlot(next);
         if (next === 'market' && typeof loadRegionalStocks === 'function') {
           loadRegionalStocks();
@@ -338,13 +340,13 @@
       });
     });
     document.addEventListener('click', function (e) {
-      if (activeSlot !== 'adSlot' && deskWrap && !deskWrap.contains(e.target)) {
-        renderSlot('adSlot');
+      if (activeSlot !== defaultSlot && deskWrap && !deskWrap.contains(e.target)) {
+        renderSlot(defaultSlot);
       }
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && activeSlot !== 'adSlot') {
-        renderSlot('adSlot');
+      if (e.key === 'Escape' && activeSlot !== defaultSlot) {
+        renderSlot(defaultSlot);
       }
     });
   }
