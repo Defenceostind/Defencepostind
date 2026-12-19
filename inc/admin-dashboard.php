@@ -715,6 +715,7 @@ function defencepostind_render_command_dashboard() {
 							<span><?php esc_html_e( 'Editorial Desk & Recent Dispatches', 'defencepostind' ); ?></span>
 						</div>
 						<div class="dpi-cmd-acc-right">
+							<span class="dpi-cmd-acc-pill"><?php echo count( $data['recentPosts'] ); ?> <?php esc_html_e( 'Dispatches', 'defencepostind' ); ?></span>
 							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
 						</div>
 					</summary>
