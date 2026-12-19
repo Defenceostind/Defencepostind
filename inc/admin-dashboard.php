@@ -734,7 +734,10 @@ function defencepostind_render_command_dashboard() {
 								<p class="dpi-cmd-muted"><?php esc_html_e( 'No articles published yet.', 'defencepostind' ); ?></p>
 							<?php else : ?>
 								<?php foreach ( $data['recentPosts'] as $p ) : ?>
-									<?php $p_views = function_exists( 'defencepostind_get_views_raw' ) ? defencepostind_get_views_raw( $p->ID ) : (int) get_post_meta( $p->ID, '_dpi_views', true ); ?>
+									<?php
+									$p_views    = function_exists( 'defencepostind_get_views_raw' ) ? defencepostind_get_views_raw( $p->ID ) : (int) get_post_meta( $p->ID, '_dpi_views', true );
+									$p_comments = (int) get_comments_number( $p->ID );
+									?>
 									<div class="dpi-cmd-row">
 										<div class="dpi-cmd-row-main">
 											<a href="<?php echo esc_url( get_edit_post_link( $p->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $p->post_title ? $p->post_title : '(Untitled)' ); ?></a>
@@ -746,6 +749,11 @@ function defencepostind_render_command_dashboard() {
 													<span class="dashicons dashicons-visibility" style="font-size:13px;width:13px;height:13px;line-height:13px;color:#ea580c;"></span>
 													<?php echo esc_html( number_format_i18n( $p_views ) ); ?> <?php echo 1 === $p_views ? esc_html__( 'view', 'defencepostind' ) : esc_html__( 'views', 'defencepostind' ); ?>
 												</span>
+												<span>&bull;</span>
+												<a href="<?php echo esc_url( admin_url( 'edit-comments.php?p=' . (int) $p->ID ) ); ?>" style="display:inline-flex;align-items:center;gap:3px;font-weight:700;color:#334155;text-decoration:none;" title="<?php esc_attr_e( 'View article comments', 'defencepostind' ); ?>">
+													<span class="dashicons dashicons-admin-comments" style="font-size:13px;width:13px;height:13px;line-height:13px;color:#0284c7;"></span>
+													<?php echo esc_html( number_format_i18n( $p_comments ) ); ?> <?php echo 1 === $p_comments ? esc_html__( 'comment', 'defencepostind' ) : esc_html__( 'comments', 'defencepostind' ); ?>
+												</a>
 											</div>
 										</div>
 										<div class="dpi-cmd-row-actions">
