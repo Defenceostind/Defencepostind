@@ -45,7 +45,7 @@
       });
     }
 
-    // 3. Defense Stocks Engine Controls (API key row & Region watchlist tabs)
+    // 3. Defense Stocks & Newsletter Sync Provider Toggles
     var provSel = document.getElementById('dpi-stocks-provider-select');
     var keyRow = document.getElementById('dpi-stocks-apikey-row');
     if (provSel && keyRow) {
@@ -54,6 +54,16 @@
       };
       provSel.addEventListener('change', syncProv);
       syncProv();
+    }
+
+    var nlProvSel = document.getElementById('dpi-nl-provider-select');
+    var nlSyncRow = document.getElementById('dpi-nl-sync-fields');
+    if (nlProvSel && nlSyncRow) {
+      var syncNlProv = function () {
+        nlSyncRow.classList.toggle('is-hidden', nlProvSel.value === 'none');
+      };
+      nlProvSel.addEventListener('change', syncNlProv);
+      syncNlProv();
     }
 
     var wlTabs = root.querySelectorAll('[data-wl-region]');

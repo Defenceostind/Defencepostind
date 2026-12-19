@@ -135,16 +135,18 @@ $tags = $show_tags ? get_tags( array( 'number' => 14, 'orderby' => 'count', 'ord
 				<?php echo esc_html( get_theme_mod( 'dpi_nl_subtext', 'Join 85,000+ defense officials, strategists, aerospace engineers, and industry leaders worldwide.' ) ); ?>
 			</p>
 			<form id="dpi-newsletter-form" class="flex flex-col gap-2.5">
-				<input type="email" required placeholder="<?php esc_attr_e( 'Enter institutional / personal email...', 'defencepostind' ); ?>" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-neutral-800/90 text-neutral-900 dark:text-white text-xs placeholder-neutral-400 dark:placeholder-neutral-500 border border-slate-200 dark:border-neutral-700 focus:outline-none focus:border-orange-500 transition-colors">
-				<button type="submit" class="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
-					<span><?php esc_html_e( 'Subscribe to Daily Dispatch', 'defencepostind' ); ?></span>
+				<input type="text" id="dpi-nl-hp" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" aria-hidden="true">
+				<input type="email" id="dpi-nl-email" required placeholder="<?php esc_attr_e( 'Enter institutional / personal email...', 'defencepostind' ); ?>" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-neutral-800/90 text-neutral-900 dark:text-white text-xs placeholder-neutral-400 dark:placeholder-neutral-500 border border-slate-200 dark:border-neutral-700 focus:outline-none focus:border-orange-500 transition-colors">
+				<button type="submit" id="dpi-nl-submit" class="w-full py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+					<span id="dpi-nl-btn-text"><?php esc_html_e( 'Subscribe to Daily Dispatch', 'defencepostind' ); ?></span>
 					<?php echo defencepostind_icon( 'arrow-right', 'w-3.5 h-3.5' ); ?>
 				</button>
+				<p id="dpi-newsletter-err" class="hidden text-[11px] font-semibold text-red-600 dark:text-red-400 text-center"></p>
 				<span class="text-[10px] text-neutral-500 text-center"><?php esc_html_e( 'Unclassified Open Source Intelligence. Unsubscribe anytime.', 'defencepostind' ); ?></span>
 			</form>
 			<div id="dpi-newsletter-msg" class="hidden flex items-center gap-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-600 text-emerald-800 dark:text-emerald-300 text-xs font-medium">
 				<?php echo defencepostind_icon( 'check', 'w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0' ); ?>
-				<span><?php esc_html_e( 'Subscribed! Check your inbox for the daily morning dispatch.', 'defencepostind' ); ?></span>
+				<span id="dpi-newsletter-msg-text"><?php esc_html_e( 'Subscribed! Check your inbox for your welcome briefing.', 'defencepostind' ); ?></span>
 			</div>
 		</div>
 	<?php endif; ?>

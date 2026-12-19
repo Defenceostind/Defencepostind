@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.3.5' );
+define( 'DPI_THEME_VERSION', '2.3.6' );
 
 /**
  * Core theme setup.
@@ -94,6 +94,16 @@ function defencepostind_assets() {
 			array(
 				'activeUrl' => esc_url_raw( rest_url( 'dpi-polls/v1/active' ) ),
 				'voteUrl'   => esc_url_raw( rest_url( 'dpi-polls/v1/vote' ) ),
+			)
+		);
+	}
+
+	if ( function_exists( 'defencepostind_nl_get_settings' ) ) {
+		wp_localize_script(
+			'defencepostind-script',
+			'dpiNewsletterConfig',
+			array(
+				'subscribeUrl' => esc_url_raw( rest_url( 'dpi-newsletter/v1/subscribe' ) ),
 			)
 		);
 	}
@@ -595,6 +605,7 @@ function defencepostind_icon( $name, $class = 'w-4 h-4' ) {
 require_once get_template_directory() . '/inc/quiz-arena.php';
 require_once get_template_directory() . '/inc/quiz-live.php';
 require_once get_template_directory() . '/inc/polls.php';
+require_once get_template_directory() . '/inc/newsletter.php';
 require_once get_template_directory() . '/inc/defense-stocks.php';
 require_once get_template_directory() . '/inc/social-counts.php';
 require_once get_template_directory() . '/inc/admin-dashboard.php';

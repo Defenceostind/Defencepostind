@@ -876,14 +876,69 @@
     topBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
   }
 
-  // 12. Sidebar Newsletter Form Feedback
+  // 12. Sidebar Real-Database Newsletter Form (LiteSpeed-safe REST API)
   var nlForm = document.getElementById('dpi-newsletter-form');
   var nlMsg = document.getElementById('dpi-newsletter-msg');
+  var nlMsgText = document.getElementById('dpi-newsletter-msg-text');
+  var nlErr = document.getElementById('dpi-newsletter-err');
+  var nlEmail = document.getElementById('dpi-nl-email');
+  var nlHp = document.getElementById('dpi-nl-hp');
+  var nlSubmit = document.getElementById('dpi-nl-submit');
+  var nlBtnText = document.getElementById('dpi-nl-btn-text');
+  var nlCfg = typeof window.dpiNewsletterConfig === 'object' && window.dpiNewsletterConfig ? window.dpiNewsletterConfig : null;
+
   if (nlForm && nlMsg) {
     nlForm.addEventListener('submit', function (e) {
       e.preventDefault();
-      nlForm.classList.add('hidden');
-      nlMsg.classList.remove('hidden');
+      if (nlErr) {
+        nlErr.textContent = '';
+        nlErr.classList.add('hidden');
+      }
+      var emailVal = nlEmail ? nlEmail.value.trim() : '';
+      if (!emailVal || !nlCfg || !nlCfg.subscribeUrl) return;
+
+      if (nlSubmit) nlSubmit.disabled = true;
+      if (nlBtnText) nlBtnText.textContent = 'Subscribing...';
+
+      fetch(nlCfg.subscribeUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: emailVal,
+          website: nlHp ? nlHp.value : '',
+          source: 'sidebar'
+        })
+      })
+        .then(function (r) {
+          return r.json().then(function (data) {
+            return { ok: r.ok, data: data };
+          });
+        })
+        .then(function (res) {
+          if (nlSubmit) nlSubmit.disabled = false;
+          if (nlBtnText) nlBtnText.textContent = 'Subscribe to Daily Dispatch';
+
+          if (res.ok && res.data && (res.data.status === 'subscribed' || res.data.status === 'already_subscribed')) {
+            if (nlMsgText && res.data.message) nlMsgText.textContent = res.data.message;
+            nlForm.classList.add('hidden');
+            nlMsg.classList.remove('hidden');
+          } else {
+            if (nlErr) {
+              nlErr.textContent = (res.data && res.data.message) || 'Please enter a valid email address.';
+              nlErr.classList.remove('hidden');
+            }
+          }
+        })
+        .catch(function () {
+          if (nlSubmit) nlSubmit.disabled = false;
+          if (nlBtnText) nlBtnText.textContent = 'Subscribe to Daily Dispatch';
+          if (nlErr) {
+            nlErr.textContent = 'Connection error. Please try again.';
+            nlErr.classList.remove('hidden');
+          }
+        });
     });
   }
 

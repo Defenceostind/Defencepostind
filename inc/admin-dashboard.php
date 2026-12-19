@@ -131,6 +131,28 @@ function defencepostind_handle_dashboard_controls_save() {
 		if ( isset( $_POST['dpi_nl_subtext'] ) ) {
 			set_theme_mod( 'dpi_nl_subtext', sanitize_textarea_field( wp_unslash( $_POST['dpi_nl_subtext'] ) ) );
 		}
+		if ( function_exists( 'defencepostind_nl_get_settings' ) ) {
+			$nl_existing = defencepostind_nl_get_settings();
+			$provider    = isset( $_POST['dpi_nl_provider'] ) ? sanitize_key( wp_unslash( $_POST['dpi_nl_provider'] ) ) : 'none';
+			$api_key     = $nl_existing['api_key'];
+			if ( ! empty( $_POST['dpi_nl_clear_api_key'] ) ) {
+				$api_key = '';
+			} elseif ( isset( $_POST['dpi_nl_api_key'] ) && '' !== trim( (string) wp_unslash( $_POST['dpi_nl_api_key'] ) ) ) {
+				$api_key = sanitize_text_field( wp_unslash( $_POST['dpi_nl_api_key'] ) );
+			}
+			$list_id = isset( $_POST['dpi_nl_list_id'] ) ? sanitize_text_field( wp_unslash( $_POST['dpi_nl_list_id'] ) ) : $nl_existing['list_id'];
+
+			update_option(
+				'dpi_newsletter_settings',
+				array(
+					'send_welcome' => ! empty( $_POST['dpi_nl_send_welcome'] ) ? 1 : 0,
+					'provider'     => in_array( $provider, array( 'none', 'brevo', 'mailerlite' ), true ) ? $provider : 'none',
+					'api_key'      => $api_key,
+					'list_id'      => $list_id,
+				),
+				false
+			);
+		}
 	} elseif ( 'social' === $section ) {
 		foreach ( array( 'twitter', 'youtube', 'facebook', 'instagram' ) as $net ) {
 			if ( isset( $_POST[ 'dpi_social_' . $net ] ) ) {
@@ -553,6 +575,9 @@ function defencepostind_render_command_dashboard() {
 
 	$nl_heading   = get_theme_mod( 'dpi_nl_heading', 'Receive the daily 06:00 Military & Aerospace intelligence briefing.' );
 	$nl_subtext   = get_theme_mod( 'dpi_nl_subtext', 'Join 85,000+ defense officials, strategists, aerospace engineers, and industry leaders worldwide.' );
+	$nl_settings  = function_exists( 'defencepostind_nl_get_settings' ) ? defencepostind_nl_get_settings() : array( 'send_welcome' => 1, 'provider' => 'none', 'api_key' => '', 'list_id' => '' );
+	$nl_stats     = function_exists( 'defencepostind_nl_get_stats' ) ? defencepostind_nl_get_stats( 5 ) : array( 'active' => 0, 'unsubscribed' => 0, 'total' => 0, 'recent' => array() );
+	$nl_csv_url   = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_nl_export_csv' ), 'dpi_nl_export_csv' );
 	$active_poll  = function_exists( 'defencepostind_poll_get_payload' ) ? defencepostind_poll_get_payload( 0, '', false ) : null;
 	$all_polls    = post_type_exists( 'dpi_poll' ) ? get_posts(
 		array(
@@ -1018,7 +1043,7 @@ function defencepostind_render_command_dashboard() {
 						</div>
 					</details>
 
-					<!-- Dropdown Card 5: Newsletter -->
+					<!-- Dropdown Card 5: Newsletter (Hybrid Native DB + Optional Brevo/MailerLite Sync) -->
 					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'newsletter' === $active_tab ? 'open' : ''; ?>>
 						<summary class="dpi-cmd-acc-head">
 							<div class="dpi-cmd-acc-title">
@@ -1026,7 +1051,7 @@ function defencepostind_render_command_dashboard() {
 								<span><?php esc_html_e( 'Newsletter', 'defencepostind' ); ?></span>
 							</div>
 							<div class="dpi-cmd-acc-right">
-								<span class="dpi-cmd-acc-pill"><?php esc_html_e( 'Sidebar Card', 'defencepostind' ); ?></span>
+								<span class="dpi-cmd-acc-pill <?php echo $nl_stats['active'] > 0 ? 'is-live-pill-soft' : ''; ?>"><?php echo (int) $nl_stats['active']; ?> <?php esc_html_e( 'Active', 'defencepostind' ); ?></span>
 								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
 							</div>
 						</summary>
@@ -1036,14 +1061,70 @@ function defencepostind_render_command_dashboard() {
 							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
 
 							<div class="dpi-cmd-field-stack">
+								<div class="dpi-stk-head-bar">
+									<div style="min-width:0;">
+										<strong style="font-size:12.5px;"><?php echo (int) $nl_stats['active']; ?> <?php esc_html_e( 'Active Subscribers', 'defencepostind' ); ?></strong>
+										<div class="dpi-cmd-muted" style="font-size:11px;"><?php echo 'none' !== $nl_settings['provider'] && ! empty( $nl_settings['api_key'] ) ? esc_html( 'Local DB + ' . strtoupper( $nl_settings['provider'] ) . ' Sync' ) : esc_html__( 'Saved in WordPress DB + Welcome Email via SMTP', 'defencepostind' ); ?></div>
+									</div>
+									<div style="display:flex;gap:5px;flex-shrink:0;">
+										<a href="<?php echo esc_url( admin_url( 'admin.php?page=dpi-subscribers' ) ); ?>" class="button button-small"><?php esc_html_e( 'Send Briefing', 'defencepostind' ); ?></a>
+										<a href="<?php echo esc_url( $nl_csv_url ); ?>" class="button button-small"><?php esc_html_e( 'CSV', 'defencepostind' ); ?></a>
+									</div>
+								</div>
+
 								<div>
 									<label><strong><?php esc_html_e( 'Newsletter Heading', 'defencepostind' ); ?></strong></label>
 									<input type="text" name="dpi_nl_heading" value="<?php echo esc_attr( $nl_heading ); ?>">
 								</div>
 								<div><label><?php esc_html_e( 'Newsletter Description', 'defencepostind' ); ?></label><textarea name="dpi_nl_subtext" rows="2"><?php echo esc_textarea( $nl_subtext ); ?></textarea></div>
+
+								<label class="dpi-cmd-toggle">
+									<input type="checkbox" name="dpi_nl_send_welcome" value="1" <?php checked( ! empty( $nl_settings['send_welcome'] ) ); ?>>
+									<span class="dpi-cmd-switch"></span>
+									<span><?php esc_html_e( 'Send Branded Welcome Email via WP Mail SMTP', 'defencepostind' ); ?></span>
+								</label>
+
+								<div>
+									<label><?php esc_html_e( 'Optional Bulk Sync Provider (for 200+ subscribers / auto-digests)', 'defencepostind' ); ?></label>
+									<select name="dpi_nl_provider" id="dpi-nl-provider-select">
+										<option value="none" <?php selected( $nl_settings['provider'], 'none' ); ?>><?php esc_html_e( 'Local WordPress DB Only (Default)', 'defencepostind' ); ?></option>
+										<option value="brevo" <?php selected( $nl_settings['provider'], 'brevo' ); ?>><?php esc_html_e( 'Brevo API (Free 300 emails/day)', 'defencepostind' ); ?></option>
+										<option value="mailerlite" <?php selected( $nl_settings['provider'], 'mailerlite' ); ?>><?php esc_html_e( 'MailerLite API (Free RSS-to-Email)', 'defencepostind' ); ?></option>
+									</select>
+								</div>
+
+								<div id="dpi-nl-sync-fields" class="dpi-stk-apikey-row <?php echo 'none' === $nl_settings['provider'] ? 'is-hidden' : ''; ?>">
+									<div class="dpi-cmd-inputs-2">
+										<div>
+											<label><?php esc_html_e( 'Provider API Key', 'defencepostind' ); ?> <?php if ( ! empty( $nl_settings['api_key'] ) ) : ?><span class="dpi-stk-saved-badge"><?php esc_html_e( 'Saved', 'defencepostind' ); ?></span><?php endif; ?></label>
+											<div style="display:flex;gap:6px;align-items:center;">
+												<input type="password" name="dpi_nl_api_key" value="" autocomplete="new-password" placeholder="<?php echo ! empty( $nl_settings['api_key'] ) ? esc_attr__( 'Keep saved key...', 'defencepostind' ) : esc_attr__( 'Paste API key...', 'defencepostind' ); ?>">
+												<?php if ( ! empty( $nl_settings['api_key'] ) ) : ?>
+													<label style="white-space:nowrap;font-size:11px;display:flex;align-items:center;gap:3px;margin:0;"><input type="checkbox" name="dpi_nl_clear_api_key" value="1"> <?php esc_html_e( 'Clear', 'defencepostind' ); ?></label>
+												<?php endif; ?>
+											</div>
+										</div>
+										<div>
+											<label><?php esc_html_e( 'List / Group ID (Optional)', 'defencepostind' ); ?></label>
+											<input type="text" name="dpi_nl_list_id" value="<?php echo esc_attr( $nl_settings['list_id'] ); ?>" placeholder="e.g. 2">
+										</div>
+									</div>
+								</div>
+
+								<?php if ( ! empty( $nl_stats['recent'] ) ) : ?>
+									<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;">
+										<div class="dpi-cmd-subhead" style="margin-bottom:4px;"><?php esc_html_e( 'Recent Signups', 'defencepostind' ); ?></div>
+										<?php foreach ( $nl_stats['recent'] as $rsub ) : ?>
+											<div style="display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0;gap:8px;">
+												<strong style="overflow:hidden;text-overflow:ellipsis;"><?php echo esc_html( $rsub['email'] ); ?></strong>
+												<span class="dpi-cmd-muted" style="white-space:nowrap;"><?php echo esc_html( mysql2date( 'M j', $rsub['subscribed_at'] ) ); ?></span>
+											</div>
+										<?php endforeach; ?>
+									</div>
+								<?php endif; ?>
 							</div>
 							<div class="dpi-cmd-form-foot">
-								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Sidebar Newsletter live.', 'defencepostind' ); ?></span>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=dpi-subscribers' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Subscribers &rarr;', 'defencepostind' ); ?></a>
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Newsletter', 'defencepostind' ); ?></button>
 							</div>
 						</form>
