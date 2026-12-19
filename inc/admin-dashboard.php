@@ -1834,6 +1834,44 @@ function defencepostind_render_command_dashboard() {
 			</div>
 
 			<!-- Drawer: Rank Math SEO & Google Site Kit -->
+			<?php
+			$seo_audit_items  = array();
+			$seo_no_kw        = 0;
+			$seo_no_desc      = 0;
+			$seo_low_score    = 0;
+			foreach ( $data['recentPosts'] as $sp ) {
+				if ( 'publish' !== $sp->post_status ) {
+					continue;
+				}
+				$s_flags = array();
+				$rm_kw   = trim( (string) get_post_meta( $sp->ID, 'rank_math_focus_keyword', true ) );
+				$rm_desc = trim( (string) get_post_meta( $sp->ID, 'rank_math_description', true ) );
+				$rm_raw  = get_post_meta( $sp->ID, 'rank_math_seo_score', true );
+				$rm_sc   = '' !== (string) $rm_raw ? (int) $rm_raw : -1;
+
+				if ( '' === $rm_kw ) {
+					$s_flags[] = array( 'label' => __( 'No Focus Keyword', 'defencepostind' ), 'cls' => 'is-red' );
+					++$seo_no_kw;
+				}
+				if ( '' === $rm_desc ) {
+					$s_flags[] = array( 'label' => __( 'No Meta Description', 'defencepostind' ), 'cls' => 'is-amber' );
+					++$seo_no_desc;
+				}
+				if ( $rm_sc >= 0 && $rm_sc < 70 ) {
+					$s_flags[] = array( 'label' => sprintf( __( 'Score %d/100', 'defencepostind' ), $rm_sc ), 'cls' => $rm_sc < 50 ? 'is-red' : 'is-amber' );
+					++$seo_low_score;
+				}
+
+				if ( ! empty( $s_flags ) ) {
+					$seo_audit_items[] = array(
+						'post'  => $sp,
+						'score' => $rm_sc,
+						'flags' => $s_flags,
+					);
+				}
+			}
+			$seo_audit_count = count( $seo_audit_items );
+			?>
 			<div class="dpi-cmd-drawer <?php echo 'seo' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="seo">
 				<div class="dpi-cmd-drawer-grid">
 					<div class="dpi-cmd-mini-stat"><span>Rank Math SEO</span><strong><?php echo defined( 'RANK_MATH_VERSION' ) ? 'v' . esc_html( RANK_MATH_VERSION ) : 'Inactive'; ?></strong></div>
@@ -1847,6 +1885,40 @@ function defencepostind_render_command_dashboard() {
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-options-titles' ) ); ?>" class="button"><?php esc_html_e( 'Titles &amp; Meta', 'defencepostind' ); ?></a>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-options-sitemap' ) ); ?>" class="button"><?php esc_html_e( 'Sitemap Settings', 'defencepostind' ); ?></a>
 					<a href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>" target="_blank" rel="noreferrer" class="button"><?php esc_html_e( 'View Live Sitemap &nearr;', 'defencepostind' ); ?></a>
+				</div>
+
+				<!-- F20b. Low-SEO & Missing-Meta Audit List -->
+				<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+					<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+						<strong style="font-size:12.5px;color:#0f172a;"><?php esc_html_e( 'Low-SEO & Missing-Meta Audit', 'defencepostind' ); ?></strong>
+						<div class="dpi-qa-alert-summary" style="margin-bottom:0;">
+							<span class="dpi-qa-flag is-red"><?php echo (int) $seo_no_kw; ?> <?php esc_html_e( 'No Keyword', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-amber"><?php echo (int) $seo_no_desc; ?> <?php esc_html_e( 'No Meta Desc', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-slate"><?php echo (int) $seo_low_score; ?> <?php esc_html_e( 'Score < 70', 'defencepostind' ); ?></span>
+						</div>
+					</div>
+					<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:240px;">
+						<?php if ( empty( $seo_audit_items ) ) : ?>
+							<p class="dpi-cmd-muted" style="margin:4px 0;color:#15803d;font-weight:600;">&#10003; <?php esc_html_e( 'All published dispatches have a Focus Keyword, Meta Description, and SEO score ≥ 70!', 'defencepostind' ); ?></p>
+						<?php else : ?>
+							<?php foreach ( $seo_audit_items as $sai ) : ?>
+								<?php $sp = $sai['post']; ?>
+								<div class="dpi-cmd-row" style="background:#ffffff;padding:8px 10px;border-radius:8px;border:1px solid #e2e8f0;">
+									<div class="dpi-cmd-row-main">
+										<a href="<?php echo esc_url( get_edit_post_link( $sp->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $sp->post_title ? $sp->post_title : '(Untitled)' ); ?></a>
+										<div class="dpi-qa-flag-row">
+											<?php foreach ( $sai['flags'] as $sfl ) : ?>
+												<span class="dpi-qa-flag <?php echo esc_attr( $sfl['cls'] ); ?>"><?php echo esc_html( $sfl['label'] ); ?></span>
+											<?php endforeach; ?>
+										</div>
+									</div>
+									<div class="dpi-cmd-row-actions">
+										<a href="<?php echo esc_url( get_edit_post_link( $sp->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Optimize &rarr;', 'defencepostind' ); ?></a>
+									</div>
+								</div>
+							<?php endforeach; ?>
+						<?php endif; ?>
+					</div>
 				</div>
 			</div>
 
