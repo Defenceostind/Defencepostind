@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.5.3
+Version: 2.5.4
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -623,10 +623,10 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   text-align: center;
 }
 
-/* Centered Single Article Layout with Left & Right Sticky 160px Ad Rails */
+/* Centered Single Article Layout with Optional Left & Right Sticky 160px Ad Rails */
 .dpi-single-layout {
   width: 100%;
-  max-width: 1420px;
+  max-width: 1560px;
   margin: 0 auto;
   padding: 1.5rem 1rem 0.5rem;
   box-sizing: border-box;
@@ -636,31 +636,36 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 }
 .dpi-single-center {
   width: 100%;
-  max-width: 880px;
+  max-width: 1180px;
   margin: 0 auto;
 }
 .dpi-single-ad-rail {
   display: none;
 }
-@media (min-width: 1280px) {
+@media (min-width: 1120px) {
   .dpi-single-layout {
     padding: 1.5rem 1.25rem 0.5rem;
   }
-  .dpi-single-grid {
+  .dpi-single-grid.has-ad-rails {
     display: grid;
-    grid-template-columns: 160px minmax(0, 880px) 160px;
+    grid-template-columns: 160px minmax(0, 1120px) 160px;
     justify-content: center;
-    gap: 1.75rem;
+    gap: 1.25rem;
     align-items: start;
   }
-  .dpi-single-center {
+  .dpi-single-grid.has-ad-rails .dpi-single-center {
     max-width: 100%;
     margin: 0;
   }
-  .dpi-single-ad-rail {
+  .dpi-single-grid.has-ad-rails .dpi-single-ad-rail {
     display: block;
     position: sticky;
     top: 5.5rem;
     min-height: 1px;
+  }
+}
+@media (min-width: 1440px) {
+  .dpi-single-grid.has-ad-rails {
+    gap: 1.5rem;
   }
 }

@@ -38,18 +38,35 @@ get_header();
 			)
 		);
 		?>
-		<div class="dpi-single-grid">
+		<?php
+		$dpi_left_ad = '';
+		if ( function_exists( 'defencepostind_render_ad_slot' ) ) {
+			$dpi_left_ad = trim( defencepostind_render_ad_slot( 'article_left' ) );
+		} elseif ( is_active_sidebar( 'article-left-ad' ) ) {
+			ob_start();
+			dynamic_sidebar( 'article-left-ad' );
+			$dpi_left_ad = trim( ob_get_clean() );
+		}
 
-			<!-- Left Sticky Ad Rail (160x600 desktop) -->
-			<aside class="dpi-single-ad-rail" aria-label="<?php esc_attr_e( 'Left Advertisement Rail', 'defencepostind' ); ?>">
-				<?php
-				if ( function_exists( 'defencepostind_render_ad_slot' ) ) {
-					echo defencepostind_render_ad_slot( 'article_left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				} elseif ( is_active_sidebar( 'article-left-ad' ) ) {
-					dynamic_sidebar( 'article-left-ad' );
-				}
-				?>
-			</aside>
+		$dpi_right_ad = '';
+		if ( function_exists( 'defencepostind_render_ad_slot' ) ) {
+			$dpi_right_ad = trim( defencepostind_render_ad_slot( 'article_right' ) );
+		} elseif ( is_active_sidebar( 'article-right-ad' ) ) {
+			ob_start();
+			dynamic_sidebar( 'article-right-ad' );
+			$dpi_right_ad = trim( ob_get_clean() );
+		}
+
+		$dpi_has_rails = ( '' !== $dpi_left_ad || '' !== $dpi_right_ad );
+		?>
+		<div class="dpi-single-grid<?php echo $dpi_has_rails ? ' has-ad-rails' : ''; ?>">
+
+			<?php if ( $dpi_has_rails ) : ?>
+				<!-- Left Sticky Ad Rail (160x600 desktop) -->
+				<aside class="dpi-single-ad-rail" aria-label="<?php esc_attr_e( 'Left Advertisement Rail', 'defencepostind' ); ?>">
+					<?php echo $dpi_left_ad; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				</aside>
+			<?php endif; ?>
 
 			<!-- Centered Article Column -->
 			<div class="dpi-single-center min-w-0">
@@ -246,16 +263,12 @@ get_header();
 				</article>
 			</div>
 
-			<!-- Right Sticky Ad Rail (160x600 desktop) -->
-			<aside class="dpi-single-ad-rail" aria-label="<?php esc_attr_e( 'Right Advertisement Rail', 'defencepostind' ); ?>">
-				<?php
-				if ( function_exists( 'defencepostind_render_ad_slot' ) ) {
-					echo defencepostind_render_ad_slot( 'article_right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				} elseif ( is_active_sidebar( 'article-right-ad' ) ) {
-					dynamic_sidebar( 'article-right-ad' );
-				}
-				?>
-			</aside>
+			<?php if ( $dpi_has_rails ) : ?>
+				<!-- Right Sticky Ad Rail (160x600 desktop) -->
+				<aside class="dpi-single-ad-rail" aria-label="<?php esc_attr_e( 'Right Advertisement Rail', 'defencepostind' ); ?>">
+					<?php echo $dpi_right_ad; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				</aside>
+			<?php endif; ?>
 
 		</div>
 	<?php endwhile; ?>
