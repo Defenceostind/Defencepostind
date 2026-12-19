@@ -363,6 +363,67 @@ function defencepostind_handle_dashboard_system_action() {
 add_action( 'admin_post_dpi_dashboard_sys_action', 'defencepostind_handle_dashboard_system_action' );
 
 /**
+ * I30b: Handle 1-click safe Database Cleanup (revisions, auto-drafts/trash, spam comments, expired transients).
+ */
+function defencepostind_handle_dashboard_db_cleanup() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_dashboard_db_cleanup' );
+
+	global $wpdb;
+	$scope   = isset( $_GET['scope'] ) ? sanitize_key( wp_unslash( $_GET['scope'] ) ) : 'all';
+	$cleaned = 0;
+
+	if ( 'all' === $scope || 'revisions' === $scope ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$rev_ids = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'revision'" );
+		foreach ( (array) $rev_ids as $rid ) {
+			if ( wp_delete_post_revision( (int) $rid ) ) {
+				++$cleaned;
+			}
+		}
+	}
+
+	if ( 'all' === $scope || 'drafts_trash' === $scope ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$trash_ids = $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_status IN ('auto-draft', 'trash')" );
+		foreach ( (array) $trash_ids as $tid ) {
+			if ( wp_delete_post( (int) $tid, true ) ) {
+				++$cleaned;
+			}
+		}
+	}
+
+	if ( 'all' === $scope || 'comments' === $scope ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$cmt_ids = $wpdb->get_col( "SELECT comment_ID FROM {$wpdb->comments} WHERE comment_approved IN ('spam', 'trash')" );
+		foreach ( (array) $cmt_ids as $cid ) {
+			if ( wp_delete_comment( (int) $cid, true ) ) {
+				++$cleaned;
+			}
+		}
+	}
+
+	if ( 'all' === $scope || 'transients' === $scope ) {
+		$before_tr = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value < %d",
+				'_transient_timeout_%',
+				time()
+			)
+		);
+		delete_expired_transients( true );
+		$cleaned += $before_tr;
+	}
+
+	do_action( 'litespeed_purge_all' );
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=db_cleaned&dpi_cleaned=' . $cleaned . '&dpi_plugin_open=mail' ) );
+	exit;
+}
+add_action( 'admin_post_dpi_dashboard_db_cleanup', 'defencepostind_handle_dashboard_db_cleanup' );
+
+/**
  * Handle 1-click Plugin Activate / Deactivate right from the Dashboard Plugin Command Center.
  */
 function defencepostind_handle_dashboard_plugin_toggle() {
@@ -656,6 +717,13 @@ function defencepostind_render_command_dashboard() {
 		$notice = __( 'Comments re-opened for the selected article.', 'defencepostind' );
 	} elseif ( 'cmt_settings_saved' === $msg_key ) {
 		$notice = __( 'Comment Autopilot & Login settings saved & cache purged.', 'defencepostind' );
+	} elseif ( 'db_cleaned' === $msg_key ) {
+		$cl_cnt = isset( $_GET['dpi_cleaned'] ) ? absint( $_GET['dpi_cleaned'] ) : 0;
+		$notice = sprintf(
+			/* translators: %d: number of database items cleaned */
+			__( 'Database cleanup complete — removed %d unneeded item(s) & purged cache.', 'defencepostind' ),
+			$cl_cnt
+		);
 	} elseif ( 'draft_created' === $msg_key ) {
 		$did    = isset( $_GET['dpi_draft_id'] ) ? absint( $_GET['dpi_draft_id'] ) : 0;
 		$notice = __( 'Quick Draft saved!', 'defencepostind' ) . ( $did ? ' <a href="' . esc_url( get_edit_post_link( $did ) ) . '">' . esc_html__( 'Open in Editor →', 'defencepostind' ) . '</a>' : '' );
@@ -2059,7 +2127,26 @@ function defencepostind_render_command_dashboard() {
 				</div>
 			</div>
 
-			<!-- Drawer: Mail & System Health -->
+			<!-- Drawer: Mail & System Health (+ I30b Safe Database Cleanup Tool) -->
+			<?php
+			global $wpdb;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$db_revisions   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'revision'" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$db_draft_trash = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status IN ('auto-draft', 'trash')" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$db_spam_cmts   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->comments} WHERE comment_approved IN ('spam', 'trash')" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$db_exp_trans   = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value < %d",
+					'_transient_timeout_%',
+					time()
+				)
+			);
+			$db_bloat_total = $db_revisions + $db_draft_trash + $db_spam_cmts + $db_exp_trans;
+			$clean_url_base = admin_url( 'admin-post.php?action=dpi_dashboard_db_cleanup&scope=' );
+			?>
 			<div class="dpi-cmd-drawer <?php echo 'mail' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="mail">
 				<div class="dpi-cmd-drawer-grid">
 					<div class="dpi-cmd-mini-stat"><span>WP Mail SMTP Mailer</span><strong><?php echo esc_html( $pl['wpmsMailer'] ); ?></strong></div>
@@ -2075,6 +2162,49 @@ function defencepostind_render_command_dashboard() {
 						<a href="<?php echo esc_url( $flush_perm_url ); ?>" class="button"><?php esc_html_e( 'Flush Permalinks', 'defencepostind' ); ?></a>
 					<?php endif; ?>
 				</div>
+
+				<!-- I30b. Safe 1-Click Database Cleanup Tool -->
+				<?php if ( $can_manage ) : ?>
+					<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
+						<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+							<div>
+								<strong style="font-size:12.5px;color:#0f172a;"><?php esc_html_e( 'Database Cleanup Tool', 'defencepostind' ); ?></strong>
+								<span class="dpi-cmd-muted" style="font-size:11px;margin-left:6px;"><?php esc_html_e( '(Safe — never touches published posts, drafts, quizzes, polls, or subscribers)', 'defencepostind' ); ?></span>
+							</div>
+							<?php if ( $db_bloat_total > 0 ) : ?>
+								<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'all', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-primary button-small" onclick="return confirm('Clean all <?php echo (int) $db_bloat_total; ?> unneeded revisions, trash, spam comments & expired transients?');"><?php echo esc_html( sprintf( __( 'Clean All (%d)', 'defencepostind' ), $db_bloat_total ) ); ?></a>
+							<?php else : ?>
+								<span class="dpi-qa-flag" style="background:#dcfce7;color:#166534;">&#10003; <?php esc_html_e( 'Database Clean', 'defencepostind' ); ?></span>
+							<?php endif; ?>
+						</div>
+						<div class="dpi-cmd-drawer-grid" style="margin-bottom:0;">
+							<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+								<div><span><?php esc_html_e( 'Post Revisions', 'defencepostind' ); ?></span><strong><?php echo (int) $db_revisions; ?></strong></div>
+								<?php if ( $db_revisions > 0 ) : ?>
+									<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'revisions', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small" onclick="return confirm('Delete <?php echo (int) $db_revisions; ?> old post revisions?');"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
+								<?php endif; ?>
+							</div>
+							<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+								<div><span><?php esc_html_e( 'Auto-Drafts / Trash', 'defencepostind' ); ?></span><strong><?php echo (int) $db_draft_trash; ?></strong></div>
+								<?php if ( $db_draft_trash > 0 ) : ?>
+									<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'drafts_trash', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small" onclick="return confirm('Permanently delete <?php echo (int) $db_draft_trash; ?> auto-drafts & trashed items?');"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
+								<?php endif; ?>
+							</div>
+							<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+								<div><span><?php esc_html_e( 'Spam / Trash Comments', 'defencepostind' ); ?></span><strong><?php echo (int) $db_spam_cmts; ?></strong></div>
+								<?php if ( $db_spam_cmts > 0 ) : ?>
+									<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'comments', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small" onclick="return confirm('Permanently delete <?php echo (int) $db_spam_cmts; ?> spam & trashed comments?');"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
+								<?php endif; ?>
+							</div>
+							<div class="dpi-cmd-mini-stat" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+								<div><span><?php esc_html_e( 'Expired Transients', 'defencepostind' ); ?></span><strong><?php echo (int) $db_exp_trans; ?></strong></div>
+								<?php if ( $db_exp_trans > 0 ) : ?>
+									<a href="<?php echo esc_url( wp_nonce_url( $clean_url_base . 'transients', 'dpi_dashboard_db_cleanup' ) ); ?>" class="button button-small"><?php esc_html_e( 'Clean', 'defencepostind' ); ?></a>
+								<?php endif; ?>
+							</div>
+						</div>
+					</div>
+				<?php endif; ?>
 			</div>
 
 			<!-- Drawer: All Installed Plugins Quick-Control Table -->
