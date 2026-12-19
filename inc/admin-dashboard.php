@@ -100,7 +100,7 @@ function defencepostind_handle_dashboard_controls_save() {
 			update_option( 'dpi_stocks_settings', $updated_settings, false );
 			defencepostind_stocks_clear_cache( 'ALL' );
 		}
-
+	} elseif ( 'expo' === $section ) {
 		foreach ( array( 'dpi_expo_badge', 'dpi_expo_title', 'dpi_expo_cta_label' ) as $key ) {
 			if ( isset( $_POST[ $key ] ) ) {
 				set_theme_mod( $key, sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) );
@@ -791,12 +791,12 @@ function defencepostind_render_command_dashboard() {
 						</form>
 					</details>
 
-					<!-- Dropdown Card 2: Defense Stocks & Expo -->
+					<!-- Dropdown Card 2: Defense Stocks -->
 					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'stocks' === $active_tab ? 'open' : ''; ?>>
 						<summary class="dpi-cmd-acc-head">
 							<div class="dpi-cmd-acc-title">
 								<span class="dashicons dashicons-chart-line"></span>
-								<span><?php esc_html_e( 'Stocks & Expo', 'defencepostind' ); ?></span>
+								<span><?php esc_html_e( 'Defense Stocks', 'defencepostind' ); ?></span>
 							</div>
 							<div class="dpi-cmd-acc-right">
 								<span class="dpi-cmd-acc-pill is-live-pill-soft"><?php echo (int) $stocks_live_count; ?> <?php echo esc_html( $preview_reg ); ?> &bull; <?php echo (int) $stocks_cfg['cache_minutes']; ?>m</span>
@@ -903,21 +903,43 @@ function defencepostind_render_command_dashboard() {
 										<?php endif; ?>
 									</div>
 								</div>
-
-								<div style="border-top:1px solid #f1f5f9;padding-top:10px;margin-top:4px;">
-									<div class="dpi-cmd-subhead" style="margin-bottom:6px;"><?php esc_html_e( 'Defense Expo Spotlight Tab', 'defencepostind' ); ?></div>
-									<div class="dpi-cmd-inputs-2">
-										<div><label><?php esc_html_e( 'Defense Expo Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_badge" value="<?php echo esc_attr( $expo_badge ); ?>"></div>
-										<div><label><?php esc_html_e( 'Expo CTA Label', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_cta_label" value="<?php echo esc_attr( $expo_cta_lbl ); ?>"></div>
-									</div>
-									<div style="margin-top:6px;"><label><?php esc_html_e( 'Defense Expo Title', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_title" value="<?php echo esc_attr( $expo_title ); ?>"></div>
-									<div style="margin-top:6px;"><label><?php esc_html_e( 'Defense Expo Summary', 'defencepostind' ); ?></label><textarea name="dpi_expo_desc" rows="2"><?php echo esc_textarea( $expo_desc ); ?></textarea></div>
-									<div style="margin-top:6px;"><label><?php esc_html_e( 'Expo CTA URL (blank = latest article)', 'defencepostind' ); ?></label><input type="url" name="dpi_expo_cta_url" value="<?php echo esc_attr( $expo_cta_url ); ?>"></div>
-								</div>
 							</div>
 							<div class="dpi-cmd-form-foot">
-								<span class="dpi-cmd-muted"><?php esc_html_e( 'Saves settings, clears stock transients & purges LiteSpeed Cache.', 'defencepostind' ); ?></span>
-								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Stocks & Expo', 'defencepostind' ); ?></button>
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Saves stock settings, clears transients & purges cache.', 'defencepostind' ); ?></span>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Defense Stocks', 'defencepostind' ); ?></button>
+							</div>
+						</form>
+					</details>
+
+					<!-- Dropdown Card 3: Defense Expo -->
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'expo' === $active_tab ? 'open' : ''; ?>>
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-star-filled"></span>
+								<span><?php esc_html_e( 'Defense Expo', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<span class="dpi-cmd-acc-pill"><?php esc_html_e( 'Header Spotlight', 'defencepostind' ); ?></span>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-acc-body">
+							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
+							<input type="hidden" name="dpi_control_tab" value="expo">
+							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
+
+							<div class="dpi-cmd-field-stack">
+								<div class="dpi-cmd-inputs-2">
+									<div><label><?php esc_html_e( 'Defense Expo Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_badge" value="<?php echo esc_attr( $expo_badge ); ?>"></div>
+									<div><label><?php esc_html_e( 'Expo CTA Label', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_cta_label" value="<?php echo esc_attr( $expo_cta_lbl ); ?>"></div>
+								</div>
+								<div><label><?php esc_html_e( 'Defense Expo Title', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_title" value="<?php echo esc_attr( $expo_title ); ?>"></div>
+								<div><label><?php esc_html_e( 'Defense Expo Summary', 'defencepostind' ); ?></label><textarea name="dpi_expo_desc" rows="2"><?php echo esc_textarea( $expo_desc ); ?></textarea></div>
+								<div><label><?php esc_html_e( 'Expo CTA URL (blank = latest article)', 'defencepostind' ); ?></label><input type="url" name="dpi_expo_cta_url" value="<?php echo esc_attr( $expo_cta_url ); ?>"></div>
+							</div>
+							<div class="dpi-cmd-form-foot">
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Header Defense Expo tab live.', 'defencepostind' ); ?></span>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Defense Expo', 'defencepostind' ); ?></button>
 							</div>
 						</form>
 					</details>
