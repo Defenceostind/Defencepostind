@@ -964,6 +964,116 @@ function defencepostind_render_command_dashboard() {
 					</div>
 				</details>
 
+				<!-- B8. Author / Writer Activity Panel -->
+				<?php
+				$writer_users = get_users(
+					array(
+						'role__in' => array( 'administrator', 'editor', 'author', 'contributor' ),
+						'orderby'  => 'display_name',
+						'order'    => 'ASC',
+					)
+				);
+				$writer_stats = array();
+				foreach ( $writer_users as $wu ) {
+					$uid_w = (int) $wu->ID;
+					$role  = ! empty( $wu->roles[0] ) ? ucfirst( (string) $wu->roles[0] ) : __( 'Writer', 'defencepostind' );
+					$writer_stats[ $uid_w ] = array(
+						'user'      => $wu,
+						'role'      => $role,
+						'published' => 0,
+						'drafts'    => 0,
+						'pending'   => 0,
+						'views'     => 0,
+						'lastDate'  => '',
+					);
+				}
+				foreach ( $data['recentPosts'] as $wp_post ) {
+					$aid = (int) $wp_post->post_author;
+					if ( ! isset( $writer_stats[ $aid ] ) ) {
+						continue;
+					}
+					if ( 'publish' === $wp_post->post_status ) {
+						++$writer_stats[ $aid ]['published'];
+					} elseif ( 'pending' === $wp_post->post_status ) {
+						++$writer_stats[ $aid ]['pending'];
+					} else {
+						++$writer_stats[ $aid ]['drafts'];
+					}
+					$v_cnt = function_exists( 'defencepostind_get_views_raw' ) ? defencepostind_get_views_raw( $wp_post->ID ) : (int) get_post_meta( $wp_post->ID, '_dpi_views', true );
+					$writer_stats[ $aid ]['views'] += $v_cnt;
+					if ( '' === $writer_stats[ $aid ]['lastDate'] ) {
+						$writer_stats[ $aid ]['lastDate'] = get_the_date( 'M j, Y', $wp_post->ID );
+					}
+				}
+				usort(
+					$writer_stats,
+					function ( $a, $b ) {
+						if ( $a['published'] !== $b['published'] ) {
+							return $b['published'] - $a['published'];
+						}
+						return $b['views'] - $a['views'];
+					}
+				);
+				$writer_count = count( $writer_stats );
+				?>
+				<details class="dpi-cmd-acc-card">
+					<summary class="dpi-cmd-acc-head">
+						<div class="dpi-cmd-acc-title">
+							<span class="dashicons dashicons-groups"></span>
+							<span><?php esc_html_e( 'Author & Writer Activity', 'defencepostind' ); ?></span>
+						</div>
+						<div class="dpi-cmd-acc-right">
+							<span class="dpi-cmd-acc-pill"><?php echo (int) $writer_count; ?> <?php echo 1 === $writer_count ? esc_html__( 'Writer', 'defencepostind' ) : esc_html__( 'Writers', 'defencepostind' ); ?></span>
+							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+						</div>
+					</summary>
+					<div class="dpi-cmd-acc-body">
+						<div class="dpi-cmd-list dpi-cmd-list-vscroll">
+							<?php if ( empty( $writer_stats ) ) : ?>
+								<p class="dpi-cmd-muted"><?php esc_html_e( 'No editorial authors found.', 'defencepostind' ); ?></p>
+							<?php else : ?>
+								<?php foreach ( $writer_stats as $ws ) : ?>
+									<?php
+									$wu          = $ws['user'];
+									$draft_total = (int) $ws['drafts'] + (int) $ws['pending'];
+									?>
+									<div class="dpi-cmd-row">
+										<div class="dpi-cmd-row-main" style="display:flex;align-items:center;gap:9px;">
+											<?php echo get_avatar( $wu->ID, 30, '', '', array( 'style' => 'border-radius:999px;flex-shrink:0;' ) ); ?>
+											<div style="min-width:0;">
+												<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+													<a href="<?php echo esc_url( admin_url( 'edit.php?author=' . (int) $wu->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $wu->display_name ); ?></a>
+													<span class="dpi-qa-flag is-slate"><?php echo esc_html( $ws['role'] ); ?></span>
+												</div>
+												<div class="dpi-cmd-row-meta">
+													<a href="<?php echo esc_url( admin_url( 'edit.php?post_status=publish&author=' . (int) $wu->ID ) ); ?>" style="color:#15803d;font-weight:700;text-decoration:none;"><?php echo (int) $ws['published']; ?> <?php esc_html_e( 'Published', 'defencepostind' ); ?></a>
+													<span>&bull;</span>
+													<a href="<?php echo esc_url( admin_url( 'edit.php?post_status=draft&author=' . (int) $wu->ID ) ); ?>" style="color:<?php echo $draft_total > 0 ? '#b45309' : '#64748b'; ?>;font-weight:700;text-decoration:none;"><?php echo (int) $draft_total; ?> <?php esc_html_e( 'Draft/Pending', 'defencepostind' ); ?></a>
+													<span>&bull;</span>
+													<span><?php echo esc_html( number_format_i18n( $ws['views'] ) ); ?> <?php esc_html_e( 'views', 'defencepostind' ); ?></span>
+													<?php if ( '' !== $ws['lastDate'] ) : ?>
+														<span>&bull;</span>
+														<span><?php echo esc_html( $ws['lastDate'] ); ?></span>
+													<?php endif; ?>
+												</div>
+											</div>
+										</div>
+										<div class="dpi-cmd-row-actions">
+											<a href="<?php echo esc_url( admin_url( 'edit.php?author=' . (int) $wu->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Posts', 'defencepostind' ); ?></a>
+										</div>
+									</div>
+								<?php endforeach; ?>
+							<?php endif; ?>
+						</div>
+						<?php if ( $can_manage ) : ?>
+							<div class="dpi-cmd-form-foot">
+								<a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Users &rarr;', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( admin_url( 'user-new.php' ) ); ?>" class="button button-small">+ <?php esc_html_e( 'Add Writer', 'defencepostind' ); ?></a>
+							</div>
+						<?php endif; ?>
+					</div>
+				</details>
+
 				<details class="dpi-cmd-acc-card">
 					<summary class="dpi-cmd-acc-head">
 						<div class="dpi-cmd-acc-title">
