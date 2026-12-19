@@ -67,7 +67,7 @@ $quizzes_page = get_page_by_path( 'quizzes' );
 				</div>
 
 				<!-- Column 2: Defense Desks & Domains -->
-				<div class="lg:col-span-4 flex flex-col justify-between gap-4">
+				<div class="lg:col-span-4 flex flex-col gap-3">
 					<div>
 						<div class="flex items-center justify-between pb-3 mb-3 sm:mb-4 border-b border-gray-200 dark:border-neutral-800">
 							<h4 class="font-serif font-bold text-sm tracking-wide text-neutral-900 dark:text-white uppercase"><?php esc_html_e( 'Defense Desks & Domains', 'defencepostind' ); ?></h4>
