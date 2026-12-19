@@ -53,9 +53,9 @@ get_header();
 
 						<div class="flex items-center gap-2">
 							<div class="flex items-center bg-white dark:bg-neutral-800 rounded-lg p-0.5 border border-gray-200 dark:border-neutral-700 text-xs">
-								<button type="button" data-font-btn="sm" class="dpi-font-btn px-2 py-0.5 rounded font-bold text-neutral-500 hover:text-orange-600 cursor-pointer">A-</button>
+								<button type="button" data-font-btn="sm" class="dpi-font-btn px-2 py-0.5 rounded font-bold text-neutral-500 cursor-pointer">A-</button>
 								<button type="button" data-font-btn="base" class="dpi-font-btn px-2 py-0.5 rounded font-bold bg-orange-600 text-white cursor-pointer">A</button>
-								<button type="button" data-font-btn="lg" class="dpi-font-btn px-2 py-0.5 rounded font-bold text-neutral-500 hover:text-orange-600 cursor-pointer">A+</button>
+								<button type="button" data-font-btn="lg" class="dpi-font-btn px-2 py-0.5 rounded font-bold text-neutral-500 cursor-pointer">A+</button>
 							</div>
 							<button type="button" id="dpi-copy-link" data-url="<?php echo esc_url( $permalink ); ?>" class="p-1.5 rounded-lg bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:text-orange-600 border border-gray-200 dark:border-neutral-700 cursor-pointer" title="<?php esc_attr_e( 'Copy article link', 'defencepostind' ); ?>">
 								<?php echo defencepostind_icon( 'share', 'w-4 h-4' ); ?>
