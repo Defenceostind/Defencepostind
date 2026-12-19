@@ -133,14 +133,31 @@ function defencepostind_handle_dashboard_controls_save() {
 	} elseif ( 'social' === $section ) {
 		foreach ( array( 'twitter', 'youtube', 'facebook', 'instagram' ) as $net ) {
 			if ( isset( $_POST[ 'dpi_social_' . $net ] ) ) {
-				set_theme_mod( 'dpi_social_' . $net, esc_url_raw( wp_unslash( $_POST[ 'dpi_social_' . $net ] ) ) );
+				set_theme_mod( 'dpi_social_' . $net, esc_url_raw( trim( (string) wp_unslash( $_POST[ 'dpi_social_' . $net ] ) ) ) );
 			}
-			if ( isset( $_POST[ 'dpi_social_' . $net . '_count' ] ) ) {
-				set_theme_mod( 'dpi_social_' . $net . '_count', sanitize_text_field( wp_unslash( $_POST[ 'dpi_social_' . $net . '_count' ] ) ) );
+		}
+		if ( function_exists( 'defencepostind_social_get_api_settings' ) ) {
+			$api = defencepostind_social_get_api_settings();
+
+			if ( ! empty( $_POST['dpi_social_clear_yt_key'] ) ) {
+				$api['youtube_api_key'] = '';
+			} elseif ( isset( $_POST['dpi_social_yt_key'] ) && '' !== trim( (string) wp_unslash( $_POST['dpi_social_yt_key'] ) ) ) {
+				$api['youtube_api_key'] = sanitize_text_field( wp_unslash( $_POST['dpi_social_yt_key'] ) );
 			}
-			if ( isset( $_POST[ 'dpi_social_' . $net . '_label' ] ) ) {
-				set_theme_mod( 'dpi_social_' . $net . '_label', sanitize_text_field( wp_unslash( $_POST[ 'dpi_social_' . $net . '_label' ] ) ) );
+
+			if ( ! empty( $_POST['dpi_social_clear_meta_token'] ) ) {
+				$api['meta_access_token'] = '';
+			} elseif ( isset( $_POST['dpi_social_meta_token'] ) && '' !== trim( (string) wp_unslash( $_POST['dpi_social_meta_token'] ) ) ) {
+				$api['meta_access_token'] = sanitize_text_field( wp_unslash( $_POST['dpi_social_meta_token'] ) );
 			}
+
+			if ( isset( $_POST['dpi_social_ig_id'] ) ) {
+				$api['ig_business_id'] = sanitize_text_field( wp_unslash( $_POST['dpi_social_ig_id'] ) );
+			}
+
+			update_option( 'dpi_social_api_settings', $api, false );
+			defencepostind_social_clear_counts_cache();
+			defencepostind_social_get_live_counts( true );
 		}
 	}
 
@@ -497,6 +514,8 @@ function defencepostind_render_command_dashboard() {
 		$notice = __( 'Plugin deactivated & cache purged.', 'defencepostind' );
 	} elseif ( 'stocks_refreshed' === $msg_key ) {
 		$notice = __( 'Defense Stocks cache cleared & live quotes refreshed successfully.', 'defencepostind' );
+	} elseif ( 'social_refreshed' === $msg_key ) {
+		$notice = __( 'Social channel live follower counts synced successfully.', 'defencepostind' );
 	} elseif ( 'draft_created' === $msg_key ) {
 		$did    = isset( $_GET['dpi_draft_id'] ) ? absint( $_GET['dpi_draft_id'] ) : 0;
 		$notice = __( 'Quick Draft saved!', 'defencepostind' ) . ( $did ? ' <a href="' . esc_url( get_edit_post_link( $did ) ) . '">' . esc_html__( 'Open in Editor &rarr;', 'defencepostind' ) . '</a>' : '' );
@@ -539,11 +558,14 @@ function defencepostind_render_command_dashboard() {
 		4 => array( get_theme_mod( 'dpi_poll_opt_4', 'Multi-Tier National Air Defense & BMD Shield (Project Kusha)' ), (int) get_theme_mod( 'dpi_poll_votes_4', 800 ) ),
 	);
 
-	$socials = array(
-		'twitter'   => array( 'X / Twitter', get_theme_mod( 'dpi_social_twitter', 'https://twitter.com' ), get_theme_mod( 'dpi_social_twitter_count', '140K' ), get_theme_mod( 'dpi_social_twitter_label', 'X / Intel Wire' ) ),
-		'youtube'   => array( 'YouTube', get_theme_mod( 'dpi_social_youtube', 'https://youtube.com' ), get_theme_mod( 'dpi_social_youtube_count', '280K' ), get_theme_mod( 'dpi_social_youtube_label', 'Warfare Docs' ) ),
-		'facebook'  => array( 'Facebook', get_theme_mod( 'dpi_social_facebook', 'https://facebook.com' ), get_theme_mod( 'dpi_social_facebook_count', '95K' ), get_theme_mod( 'dpi_social_facebook_label', 'Veterans Desk' ) ),
-		'instagram' => array( 'Instagram', get_theme_mod( 'dpi_social_instagram', 'https://instagram.com' ), get_theme_mod( 'dpi_social_instagram_count', '115K' ), get_theme_mod( 'dpi_social_instagram_label', 'Visual Feed' ) ),
+	$social_api         = function_exists( 'defencepostind_social_get_api_settings' ) ? defencepostind_social_get_api_settings() : array( 'youtube_api_key' => '', 'meta_access_token' => '', 'ig_business_id' => '' );
+	$social_live_counts = function_exists( 'defencepostind_social_get_live_counts' ) ? defencepostind_social_get_live_counts( false ) : array();
+	$social_refresh_url = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_social_refresh' ), 'dpi_social_refresh' );
+	$socials            = array(
+		'twitter'   => array( 'X / Twitter', get_theme_mod( 'dpi_social_twitter', 'https://twitter.com' ), 'https://x.com/yourhandle' ),
+		'youtube'   => array( 'YouTube', get_theme_mod( 'dpi_social_youtube', 'https://youtube.com' ), 'https://youtube.com/@yourchannel' ),
+		'facebook'  => array( 'Facebook', get_theme_mod( 'dpi_social_facebook', 'https://facebook.com' ), 'https://facebook.com/yourpage' ),
+		'instagram' => array( 'Instagram', get_theme_mod( 'dpi_social_instagram', 'https://instagram.com' ), 'https://instagram.com/yourhandle' ),
 	);
 
 	$toggles = array(
@@ -899,24 +921,76 @@ function defencepostind_render_command_dashboard() {
 							</div>
 						</form>
 
-						<!-- Tab 4: Social Channels -->
+						<!-- Tab 4: Social Channels (Links-Only + Optional Live API Counts) -->
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-tab-panel <?php echo 'social' === $active_tab ? 'is-active' : ''; ?>" data-cmd-panel="social">
 							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
 							<input type="hidden" name="dpi_control_tab" value="social">
 							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
 
 							<div class="dpi-cmd-field-stack">
+								<div class="dpi-cmd-muted" style="font-size:11.5px;">
+									<?php esc_html_e( 'Paste only your channel links below (leave blank to hide). Sidebar auto-displays @handles, or live subscriber/follower counts when optional APIs are connected.', 'defencepostind' ); ?>
+								</div>
 								<?php foreach ( $socials as $net => $sinfo ) : ?>
-									<div class="dpi-cmd-social-row">
-										<strong style="font-size:12px;"><?php echo esc_html( $sinfo[0] ); ?></strong>
-										<input type="url" name="dpi_social_<?php echo esc_attr( $net ); ?>" value="<?php echo esc_attr( $sinfo[1] ); ?>" placeholder="URL">
-										<input type="text" name="dpi_social_<?php echo esc_attr( $net ); ?>_count" value="<?php echo esc_attr( $sinfo[2] ); ?>" placeholder="Count">
-										<input type="text" name="dpi_social_<?php echo esc_attr( $net ); ?>_label" value="<?php echo esc_attr( $sinfo[3] ); ?>" placeholder="Subtitle">
+									<?php
+									$live_val = isset( $social_live_counts[ $net ] ) && is_numeric( $social_live_counts[ $net ] ) && (int) $social_live_counts[ $net ] > 0
+										? defencepostind_format_social_count( (int) $social_live_counts[ $net ] )
+										: '';
+									$auto_handle = function_exists( 'defencepostind_social_extract_handle' ) ? defencepostind_social_extract_handle( $net, $sinfo[1] ) : '';
+									?>
+									<div class="dpi-cmd-social-link-row">
+										<div class="dpi-cmd-social-label">
+											<strong><?php echo esc_html( $sinfo[0] ); ?></strong>
+											<?php if ( '' !== $live_val ) : ?>
+												<span class="dpi-stk-saved-badge"><?php echo esc_html( $live_val ); ?> live</span>
+											<?php elseif ( '' !== $auto_handle ) : ?>
+												<span class="dpi-cmd-muted" style="font-size:10.5px;"><?php echo esc_html( $auto_handle ); ?></span>
+											<?php endif; ?>
+										</div>
+										<input type="url" name="dpi_social_<?php echo esc_attr( $net ); ?>" value="<?php echo esc_attr( $sinfo[1] ); ?>" placeholder="<?php echo esc_attr( $sinfo[2] ); ?>">
 									</div>
 								<?php endforeach; ?>
+
+								<details class="dpi-stk-manual-details" style="margin-top:4px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;">
+									<summary style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+										<span><?php esc_html_e( 'Optional: Free Live Follower Count APIs (YouTube & Meta)', 'defencepostind' ); ?></span>
+										<?php if ( ! empty( $social_api['youtube_api_key'] ) || ! empty( $social_api['meta_access_token'] ) ) : ?>
+											<span class="dpi-stk-saved-badge"><?php esc_html_e( 'Connected', 'defencepostind' ); ?></span>
+										<?php endif; ?>
+									</summary>
+									<div class="dpi-cmd-field-stack" style="margin-top:8px;">
+										<div>
+											<label><?php esc_html_e( 'YouTube Data API v3 Key (Free)', 'defencepostind' ); ?> <?php if ( ! empty( $social_api['youtube_api_key'] ) ) : ?><span class="dpi-stk-saved-badge"><?php esc_html_e( 'Saved', 'defencepostind' ); ?></span><?php endif; ?></label>
+											<div style="display:flex;gap:8px;align-items:center;">
+												<input type="password" name="dpi_social_yt_key" value="" autocomplete="new-password" placeholder="<?php echo ! empty( $social_api['youtube_api_key'] ) ? esc_attr__( 'Leave blank to keep saved key...', 'defencepostind' ) : esc_attr__( 'Paste YouTube Data API v3 key...', 'defencepostind' ); ?>">
+												<?php if ( ! empty( $social_api['youtube_api_key'] ) ) : ?>
+													<label style="white-space:nowrap;font-size:11px;display:flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" name="dpi_social_clear_yt_key" value="1"> <?php esc_html_e( 'Clear', 'defencepostind' ); ?></label>
+												<?php endif; ?>
+											</div>
+										</div>
+										<div>
+											<label><?php esc_html_e( 'Meta Page Access Token (Facebook & Linked Instagram)', 'defencepostind' ); ?> <?php if ( ! empty( $social_api['meta_access_token'] ) ) : ?><span class="dpi-stk-saved-badge"><?php esc_html_e( 'Saved', 'defencepostind' ); ?></span><?php endif; ?></label>
+											<div style="display:flex;gap:8px;align-items:center;">
+												<input type="password" name="dpi_social_meta_token" value="" autocomplete="new-password" placeholder="<?php echo ! empty( $social_api['meta_access_token'] ) ? esc_attr__( 'Leave blank to keep saved token...', 'defencepostind' ) : esc_attr__( 'Paste Meta Graph Page Access Token...', 'defencepostind' ); ?>">
+												<?php if ( ! empty( $social_api['meta_access_token'] ) ) : ?>
+													<label style="white-space:nowrap;font-size:11px;display:flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" name="dpi_social_clear_meta_token" value="1"> <?php esc_html_e( 'Clear', 'defencepostind' ); ?></label>
+												<?php endif; ?>
+											</div>
+										</div>
+										<div>
+											<label><?php esc_html_e( 'Instagram Business Account ID (Optional — auto-detected if linked to FB Page)', 'defencepostind' ); ?></label>
+											<input type="text" name="dpi_social_ig_id" value="<?php echo esc_attr( $social_api['ig_business_id'] ); ?>" placeholder="e.g. 17841400000000000">
+										</div>
+										<?php if ( ! empty( $social_api['youtube_api_key'] ) || ! empty( $social_api['meta_access_token'] ) ) : ?>
+											<div>
+												<a href="<?php echo esc_url( $social_refresh_url ); ?>" class="button button-small">&#8635; <?php esc_html_e( 'Sync Live Counts Now', 'defencepostind' ); ?></a>
+											</div>
+										<?php endif; ?>
+									</div>
+								</details>
 							</div>
 							<div class="dpi-cmd-form-foot">
-								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Header, Sidebar & Footer social links.', 'defencepostind' ); ?></span>
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Header, Sidebar & Footer links (auto-syncs counts every 6h).', 'defencepostind' ); ?></span>
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Social Channels', 'defencepostind' ); ?></button>
 							</div>
 						</form>

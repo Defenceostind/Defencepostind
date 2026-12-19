@@ -16,44 +16,7 @@ $show_poll         = (bool) get_theme_mod( 'dpi_show_poll', 1 );
 $show_tags         = (bool) get_theme_mod( 'dpi_show_tags', 1 );
 
 $community_badge = get_theme_mod( 'dpi_community_badge', '500K+ READERS' );
-$social_tiles    = array(
-	array(
-		'url'   => trim( (string) get_theme_mod( 'dpi_social_twitter', 'https://twitter.com' ) ),
-		'count' => get_theme_mod( 'dpi_social_twitter_count', '140K' ),
-		'label' => get_theme_mod( 'dpi_social_twitter_label', 'X / Intel Wire' ),
-		'icon'  => 'twitter',
-		'bg'    => 'bg-black',
-	),
-	array(
-		'url'   => trim( (string) get_theme_mod( 'dpi_social_youtube', 'https://youtube.com' ) ),
-		'count' => get_theme_mod( 'dpi_social_youtube_count', '280K' ),
-		'label' => get_theme_mod( 'dpi_social_youtube_label', 'Warfare Docs' ),
-		'icon'  => 'youtube',
-		'bg'    => 'bg-[#FF0000]',
-	),
-	array(
-		'url'   => trim( (string) get_theme_mod( 'dpi_social_facebook', 'https://facebook.com' ) ),
-		'count' => get_theme_mod( 'dpi_social_facebook_count', '95K' ),
-		'label' => get_theme_mod( 'dpi_social_facebook_label', 'Veterans Desk' ),
-		'icon'  => 'facebook',
-		'bg'    => 'bg-[#1877F2]',
-	),
-	array(
-		'url'   => trim( (string) get_theme_mod( 'dpi_social_instagram', 'https://instagram.com' ) ),
-		'count' => get_theme_mod( 'dpi_social_instagram_count', '115K' ),
-		'label' => get_theme_mod( 'dpi_social_instagram_label', 'Visual Feed' ),
-		'icon'  => 'instagram',
-		'bg'    => 'bg-gradient-to-tr from-amber-500 to-rose-600',
-	),
-);
-$social_tiles    = array_values(
-	array_filter(
-		$social_tiles,
-		function ( $tile ) {
-			return '' !== $tile['url'];
-		}
-	)
-);
+$social_tiles    = function_exists( 'defencepostind_get_social_tiles' ) ? defencepostind_get_social_tiles() : array();
 
 // Top Most Read Posts (falls back to recent posts if no views tracked yet).
 $popular_posts = array();
@@ -109,7 +72,7 @@ $tags = $show_tags ? get_tags( array( 'number' => 14, 'orderby' => 'count', 'ord
 				<?php foreach ( $social_tiles as $tile ) : ?>
 					<a href="<?php echo esc_url( $tile['url'] ); ?>" target="_blank" rel="noreferrer" class="flex items-center gap-2.5 p-2.5 rounded-xl bg-gray-50 dark:bg-neutral-900 text-[#111827] dark:text-neutral-200 hover:bg-orange-50 dark:hover:bg-neutral-800 border border-gray-200/70 dark:border-neutral-700/60 transition-colors">
 						<div class="p-1.5 <?php echo esc_attr( $tile['bg'] ); ?> text-white rounded-lg"><?php echo defencepostind_icon( $tile['icon'], 'w-4 h-4' ); ?></div>
-						<div class="text-xs min-w-0"><span class="font-bold block truncate"><?php echo esc_html( $tile['count'] ); ?></span><span class="text-[10px] text-neutral-600 dark:text-neutral-400 block truncate"><?php echo esc_html( $tile['label'] ); ?></span></div>
+						<div class="text-xs min-w-0"><span class="font-bold block truncate"><?php echo esc_html( $tile['primary'] ); ?></span><span class="text-[10px] text-neutral-600 dark:text-neutral-400 block truncate"><?php echo esc_html( $tile['secondary'] ); ?></span></div>
 					</a>
 				<?php endforeach; ?>
 			</div>

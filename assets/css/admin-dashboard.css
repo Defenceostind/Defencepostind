@@ -694,11 +694,28 @@
   grid-template-columns: 1fr 90px;
   gap: 8px;
 }
-.dpi-cmd-social-row {
+.dpi-cmd-social-link-row {
   display: grid;
-  grid-template-columns: 80px 1.4fr 80px 1fr;
-  gap: 8px;
+  grid-template-columns: 118px minmax(0, 1fr);
+  gap: 10px;
   align-items: center;
+}
+.dpi-cmd-social-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  min-width: 0;
+}
+.dpi-cmd-social-label .dpi-stk-saved-badge {
+  margin-left: 0;
+  align-self: flex-start;
+}
+@media (max-width: 640px) {
+  .dpi-cmd-social-link-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
 }
 @media (max-width: 720px) {
   .dpi-cmd-inputs-2,
