@@ -332,7 +332,7 @@
     navLeft.classList.remove('flex');
     navRight.classList.add('hidden');
     navRight.classList.remove('flex');
-    if (navScroll.scrollWidth <= navScroll.clientWidth + 4) {
+    if (navScroll.scrollWidth <= navScroll.clientWidth + 12) {
       if (navScroll.scrollLeft !== 0) navScroll.scrollLeft = 0;
       return;
     }
@@ -350,7 +350,11 @@
       stickyLogo.classList.toggle('lg:flex', scrolled);
       stickyLogo.classList.toggle('lg:hidden', !scrolled);
       navbar.classList.toggle('shadow-lg', scrolled);
-      updateNavArrows();
+      if (window.requestAnimationFrame) {
+        window.requestAnimationFrame(updateNavArrows);
+      } else {
+        updateNavArrows();
+      }
     }, { passive: true });
   }
 
@@ -359,6 +363,9 @@
     navRight.addEventListener('click', function () { navScroll.scrollBy({ left: 220, behavior: 'smooth' }); });
     navScroll.addEventListener('scroll', updateNavArrows, { passive: true });
     window.addEventListener('resize', updateNavArrows);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(updateNavArrows);
+    }
     if (window.requestAnimationFrame) {
       window.requestAnimationFrame(updateNavArrows);
     } else {

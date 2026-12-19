@@ -372,7 +372,7 @@ $dpi_featured_banner = ! empty( $dpi_wire_posts[1] ) ? $dpi_wire_posts[1] : ( ! 
 								?>
 							<?php else : ?>
 								<?php $is_home_active = is_front_page() || is_home(); ?>
-								<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] xl:text-sm font-bold tracking-wide whitespace-nowrap transition-all <?php echo $is_home_active ? 'bg-orange-600 text-white shadow-xs' : 'text-neutral-700 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800'; ?>">
+								<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[13px] xl:text-sm font-bold whitespace-nowrap transition-all <?php echo $is_home_active ? 'bg-orange-600 text-white shadow-xs' : 'text-neutral-700 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800'; ?>">
 									<?php echo defencepostind_icon( 'radar', 'w-4 h-4 shrink-0 ' . ( $is_home_active ? 'text-white' : 'text-orange-500 dark:text-orange-400' ) ); ?>
 									<span class="hidden xl:inline"><?php esc_html_e( 'All Intel', 'defencepostind' ); ?></span>
 									<span class="xl:hidden"><?php esc_html_e( 'All', 'defencepostind' ); ?></span>
@@ -384,7 +384,7 @@ $dpi_featured_banner = ! empty( $dpi_wire_posts[1] ) ? $dpi_wire_posts[1] : ( ! 
 									$active = $term && is_category( $term->term_id );
 									$icon   = isset( $meta['icon'] ) ? $meta['icon'] : 'shield';
 									?>
-									<a href="<?php echo esc_url( $href ); ?>" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] xl:text-sm font-bold tracking-wide whitespace-nowrap transition-all <?php echo $active ? 'bg-orange-600 text-white shadow-xs' : 'text-neutral-700 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800'; ?>">
+									<a href="<?php echo esc_url( $href ); ?>" class="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[13px] xl:text-sm font-bold whitespace-nowrap transition-all <?php echo $active ? 'bg-orange-600 text-white shadow-xs' : 'text-neutral-700 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800'; ?>">
 										<?php echo defencepostind_icon( $icon, 'w-4 h-4 shrink-0 ' . ( $active ? 'text-white' : $meta['color'] ) ); ?>
 										<span><?php echo esc_html( $meta['short'] ); ?></span>
 									</a>
