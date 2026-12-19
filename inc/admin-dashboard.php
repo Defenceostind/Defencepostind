@@ -1102,94 +1102,6 @@ function defencepostind_render_command_dashboard() {
 					</div>
 				</details>
 
-				<!-- B7. Content Quality Alerts -->
-				<?php
-				$qa_items        = array();
-				$qa_no_img       = 0;
-				$qa_no_excerpt   = 0;
-				$qa_uncat        = 0;
-				$qa_short        = 0;
-				foreach ( $data['recentPosts'] as $qp ) {
-					$flags = array();
-					if ( ! has_post_thumbnail( $qp->ID ) ) {
-						$flags[] = array( 'label' => __( 'No Featured Image', 'defencepostind' ), 'cls' => 'is-red' );
-						++$qa_no_img;
-					}
-					if ( '' === trim( (string) $qp->post_excerpt ) ) {
-						$flags[] = array( 'label' => __( 'No Excerpt', 'defencepostind' ), 'cls' => 'is-amber' );
-						++$qa_no_excerpt;
-					}
-					$q_cats     = wp_get_post_categories( $qp->ID, array( 'fields' => 'slugs' ) );
-					$real_cats  = is_array( $q_cats ) ? array_values( array_diff( $q_cats, array( 'uncategorized' ) ) ) : array();
-					if ( empty( $real_cats ) ) {
-						$flags[] = array( 'label' => __( 'Uncategorized', 'defencepostind' ), 'cls' => 'is-purple' );
-						++$qa_uncat;
-					}
-					if ( 'publish' === $qp->post_status ) {
-						$word_cnt = str_word_count( wp_strip_all_tags( (string) $qp->post_content ) );
-						if ( $word_cnt < 150 ) {
-							$flags[] = array( 'label' => sprintf( __( 'Short (%dw)', 'defencepostind' ), $word_cnt ), 'cls' => 'is-slate' );
-							++$qa_short;
-						}
-					}
-					if ( ! empty( $flags ) ) {
-						$qa_items[] = array(
-							'post'  => $qp,
-							'flags' => $flags,
-						);
-					}
-				}
-				$qa_count = count( $qa_items );
-				?>
-				<details class="dpi-cmd-acc-card">
-					<summary class="dpi-cmd-acc-head">
-						<div class="dpi-cmd-acc-title">
-							<span class="dashicons dashicons-flag"></span>
-							<span><?php esc_html_e( 'Content Quality Alerts', 'defencepostind' ); ?></span>
-						</div>
-						<div class="dpi-cmd-acc-right">
-							<?php if ( $qa_count > 0 ) : ?>
-								<span class="dpi-cmd-acc-pill is-warn-pill"><?php echo (int) $qa_count; ?> <?php echo 1 === $qa_count ? esc_html__( 'Post Flagged', 'defencepostind' ) : esc_html__( 'Posts Flagged', 'defencepostind' ); ?></span>
-							<?php else : ?>
-								<span class="dpi-cmd-acc-pill is-live-pill-soft">&#10003; <?php esc_html_e( 'All Clean', 'defencepostind' ); ?></span>
-							<?php endif; ?>
-							<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
-						</div>
-					</summary>
-					<div class="dpi-cmd-acc-body">
-						<div class="dpi-qa-alert-summary">
-							<span class="dpi-qa-flag is-red"><?php echo (int) $qa_no_img; ?> <?php esc_html_e( 'No Image', 'defencepostind' ); ?></span>
-							<span class="dpi-qa-flag is-amber"><?php echo (int) $qa_no_excerpt; ?> <?php esc_html_e( 'No Excerpt', 'defencepostind' ); ?></span>
-							<span class="dpi-qa-flag is-purple"><?php echo (int) $qa_uncat; ?> <?php esc_html_e( 'Uncategorized', 'defencepostind' ); ?></span>
-							<span class="dpi-qa-flag is-slate"><?php echo (int) $qa_short; ?> <?php esc_html_e( 'Short (<150w)', 'defencepostind' ); ?></span>
-						</div>
-
-						<div class="dpi-cmd-list dpi-cmd-list-vscroll">
-							<?php if ( empty( $qa_items ) ) : ?>
-								<p class="dpi-cmd-muted" style="margin:4px 0;color:#15803d;font-weight:600;">&#10003; <?php esc_html_e( 'Every dispatch has a Featured Image, Excerpt, Defence Desk category, and solid length!', 'defencepostind' ); ?></p>
-							<?php else : ?>
-								<?php foreach ( $qa_items as $qai ) : ?>
-									<?php $qp = $qai['post']; ?>
-									<div class="dpi-cmd-row">
-										<div class="dpi-cmd-row-main">
-											<a href="<?php echo esc_url( get_edit_post_link( $qp->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $qp->post_title ? $qp->post_title : '(Untitled)' ); ?></a>
-											<div class="dpi-qa-flag-row">
-												<span class="dpi-cmd-status is-<?php echo esc_attr( $qp->post_status ); ?>"><?php echo esc_html( ucfirst( $qp->post_status ) ); ?></span>
-												<?php foreach ( $qai['flags'] as $fl ) : ?>
-													<span class="dpi-qa-flag <?php echo esc_attr( $fl['cls'] ); ?>"><?php echo esc_html( $fl['label'] ); ?></span>
-												<?php endforeach; ?>
-											</div>
-										</div>
-										<div class="dpi-cmd-row-actions">
-											<a href="<?php echo esc_url( get_edit_post_link( $qp->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Fix →', 'defencepostind' ); ?></a>
-										</div>
-									</div>
-								<?php endforeach; ?>
-							<?php endif; ?>
-						</div>
-					</div>
-				</details>
-
 				<!-- B8. Author / Writer Activity Panel -->
 				<?php
 				$writer_users = get_users(
@@ -2049,56 +1961,82 @@ function defencepostind_render_command_dashboard() {
 				</div>
 			</details>
 
-			<!-- Operations Dropdown 2: Rank Math SEO & Google Site Kit -->
+			<!-- Operations Dropdown 2: Unified Rank Math, Site Kit & Content Quality Audit (B7 + F20b) -->
 			<?php
-			$seo_audit_items  = array();
-			$seo_no_kw        = 0;
-			$seo_no_desc      = 0;
-			$seo_low_score    = 0;
-			foreach ( $data['recentPosts'] as $sp ) {
-				if ( 'publish' !== $sp->post_status ) {
-					continue;
-				}
-				$s_flags = array();
-				$rm_kw   = trim( (string) get_post_meta( $sp->ID, 'rank_math_focus_keyword', true ) );
-				$rm_desc = trim( (string) get_post_meta( $sp->ID, 'rank_math_description', true ) );
-				$rm_raw  = get_post_meta( $sp->ID, 'rank_math_seo_score', true );
-				$rm_sc   = '' !== (string) $rm_raw ? (int) $rm_raw : -1;
+			$audit_items    = array();
+			$qa_no_img      = 0;
+			$qa_no_excerpt  = 0;
+			$qa_uncat       = 0;
+			$qa_short       = 0;
+			$seo_no_kw      = 0;
+			$seo_no_desc    = 0;
+			$seo_low_score  = 0;
 
-				if ( '' === $rm_kw ) {
-					$s_flags[] = array( 'label' => __( 'No Focus Keyword', 'defencepostind' ), 'cls' => 'is-red' );
-					++$seo_no_kw;
+			foreach ( $data['recentPosts'] as $sp ) {
+				$s_flags = array();
+
+				// Editorial / Content Quality checks (B7)
+				if ( ! has_post_thumbnail( $sp->ID ) ) {
+					$s_flags[] = array( 'label' => __( 'No Image', 'defencepostind' ), 'cls' => 'is-red' );
+					++$qa_no_img;
 				}
-				if ( '' === $rm_desc ) {
-					$s_flags[] = array( 'label' => __( 'No Meta Description', 'defencepostind' ), 'cls' => 'is-amber' );
-					++$seo_no_desc;
+				if ( '' === trim( (string) $sp->post_excerpt ) ) {
+					$s_flags[] = array( 'label' => __( 'No Excerpt', 'defencepostind' ), 'cls' => 'is-amber' );
+					++$qa_no_excerpt;
 				}
-				if ( $rm_sc >= 0 && $rm_sc < 70 ) {
-					$s_flags[] = array( 'label' => sprintf( __( 'Score %d/100', 'defencepostind' ), $rm_sc ), 'cls' => $rm_sc < 50 ? 'is-red' : 'is-amber' );
-					++$seo_low_score;
+				$q_cats    = wp_get_post_categories( $sp->ID, array( 'fields' => 'slugs' ) );
+				$real_cats = is_array( $q_cats ) ? array_values( array_diff( $q_cats, array( 'uncategorized' ) ) ) : array();
+				if ( empty( $real_cats ) ) {
+					$s_flags[] = array( 'label' => __( 'Uncategorized', 'defencepostind' ), 'cls' => 'is-purple' );
+					++$qa_uncat;
+				}
+				if ( 'publish' === $sp->post_status ) {
+					$word_cnt = str_word_count( wp_strip_all_tags( (string) $sp->post_content ) );
+					if ( $word_cnt < 150 ) {
+						$s_flags[] = array( 'label' => sprintf( __( 'Short (%dw)', 'defencepostind' ), $word_cnt ), 'cls' => 'is-slate' );
+						++$qa_short;
+					}
+
+					// Rank Math SEO checks (F20b)
+					$rm_kw   = trim( (string) get_post_meta( $sp->ID, 'rank_math_focus_keyword', true ) );
+					$rm_desc = trim( (string) get_post_meta( $sp->ID, 'rank_math_description', true ) );
+					$rm_raw  = get_post_meta( $sp->ID, 'rank_math_seo_score', true );
+					$rm_sc   = '' !== (string) $rm_raw ? (int) $rm_raw : -1;
+
+					if ( '' === $rm_kw ) {
+						$s_flags[] = array( 'label' => __( 'No Keyword', 'defencepostind' ), 'cls' => 'is-red' );
+						++$seo_no_kw;
+					}
+					if ( '' === $rm_desc ) {
+						$s_flags[] = array( 'label' => __( 'No Meta Desc', 'defencepostind' ), 'cls' => 'is-amber' );
+						++$seo_no_desc;
+					}
+					if ( $rm_sc >= 0 && $rm_sc < 70 ) {
+						$s_flags[] = array( 'label' => sprintf( __( 'SEO %d/100', 'defencepostind' ), $rm_sc ), 'cls' => $rm_sc < 50 ? 'is-red' : 'is-amber' );
+						++$seo_low_score;
+					}
 				}
 
 				if ( ! empty( $s_flags ) ) {
-					$seo_audit_items[] = array(
+					$audit_items[] = array(
 						'post'  => $sp,
-						'score' => $rm_sc,
 						'flags' => $s_flags,
 					);
 				}
 			}
-			$seo_audit_count = count( $seo_audit_items );
+			$audit_count = count( $audit_items );
 			?>
 			<details class="dpi-cmd-acc-card" id="dpi-ops-seo">
 				<summary class="dpi-cmd-acc-head">
 					<div class="dpi-cmd-acc-title">
 						<span class="dashicons dashicons-search"></span>
-						<span><?php esc_html_e( 'Rank Math & Site Kit', 'defencepostind' ); ?></span>
+						<span><?php esc_html_e( 'Rank Math, Site Kit & Content Quality', 'defencepostind' ); ?></span>
 					</div>
 					<div class="dpi-cmd-acc-right">
-						<?php if ( $seo_audit_count > 0 ) : ?>
-							<span class="dpi-cmd-acc-pill is-warn-pill"><?php echo (int) $seo_audit_count; ?> <?php esc_html_e( 'SEO Flags', 'defencepostind' ); ?></span>
+						<?php if ( $audit_count > 0 ) : ?>
+							<span class="dpi-cmd-acc-pill is-warn-pill"><?php echo (int) $audit_count; ?> <?php echo 1 === $audit_count ? esc_html__( 'Post Flagged', 'defencepostind' ) : esc_html__( 'Posts Flagged', 'defencepostind' ); ?></span>
 						<?php else : ?>
-							<span class="dpi-cmd-acc-pill is-live-pill-soft">&#10003; <?php esc_html_e( 'SEO Clean', 'defencepostind' ); ?></span>
+							<span class="dpi-cmd-acc-pill is-live-pill-soft">&#10003; <?php esc_html_e( 'All Clean', 'defencepostind' ); ?></span>
 						<?php endif; ?>
 						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
 					</div>
@@ -2118,33 +2056,38 @@ function defencepostind_render_command_dashboard() {
 					<a href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>" target="_blank" rel="noreferrer" class="button"><?php esc_html_e( 'View Live Sitemap ↗', 'defencepostind' ); ?></a>
 				</div>
 
-				<!-- F20b. Low-SEO & Missing-Meta Audit List -->
+				<!-- Unified Content Quality & SEO Audit List -->
 				<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
 					<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-						<strong style="font-size:12.5px;color:#0f172a;"><?php esc_html_e( 'Low-SEO & Missing-Meta Audit', 'defencepostind' ); ?></strong>
+						<strong style="font-size:12.5px;color:#0f172a;"><?php esc_html_e( 'Content Quality & SEO Audit', 'defencepostind' ); ?></strong>
 						<div class="dpi-qa-alert-summary" style="margin-bottom:0;">
+							<span class="dpi-qa-flag is-red"><?php echo (int) $qa_no_img; ?> <?php esc_html_e( 'No Image', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-amber"><?php echo (int) $qa_no_excerpt; ?> <?php esc_html_e( 'No Excerpt', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-purple"><?php echo (int) $qa_uncat; ?> <?php esc_html_e( 'Uncategorized', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-slate"><?php echo (int) $qa_short; ?> <?php esc_html_e( 'Short (<150w)', 'defencepostind' ); ?></span>
 							<span class="dpi-qa-flag is-red"><?php echo (int) $seo_no_kw; ?> <?php esc_html_e( 'No Keyword', 'defencepostind' ); ?></span>
 							<span class="dpi-qa-flag is-amber"><?php echo (int) $seo_no_desc; ?> <?php esc_html_e( 'No Meta Desc', 'defencepostind' ); ?></span>
-							<span class="dpi-qa-flag is-slate"><?php echo (int) $seo_low_score; ?> <?php esc_html_e( 'Score < 70', 'defencepostind' ); ?></span>
+							<span class="dpi-qa-flag is-slate"><?php echo (int) $seo_low_score; ?> <?php esc_html_e( 'SEO < 70', 'defencepostind' ); ?></span>
 						</div>
 					</div>
-					<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:240px;">
-						<?php if ( empty( $seo_audit_items ) ) : ?>
-							<p class="dpi-cmd-muted" style="margin:4px 0;color:#15803d;font-weight:600;">&#10003; <?php esc_html_e( 'All published dispatches have a Focus Keyword, Meta Description, and SEO score ≥ 70!', 'defencepostind' ); ?></p>
+					<div class="dpi-cmd-list dpi-cmd-list-vscroll" style="max-height:260px;">
+						<?php if ( empty( $audit_items ) ) : ?>
+							<p class="dpi-cmd-muted" style="margin:4px 0;color:#15803d;font-weight:600;">&#10003; <?php esc_html_e( 'Every dispatch passes all Content Quality and Rank Math SEO checks!', 'defencepostind' ); ?></p>
 						<?php else : ?>
-							<?php foreach ( $seo_audit_items as $sai ) : ?>
+							<?php foreach ( $audit_items as $sai ) : ?>
 								<?php $sp = $sai['post']; ?>
 								<div class="dpi-cmd-row" style="background:#ffffff;padding:8px 10px;border-radius:8px;border:1px solid #e2e8f0;">
 									<div class="dpi-cmd-row-main">
 										<a href="<?php echo esc_url( get_edit_post_link( $sp->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $sp->post_title ? $sp->post_title : '(Untitled)' ); ?></a>
 										<div class="dpi-qa-flag-row">
+											<span class="dpi-cmd-status is-<?php echo esc_attr( $sp->post_status ); ?>"><?php echo esc_html( ucfirst( $sp->post_status ) ); ?></span>
 											<?php foreach ( $sai['flags'] as $sfl ) : ?>
 												<span class="dpi-qa-flag <?php echo esc_attr( $sfl['cls'] ); ?>"><?php echo esc_html( $sfl['label'] ); ?></span>
 											<?php endforeach; ?>
 										</div>
 									</div>
 									<div class="dpi-cmd-row-actions">
-										<a href="<?php echo esc_url( get_edit_post_link( $sp->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Optimize →', 'defencepostind' ); ?></a>
+										<a href="<?php echo esc_url( get_edit_post_link( $sp->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Fix / Optimize →', 'defencepostind' ); ?></a>
 									</div>
 								</div>
 							<?php endforeach; ?>
