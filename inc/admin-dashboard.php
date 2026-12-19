@@ -729,16 +729,27 @@ function defencepostind_render_command_dashboard() {
 							<?php endforeach; ?>
 						</div>
 
-						<div class="dpi-cmd-list dpi-cmd-list-vscroll">
+						<div class="dpi-rank-bar">
+							<span class="dpi-cmd-muted" style="font-size:11px;font-weight:700;"><?php esc_html_e( 'Rank by:', 'defencepostind' ); ?></span>
+							<div class="dpi-rank-pills" role="group" aria-label="<?php esc_attr_e( 'Sort Dispatches', 'defencepostind' ); ?>">
+								<button type="button" class="dpi-rank-pill is-active" data-dispatch-sort="latest"><?php esc_html_e( 'Latest', 'defencepostind' ); ?></button>
+								<button type="button" class="dpi-rank-pill" data-dispatch-sort="views"><?php esc_html_e( 'Top Viewed', 'defencepostind' ); ?></button>
+								<button type="button" class="dpi-rank-pill" data-dispatch-sort="comments"><?php esc_html_e( 'Most Discussed', 'defencepostind' ); ?></button>
+							</div>
+						</div>
+
+						<div id="dpi-dispatches-list" class="dpi-cmd-list dpi-cmd-list-vscroll">
 							<?php if ( empty( $data['recentPosts'] ) ) : ?>
 								<p class="dpi-cmd-muted"><?php esc_html_e( 'No articles published yet.', 'defencepostind' ); ?></p>
 							<?php else : ?>
-								<?php foreach ( $data['recentPosts'] as $p ) : ?>
+								<?php foreach ( $data['recentPosts'] as $p_idx => $p ) : ?>
 									<?php
 									$p_views    = function_exists( 'defencepostind_get_views_raw' ) ? defencepostind_get_views_raw( $p->ID ) : (int) get_post_meta( $p->ID, '_dpi_views', true );
 									$p_comments = (int) get_comments_number( $p->ID );
+									$p_ts       = (int) get_post_time( 'U', true, $p->ID );
 									?>
-									<div class="dpi-cmd-row">
+									<div class="dpi-cmd-row" data-sort-date="<?php echo (int) $p_ts; ?>" data-sort-views="<?php echo (int) $p_views; ?>" data-sort-comments="<?php echo (int) $p_comments; ?>">
+										<span class="dpi-rank-badge">#<?php echo (int) ( $p_idx + 1 ); ?></span>
 										<div class="dpi-cmd-row-main">
 											<a href="<?php echo esc_url( get_edit_post_link( $p->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $p->post_title ? $p->post_title : '(Untitled)' ); ?></a>
 											<div class="dpi-cmd-row-meta">
