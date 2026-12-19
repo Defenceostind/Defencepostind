@@ -26,14 +26,24 @@
     setInterval(tick, 1000);
   }
 
-  // 2. Dark / Light Mode Toggle
-  var themeBtn = document.getElementById('dpi-theme-toggle');
-  if (themeBtn) {
-    themeBtn.addEventListener('click', function () {
-      var isDark = document.documentElement.classList.toggle('dark');
-      try { localStorage.setItem('newsgo_theme', isDark ? 'dark' : 'light'); } catch (e) {}
-    });
+  // 2. Dark / Light Mode Toggle (synced across all pages, bfcache & open tabs)
+  if (typeof window.__dpiSyncTheme === 'function') {
+    window.__dpiSyncTheme();
   }
+  var themeBtns = document.querySelectorAll('#dpi-theme-toggle, [data-dpi-theme-toggle]');
+  themeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var nextDark = !document.documentElement.classList.contains('dark');
+      if (typeof window.__dpiSetTheme === 'function') {
+        window.__dpiSetTheme(nextDark);
+      } else {
+        document.documentElement.classList.toggle('dark', nextDark);
+        document.documentElement.style.colorScheme = nextDark ? 'dark' : 'light';
+        try { localStorage.setItem('newsgo_theme', nextDark ? 'dark' : 'light'); } catch (e) {}
+        try { document.cookie = 'dpi_theme=' + (nextDark ? 'dark' : 'light') + '; path=/; max-age=31536000; SameSite=Lax'; } catch (e) {}
+      }
+    });
+  });
 
   var escHtml = function (s) {
     return String(s || '').replace(/[&<>"']/g, function (c) {

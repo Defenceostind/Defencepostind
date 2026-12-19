@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.4.0' );
+define( 'DPI_THEME_VERSION', '2.4.1' );
 
 /**
  * Core theme setup.
@@ -188,8 +188,8 @@ function defencepostind_inline_theme_init() {
 		}
 	}
 
-	// 4. Pre-paint dark mode class.
-	echo "<script>(function(){try{var t=localStorage.getItem('newsgo_theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}}catch(e){}})();</script>\n";
+	// 4. Pre-paint dark/light mode sync across all pages, bfcache (Back/Forward), and open tabs.
+	echo "<script data-no-optimize=\"1\" data-no-defer=\"1\">(function(){var K='newsgo_theme';function rc(){try{var m=document.cookie.match(/(?:^|;\\s*)dpi_theme=(dark|light)(?:;|$)/);return m?m[1]:'';}catch(e){return '';}}function gp(){var t='';try{t=localStorage.getItem(K)||'';}catch(e){}if(t!=='dark'&&t!=='light'){t=rc();}return t;}function ap(m){var d=(m==='dark')||((m!=='light')&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';return d;}function sy(){return ap(gp());}window.__dpiSyncTheme=sy;window.__dpiSetTheme=function(d){var v=d?'dark':'light';ap(v);try{localStorage.setItem(K,v);}catch(e){}try{document.cookie='dpi_theme='+v+'; path=/; max-age=31536000; SameSite=Lax';}catch(e){}};sy();window.addEventListener('pageshow',sy);window.addEventListener('storage',function(e){if(!e||!e.key||e.key===K){sy();}});document.addEventListener('visibilitychange',function(){if(!document.hidden){sy();}});window.addEventListener('focus',sy);})();</script>\n";
 }
 add_action( 'wp_head', 'defencepostind_inline_theme_init', 1 );
 
