@@ -113,12 +113,6 @@ function defencepostind_handle_dashboard_controls_save() {
 			set_theme_mod( 'dpi_expo_cta_url', esc_url_raw( wp_unslash( $_POST['dpi_expo_cta_url'] ) ) );
 		}
 	} elseif ( 'poll' === $section ) {
-		if ( isset( $_POST['dpi_nl_heading'] ) ) {
-			set_theme_mod( 'dpi_nl_heading', sanitize_text_field( wp_unslash( $_POST['dpi_nl_heading'] ) ) );
-		}
-		if ( isset( $_POST['dpi_nl_subtext'] ) ) {
-			set_theme_mod( 'dpi_nl_subtext', sanitize_textarea_field( wp_unslash( $_POST['dpi_nl_subtext'] ) ) );
-		}
 		if ( isset( $_POST['dpi_poll_question'] ) ) {
 			set_theme_mod( 'dpi_poll_question', sanitize_textarea_field( wp_unslash( $_POST['dpi_poll_question'] ) ) );
 		}
@@ -129,6 +123,13 @@ function defencepostind_handle_dashboard_controls_save() {
 			if ( isset( $_POST[ 'dpi_poll_votes_' . $i ] ) ) {
 				set_theme_mod( 'dpi_poll_votes_' . $i, absint( $_POST[ 'dpi_poll_votes_' . $i ] ) );
 			}
+		}
+	} elseif ( 'newsletter' === $section ) {
+		if ( isset( $_POST['dpi_nl_heading'] ) ) {
+			set_theme_mod( 'dpi_nl_heading', sanitize_text_field( wp_unslash( $_POST['dpi_nl_heading'] ) ) );
+		}
+		if ( isset( $_POST['dpi_nl_subtext'] ) ) {
+			set_theme_mod( 'dpi_nl_subtext', sanitize_textarea_field( wp_unslash( $_POST['dpi_nl_subtext'] ) ) );
 		}
 	} elseif ( 'social' === $section ) {
 		foreach ( array( 'twitter', 'youtube', 'facebook', 'instagram' ) as $net ) {
@@ -944,15 +945,15 @@ function defencepostind_render_command_dashboard() {
 						</form>
 					</details>
 
-					<!-- Dropdown Card 3: Poll & Newsletter -->
+					<!-- Dropdown Card 4: Readiness Poll -->
 					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'poll' === $active_tab ? 'open' : ''; ?>>
 						<summary class="dpi-cmd-acc-head">
 							<div class="dpi-cmd-acc-title">
 								<span class="dashicons dashicons-chart-pie"></span>
-								<span><?php esc_html_e( 'Poll & Newsletter', 'defencepostind' ); ?></span>
+								<span><?php esc_html_e( 'Readiness Poll', 'defencepostind' ); ?></span>
 							</div>
 							<div class="dpi-cmd-acc-right">
-								<span class="dpi-cmd-acc-pill"><?php esc_html_e( 'Sidebar Live', 'defencepostind' ); ?></span>
+								<span class="dpi-cmd-acc-pill"><?php esc_html_e( '4 Options', 'defencepostind' ); ?></span>
 								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
 							</div>
 						</summary>
@@ -969,15 +970,41 @@ function defencepostind_render_command_dashboard() {
 										<input type="number" name="dpi_poll_votes_<?php echo $i; ?>" value="<?php echo (int) $poll_opts[ $i ][1]; ?>" min="0" title="Starting votes">
 									</div>
 								<?php endfor; ?>
-								<div style="border-top:1px solid #f1f5f9;padding-top:8px;">
+							</div>
+							<div class="dpi-cmd-form-foot">
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Sidebar Poll live.', 'defencepostind' ); ?></span>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Poll', 'defencepostind' ); ?></button>
+							</div>
+						</form>
+					</details>
+
+					<!-- Dropdown Card 5: Newsletter -->
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'newsletter' === $active_tab ? 'open' : ''; ?>>
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-email-alt"></span>
+								<span><?php esc_html_e( 'Newsletter', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<span class="dpi-cmd-acc-pill"><?php esc_html_e( 'Sidebar Card', 'defencepostind' ); ?></span>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-acc-body">
+							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
+							<input type="hidden" name="dpi_control_tab" value="newsletter">
+							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
+
+							<div class="dpi-cmd-field-stack">
+								<div>
 									<label><strong><?php esc_html_e( 'Newsletter Heading', 'defencepostind' ); ?></strong></label>
 									<input type="text" name="dpi_nl_heading" value="<?php echo esc_attr( $nl_heading ); ?>">
 								</div>
 								<div><label><?php esc_html_e( 'Newsletter Description', 'defencepostind' ); ?></label><textarea name="dpi_nl_subtext" rows="2"><?php echo esc_textarea( $nl_subtext ); ?></textarea></div>
 							</div>
 							<div class="dpi-cmd-form-foot">
-								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Sidebar Poll & Newsletter live.', 'defencepostind' ); ?></span>
-								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Poll & Newsletter', 'defencepostind' ); ?></button>
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Sidebar Newsletter live.', 'defencepostind' ); ?></span>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Newsletter', 'defencepostind' ); ?></button>
 							</div>
 						</form>
 					</details>
