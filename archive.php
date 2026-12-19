@@ -192,7 +192,7 @@ if ( is_category() && ! empty( $dpi_month_rows[0] ) ) {
 				<header class="bg-white dark:bg-[#0D131F] rounded-2xl border border-gray-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6">
 					<div class="dpi-archive-top-meta">
 						<div class="min-w-0">
-							<h1 class="text-xl sm:text-2xl font-serif font-extrabold text-neutral-950 dark:text-white tracking-tight">
+							<h1 class="dpi-archive-title text-neutral-950 dark:text-white tracking-tight">
 								<?php esc_html_e( 'Archives', 'defencepostind' ); ?>
 							</h1>
 						</div>
