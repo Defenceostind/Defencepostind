@@ -645,7 +645,7 @@ function defencepostind_render_command_dashboard() {
 		$notice = __( 'Comment Autopilot & Login settings saved & cache purged.', 'defencepostind' );
 	} elseif ( 'draft_created' === $msg_key ) {
 		$did    = isset( $_GET['dpi_draft_id'] ) ? absint( $_GET['dpi_draft_id'] ) : 0;
-		$notice = __( 'Quick Draft saved!', 'defencepostind' ) . ( $did ? ' <a href="' . esc_url( get_edit_post_link( $did ) ) . '">' . esc_html__( 'Open in Editor &rarr;', 'defencepostind' ) . '</a>' : '' );
+		$notice = __( 'Quick Draft saved!', 'defencepostind' ) . ( $did ? ' <a href="' . esc_url( get_edit_post_link( $did ) ) . '">' . esc_html__( 'Open in Editor →', 'defencepostind' ) . '</a>' : '' );
 	}
 
 	// Current Theme Mod values for all 4 control tabs.
@@ -721,7 +721,7 @@ function defencepostind_render_command_dashboard() {
 		<?php if ( ! $pl['blogPublic'] ) : ?>
 			<div class="dpi-cmd-alert">
 				<span class="dashicons dashicons-warning"></span>
-				<span><strong><?php esc_html_e( 'Warning: Search engines are currently discouraged from indexing this site!', 'defencepostind' ); ?></strong> <a href="<?php echo esc_url( admin_url( 'options-reading.php' ) ); ?>"><?php esc_html_e( 'Fix in Reading Settings &rarr;', 'defencepostind' ); ?></a></span>
+				<span><strong><?php esc_html_e( 'Warning: Search engines are currently discouraged from indexing this site!', 'defencepostind' ); ?></strong> <a href="<?php echo esc_url( admin_url( 'options-reading.php' ) ); ?>"><?php esc_html_e( 'Fix in Reading Settings →', 'defencepostind' ); ?></a></span>
 			</div>
 		<?php endif; ?>
 
@@ -871,7 +871,7 @@ function defencepostind_render_command_dashboard() {
 
 						<div class="dpi-cmd-form-foot">
 							<span class="dpi-cmd-muted"><?php esc_html_e( 'Scroll vertically to access every dispatch.', 'defencepostind' ); ?></span>
-							<a href="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Posts &rarr;', 'defencepostind' ); ?></a>
+							<a href="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Posts →', 'defencepostind' ); ?></a>
 						</div>
 					</div>
 				</details>
@@ -955,7 +955,7 @@ function defencepostind_render_command_dashboard() {
 											</div>
 										</div>
 										<div class="dpi-cmd-row-actions">
-											<a href="<?php echo esc_url( get_edit_post_link( $qp->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Fix &rarr;', 'defencepostind' ); ?></a>
+											<a href="<?php echo esc_url( get_edit_post_link( $qp->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Fix →', 'defencepostind' ); ?></a>
 										</div>
 									</div>
 								<?php endforeach; ?>
@@ -1067,7 +1067,7 @@ function defencepostind_render_command_dashboard() {
 						</div>
 						<?php if ( $can_manage ) : ?>
 							<div class="dpi-cmd-form-foot">
-								<a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Users &rarr;', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Users →', 'defencepostind' ); ?></a>
 								<a href="<?php echo esc_url( admin_url( 'user-new.php' ) ); ?>" class="button button-small">+ <?php esc_html_e( 'Add Writer', 'defencepostind' ); ?></a>
 							</div>
 						<?php endif; ?>
@@ -1169,7 +1169,7 @@ function defencepostind_render_command_dashboard() {
 												?>
 											</div>
 										</div>
-										<a href="<?php echo esc_url( $dpi_g_url ); ?>" class="button button-small" style="white-space:nowrap;flex-shrink:0;"><?php echo $dpi_g_ready ? esc_html__( 'Settings', 'defencepostind' ) : esc_html__( 'Configure Google &rarr;', 'defencepostind' ); ?></a>
+										<a href="<?php echo esc_url( $dpi_g_url ); ?>" class="button button-small" style="white-space:nowrap;flex-shrink:0;"><?php echo $dpi_g_ready ? esc_html__( 'Settings', 'defencepostind' ) : esc_html__( 'Configure Google →', 'defencepostind' ); ?></a>
 									</div>
 								<?php endif; ?>
 
@@ -1353,7 +1353,7 @@ function defencepostind_render_command_dashboard() {
 							</div>
 
 							<div class="dpi-cmd-form-foot">
-								<a href="<?php echo esc_url( admin_url( 'customize.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'Visual Customizer &rarr;', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( admin_url( 'customize.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'Visual Customizer →', 'defencepostind' ); ?></a>
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Modules', 'defencepostind' ); ?></button>
 							</div>
 						</form>
@@ -1661,7 +1661,7 @@ function defencepostind_render_command_dashboard() {
 								<?php endif; ?>
 							</div>
 							<div class="dpi-cmd-form-foot">
-								<a href="<?php echo esc_url( admin_url( 'admin.php?page=dpi-subscribers' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Subscribers &rarr;', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=dpi-subscribers' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All Subscribers →', 'defencepostind' ); ?></a>
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Newsletter', 'defencepostind' ); ?></button>
 							</div>
 						</form>
@@ -1722,7 +1722,7 @@ function defencepostind_render_command_dashboard() {
 						<h3><span class="dashicons dashicons-awards"></span> <?php esc_html_e( 'Quiz Arena & Live Contests', 'defencepostind' ); ?></h3>
 						<div style="display:flex;gap:10px;">
 							<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=dpi_quiz&page=dpi-live-leaderboards' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'Leaderboards', 'defencepostind' ); ?></a>
-							<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=dpi_quiz' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'Manage All &rarr;', 'defencepostind' ); ?></a>
+							<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=dpi_quiz' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'Manage All →', 'defencepostind' ); ?></a>
 						</div>
 					</div>
 
@@ -1828,8 +1828,8 @@ function defencepostind_render_command_dashboard() {
 						<a href="<?php echo esc_url( $purge_obj_url ); ?>" class="button"><?php esc_html_e( 'Flush Object Cache', 'defencepostind' ); ?></a>
 						<a href="<?php echo esc_url( $flush_perm_url ); ?>" class="button"><?php esc_html_e( 'Flush Permalinks', 'defencepostind' ); ?></a>
 					<?php endif; ?>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-cache' ) ); ?>" class="button"><?php esc_html_e( 'Cache Settings &rarr;', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-page_optm' ) ); ?>" class="button"><?php esc_html_e( 'Page Optimization &rarr;', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-cache' ) ); ?>" class="button"><?php esc_html_e( 'Cache Settings →', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=litespeed-page_optm' ) ); ?>" class="button"><?php esc_html_e( 'Page Optimization →', 'defencepostind' ); ?></a>
 				</div>
 			</div>
 
@@ -1882,9 +1882,9 @@ function defencepostind_render_command_dashboard() {
 				<div class="dpi-cmd-drawer-actions">
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=googlesitekit-dashboard' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Open Site Kit Analytics', 'defencepostind' ); ?></a>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math' ) ); ?>" class="button"><?php esc_html_e( 'Rank Math Dashboard', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-options-titles' ) ); ?>" class="button"><?php esc_html_e( 'Titles &amp; Meta', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-options-titles' ) ); ?>" class="button"><?php esc_html_e( 'Titles & Meta', 'defencepostind' ); ?></a>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=rank-math-options-sitemap' ) ); ?>" class="button"><?php esc_html_e( 'Sitemap Settings', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>" target="_blank" rel="noreferrer" class="button"><?php esc_html_e( 'View Live Sitemap &nearr;', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( home_url( '/sitemap_index.xml' ) ); ?>" target="_blank" rel="noreferrer" class="button"><?php esc_html_e( 'View Live Sitemap ↗', 'defencepostind' ); ?></a>
 				</div>
 
 				<!-- F20b. Low-SEO & Missing-Meta Audit List -->
@@ -1913,7 +1913,7 @@ function defencepostind_render_command_dashboard() {
 										</div>
 									</div>
 									<div class="dpi-cmd-row-actions">
-										<a href="<?php echo esc_url( get_edit_post_link( $sp->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Optimize &rarr;', 'defencepostind' ); ?></a>
+										<a href="<?php echo esc_url( get_edit_post_link( $sp->ID ) ); ?>" class="button button-small"><?php esc_html_e( 'Optimize →', 'defencepostind' ); ?></a>
 									</div>
 								</div>
 							<?php endforeach; ?>
@@ -1935,7 +1935,7 @@ function defencepostind_render_command_dashboard() {
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceScan' ) ); ?>" class="button"><?php esc_html_e( 'Run Security Scan', 'defencepostind' ); ?></a>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceWAF' ) ); ?>" class="button"><?php esc_html_e( 'Firewall Rules', 'defencepostind' ); ?></a>
 					<a href="<?php echo esc_url( admin_url( 'options-general.php?page=updraftplus' ) ); ?>" class="button"><?php esc_html_e( 'UpdraftPlus Backup / Restore', 'defencepostind' ); ?></a>
-					<a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>" class="button"><?php esc_html_e( 'Manage Users &amp; Roles', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>" class="button"><?php esc_html_e( 'Manage Users & Roles', 'defencepostind' ); ?></a>
 				</div>
 			</div>
 
@@ -1975,7 +1975,7 @@ function defencepostind_render_command_dashboard() {
 			<div class="dpi-cmd-drawer <?php echo 'all' === $open_plugin ? 'is-open' : ''; ?>" data-plugin-drawer="all">
 				<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
 					<strong style="font-size:13px;"><?php echo (int) $pl['activeCount']; ?> Active &bull; <?php echo (int) ( $pl['totalCount'] - $pl['activeCount'] ); ?> Inactive &bull; <?php echo (int) $pl['updateCount']; ?> Update(s) Available</strong>
-					<a href="<?php echo esc_url( admin_url( 'plugins.php' ) ); ?>" class="button"><?php esc_html_e( 'Open Full Plugins Page &rarr;', 'defencepostind' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'plugins.php' ) ); ?>" class="button"><?php esc_html_e( 'Open Full Plugins Page →', 'defencepostind' ); ?></a>
 				</div>
 				<div style="overflow-x:auto;">
 					<table class="dpi-cmd-mini-table">
