@@ -127,10 +127,10 @@
   }
 }
 
-/* Quiz Arena Page Layout with Reserved Left & Right Ad Rails (blank until widgets added) */
+/* Quiz Arena Page Layout with Optional Left & Right Sticky 220px Ad Rails */
 .dpi-qa-page-layout {
   width: 100%;
-  max-width: 1520px;
+  max-width: 1560px;
   margin: 0 auto;
   padding: 1.5rem 1rem 0.5rem;
   box-sizing: border-box;
@@ -138,23 +138,38 @@
 .dpi-qa-center-col {
   min-width: 0;
   width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
 }
 .dpi-qa-ad-rail {
   display: none;
 }
-@media (min-width: 1280px) {
+@media (min-width: 1120px) {
   .dpi-qa-page-layout {
-    display: grid;
-    grid-template-columns: 160px minmax(0, 1fr) 160px;
-    gap: 1.5rem;
-    align-items: start;
     padding: 1.5rem 1.25rem 0.5rem;
   }
-  .dpi-qa-ad-rail {
+  .dpi-qa-page-layout.has-ad-rails {
+    display: grid;
+    grid-template-columns: 185px minmax(0, 1020px) 185px;
+    justify-content: center;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .dpi-qa-page-layout.has-ad-rails .dpi-qa-center-col {
+    max-width: 100%;
+    margin: 0;
+  }
+  .dpi-qa-page-layout.has-ad-rails .dpi-qa-ad-rail {
     display: block;
     position: sticky;
     top: 5.25rem;
     min-height: 1px;
+  }
+}
+@media (min-width: 1360px) {
+  .dpi-qa-page-layout.has-ad-rails {
+    grid-template-columns: 220px minmax(0, 1020px) 220px;
+    gap: 1.5rem;
   }
 }
 

@@ -12,10 +12,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 get_header();
 ?>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2 flex-1 w-full">
-	<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<?php
+$dpi_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'article_left', 'article_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
+?>
+<main class="dpi-single-layout flex-1 w-full">
+	<div class="dpi-single-grid<?php echo $dpi_rails['has_rails'] ? ' has-ad-rails' : ''; ?>">
 
-		<div class="lg:col-span-8 flex flex-col gap-5 min-w-0">
+		<?php if ( $dpi_rails['has_rails'] ) : ?>
+			<aside class="dpi-single-ad-rail" aria-label="<?php esc_attr_e( 'Left Advertisement Rail', 'defencepostind' ); ?>">
+				<?php echo $dpi_rails['left']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</aside>
+		<?php endif; ?>
+
+		<div class="dpi-single-center flex flex-col gap-5 min-w-0">
 			<header class="bg-white dark:bg-[#0D131F] rounded-2xl border border-gray-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6">
 				<h1 class="text-xl sm:text-2xl font-serif font-extrabold text-neutral-950 dark:text-white mb-3">
 					<?php
@@ -46,11 +55,11 @@ get_header();
 			<?php endif; ?>
 		</div>
 
-		<div class="lg:col-span-4">
-			<div class="sticky top-20">
-				<?php get_sidebar(); ?>
-			</div>
-		</div>
+		<?php if ( $dpi_rails['has_rails'] ) : ?>
+			<aside class="dpi-single-ad-rail" aria-label="<?php esc_attr_e( 'Right Advertisement Rail', 'defencepostind' ); ?>">
+				<?php echo $dpi_rails['right']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</aside>
+		<?php endif; ?>
 
 	</div>
 </main>

@@ -58,26 +58,26 @@ function defencepostind_ads_registry() {
 			'pitch'      => __( 'High-engagement placement right where readers finish each dossier.', 'defencepostind' ),
 		),
 		'article_left'       => array(
-			'label'      => __( 'Single Article — Left Skyscraper', 'defencepostind' ),
+			'label'      => __( 'Articles & Inner Pages — Left Skyscraper', 'defencepostind' ),
 			'size'       => '220 × 600',
-			'location'   => __( 'Single Post Left Sticky Rail (Desktop)', 'defencepostind' ),
+			'location'   => __( 'Posts, Archives, Search & Pages Left Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'article-left-ad',
 			'default_ph' => 1,
 			'layout'     => 'rail',
-			'pitch'      => __( 'Sticky left vertical rail flanking centered strategic dispatches.', 'defencepostind' ),
+			'pitch'      => __( 'Sticky left vertical rail flanking articles, archives, and inner pages.', 'defencepostind' ),
 		),
 		'article_right'      => array(
-			'label'      => __( 'Single Article — Right Skyscraper', 'defencepostind' ),
+			'label'      => __( 'Articles & Inner Pages — Right Skyscraper', 'defencepostind' ),
 			'size'       => '220 × 600',
-			'location'   => __( 'Single Post Right Sticky Rail (Desktop)', 'defencepostind' ),
+			'location'   => __( 'Posts, Archives, Search & Pages Right Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'article-right-ad',
 			'default_ph' => 1,
 			'layout'     => 'rail',
-			'pitch'      => __( 'Sticky right vertical rail flanking centered strategic dispatches.', 'defencepostind' ),
+			'pitch'      => __( 'Sticky right vertical rail flanking articles, archives, and inner pages.', 'defencepostind' ),
 		),
 		'quiz_left'          => array(
 			'label'      => __( 'Quiz Arena — Left Skyscraper', 'defencepostind' ),
-			'size'       => '160 × 600',
+			'size'       => '220 × 600',
 			'location'   => __( '/quizzes/ Left Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'quiz-left-ad',
 			'default_ph' => 0,
@@ -86,7 +86,7 @@ function defencepostind_ads_registry() {
 		),
 		'quiz_right'         => array(
 			'label'      => __( 'Quiz Arena — Right Skyscraper', 'defencepostind' ),
-			'size'       => '160 × 600',
+			'size'       => '220 × 600',
 			'location'   => __( '/quizzes/ Right Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'quiz-right-ad',
 			'default_ph' => 0,
@@ -349,3 +349,20 @@ function defencepostind_register_article_ad_rails() {
 	);
 }
 add_action( 'widgets_init', 'defencepostind_register_article_ad_rails' );
+
+/**
+ * Helper to fetch Left & Right Sticky Ad Rail HTML for inner pages & Quiz Arena.
+ *
+ * @param string $left_slot  Left ad slot key.
+ * @param string $right_slot Right ad slot key.
+ * @return array{left:string,right:string,has_rails:bool}
+ */
+function defencepostind_get_rail_ads( $left_slot = 'article_left', $right_slot = 'article_right' ) {
+	$left  = trim( defencepostind_render_ad_slot( $left_slot ) );
+	$right = trim( defencepostind_render_ad_slot( $right_slot ) );
+	return array(
+		'left'      => $left,
+		'right'     => $right,
+		'has_rails' => ( '' !== $left || '' !== $right ),
+	);
+}
