@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.3.14
+Version: 2.3.15
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -220,11 +220,35 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   margin: 0;
 }
 
-/* Article Font-Size Switcher (keep active button text crisp white even on hover) */
-.dpi-font-btn:not(.bg-orange-600):hover {
-  color: #ea580c;
+/* Article Font-Size Switcher (bulletproof active white text across hover/focus/dark mode) */
+.dpi-font-btn {
+  color: #737373 !important;
+  background-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
+.dark .dpi-font-btn {
+  color: #a3a3a3 !important;
+}
+.dpi-font-btn:not(.is-active):not(.bg-orange-600):hover {
+  color: #ea580c !important;
+}
+.dpi-font-btn.is-active,
+.dpi-font-btn.is-active:hover,
+.dpi-font-btn.is-active:focus,
+.dpi-font-btn.is-active:focus-visible,
+.dpi-font-btn.is-active:active,
 .dpi-font-btn.bg-orange-600,
-.dpi-font-btn.bg-orange-600:hover {
+.dpi-font-btn.bg-orange-600:hover,
+.dpi-font-btn.bg-orange-600:focus,
+.dpi-font-btn.bg-orange-600:focus-visible,
+.dpi-font-btn.bg-orange-600:active,
+.dark .dpi-font-btn.is-active,
+.dark .dpi-font-btn.is-active:hover,
+.dark .dpi-font-btn.is-active:focus {
+  background-color: #c2410c !important;
   color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  outline: none !important;
+  box-shadow: none !important;
 }

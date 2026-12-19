@@ -838,14 +838,19 @@
   var fontBtns = document.querySelectorAll('.dpi-font-btn');
   if (articleBody && fontBtns.length) {
     fontBtns.forEach(function (btn) {
+      btn.classList.remove('hover:text-orange-600');
       btn.addEventListener('click', function () {
         var size = btn.getAttribute('data-font-btn');
         articleBody.setAttribute('data-font-size', size);
         fontBtns.forEach(function (b) {
           var active = b.getAttribute('data-font-btn') === size;
+          b.classList.remove('hover:text-orange-600');
+          b.classList.toggle('is-active', active);
           b.classList.toggle('bg-orange-600', active);
           b.classList.toggle('text-white', active);
           b.classList.toggle('text-neutral-500', !active);
+          b.style.color = active ? '#ffffff' : '';
+          b.style.webkitTextFillColor = active ? '#ffffff' : '';
         });
       });
     });
