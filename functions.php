@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.3.15' );
+define( 'DPI_THEME_VERSION', '2.4.0' );
 
 /**
  * Core theme setup.
@@ -94,6 +94,7 @@ function defencepostind_assets() {
 			array(
 				'activeUrl' => esc_url_raw( rest_url( 'dpi-polls/v1/active' ) ),
 				'voteUrl'   => esc_url_raw( rest_url( 'dpi-polls/v1/vote' ) ),
+				'restNonce' => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
 			)
 		);
 	}
@@ -671,8 +672,9 @@ function defencepostind_icon( $name, $class = 'w-4 h-4' ) {
 }
 
 /**
- * Load Defence Quiz Arena & Tactical Command Dashboard modules.
+ * Load Defence Quiz Arena, Unified Google Auth & Tactical Command Dashboard modules.
  */
+require_once get_template_directory() . '/inc/google-auth.php';
 require_once get_template_directory() . '/inc/quiz-arena.php';
 require_once get_template_directory() . '/inc/quiz-live.php';
 require_once get_template_directory() . '/inc/polls.php';

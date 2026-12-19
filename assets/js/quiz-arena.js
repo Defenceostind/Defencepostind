@@ -129,6 +129,9 @@
     var restUrl = (config.restUrl || '').replace(/\/+$/, '');
     var adminUrl = config.adminUrl || '';
     var singleMode = Boolean(config.singleMode);
+    var currentUser = (config.currentUser && typeof config.currentUser === 'object')
+      ? config.currentUser
+      : { loggedIn: false, displayName: '', loginUrl: '', logoutUrl: '', googleReady: false, restNonce: '' };
     var serverOffsetSec = config.serverTime ? (config.serverTime - Math.floor(Date.now() / 1000)) : 0;
 
     function nowServerSec() {
@@ -168,13 +171,17 @@
       // Modals
       liveEntryQuiz: null,
       liveEntryErr: '',
+      loginGateQuiz: null,
       lbModal: null, // { quizId, title, data, loading, error }
       lbPollId: null
     };
 
     function api(path, method, body) {
       if (!restUrl) return Promise.resolve({ error: 'Live API endpoint not configured.' });
-      var opts = { method: method || 'GET', headers: {} };
+      var opts = { method: method || 'GET', credentials: 'same-origin', cache: 'no-store', headers: {} };
+      if (currentUser.restNonce) {
+        opts.headers['X-WP-Nonce'] = currentUser.restNonce;
+      }
       if (body) {
         opts.headers['Content-Type'] = 'application/json';
         opts.body = JSON.stringify(body);
@@ -474,10 +481,11 @@
         entries.map(function (e) {
           var isMe = myAttemptId && e.id === myAttemptId;
           var medal = e.rank === 1 ? '&#129351; ' : e.rank === 2 ? '&#129352; ' : e.rank === 3 ? '&#129353; ' : '';
+          var verBadge = e.verified ? ' <span class="dpi-qa-verified-tag" title="Verified Account">&#10003; Verified</span>' : '';
           return (
             '<tr class="' + (isMe ? 'dpi-qa-lb-row-me' : '') + '">' +
             '<td><strong>' + medal + '#' + e.rank + '</strong></td>' +
-            '<td>' + esc(e.name) + (isMe ? ' <span class="dpi-qa-pill dpi-qa-pill-cat" style="margin-left:4px;">You</span>' : '') + '</td>' +
+            '<td>' + esc(e.name) + verBadge + (isMe ? ' <span class="dpi-qa-pill dpi-qa-pill-cat" style="margin-left:4px;">You</span>' : '') + '</td>' +
             '<td>' + esc(e.city || '—') + '</td>' +
             '<td><strong>' + e.score + '/' + e.total + '</strong> (' + e.percent + '%)</td>' +
             '<td>' + formatTime(e.elapsedSec) + '</td>' +
@@ -488,10 +496,40 @@
       );
     }
 
+    function googleSvgInline() {
+      return '<svg class="dpi-google-svg" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">' +
+        '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>' +
+        '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>' +
+        '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>' +
+        '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>' +
+        '</svg>';
+    }
+
     function renderModalsHtml() {
       var html = '';
+      if (state.loginGateQuiz) {
+        var gq = state.loginGateQuiz;
+        var loginHref = currentUser.loginUrl || '/wp-login.php';
+        html +=
+          '<div class="dpi-qa-modal-backdrop" data-action="close-modals">' +
+          '<div class="dpi-qa-modal" data-stop-prop="1">' +
+          '<div class="dpi-qa-modal-head">' +
+          '<div><span class="dpi-qa-pill dpi-qa-pill-lock">Verified Entry Required</span>' +
+          '<h3>' + esc(gq.title) + '</h3></div>' +
+          '<button type="button" class="dpi-qa-btn dpi-qa-btn-ghost" data-action="close-modals">&times;</button>' +
+          '</div>' +
+          '<p style="font-size:0.84rem;color:var(--qa-muted);margin:0 0 1.1rem;">This contest requires a verified account so every participant gets one fair, verified leaderboard rank.</p>' +
+          '<div style="display:flex;flex-direction:column;gap:0.65rem;align-items:stretch;">' +
+          (currentUser.googleReady
+            ? '<a href="' + esc(loginHref) + '" class="dpi-google-btn" style="justify-content:center;" data-plugin="nsl" data-action="connect" data-provider="google">' + googleSvgInline() + '<span>Continue with Google</span></a>'
+            : '<a href="' + esc(loginHref) + '" class="dpi-qa-btn dpi-qa-btn-primary" style="justify-content:center;text-decoration:none;">Sign In to Enter Quiz</a>') +
+          '<button type="button" class="dpi-qa-btn dpi-qa-btn-ghost" data-action="close-modals">Maybe Later</button>' +
+          '</div></div></div>';
+      }
+
       if (state.liveEntryQuiz) {
         var q = state.liveEntryQuiz;
+        var prefillName = currentUser.loggedIn ? currentUser.displayName : '';
         html +=
           '<div class="dpi-qa-modal-backdrop" data-action="close-modals">' +
           '<div class="dpi-qa-modal" data-stop-prop="1">' +
@@ -501,10 +539,15 @@
           '<button type="button" class="dpi-qa-btn dpi-qa-btn-ghost" data-action="close-modals">&times;</button>' +
           '</div>' +
           (state.liveEntryErr ? '<div class="dpi-qa-err">' + esc(state.liveEntryErr) + '</div>' : '') +
-          '<p style="font-size:0.82rem;color:var(--qa-muted);margin:0 0 1rem;">Enter your callsign/name to appear on the official live leaderboard. Timer starts immediately when you click Begin.</p>' +
-          '<div class="dpi-qa-field"><label for="dpi-le-name">Your Name / Callsign *</label><input type="text" id="dpi-le-name" placeholder="e.g., Vikram / WingCmdr_IN" required></div>' +
+          (currentUser.loggedIn
+            ? '<p style="font-size:0.8rem;color:var(--qa-success);font-weight:700;margin:0 0 0.75rem;">&#10003; Signed in as ' + esc(currentUser.displayName) + ' — your leaderboard entry will carry a Verified badge.</p>'
+            : '<p style="font-size:0.82rem;color:var(--qa-muted);margin:0 0 0.85rem;">Enter your callsign/name to appear on the official live leaderboard. Timer starts immediately when you click Begin.</p>' +
+              (currentUser.googleReady && currentUser.loginUrl
+                ? '<div style="margin-bottom:0.85rem;"><a href="' + esc(currentUser.loginUrl) + '" class="dpi-google-btn" style="width:100%;justify-content:center;" data-plugin="nsl" data-action="connect" data-provider="google">' + googleSvgInline() + '<span>Sign in with Google for Verified Badge</span></a></div>'
+                : '')) +
+          '<div class="dpi-qa-field"><label for="dpi-le-name">Your Name / Callsign *</label><input type="text" id="dpi-le-name" value="' + esc(prefillName) + '" placeholder="e.g., Vikram / WingCmdr_IN" required></div>' +
           '<div class="dpi-qa-field"><label for="dpi-le-city">City / State (optional)</label><input type="text" id="dpi-le-city" placeholder="e.g., Bengaluru, Pune, Delhi"></div>' +
-          '<div class="dpi-qa-field"><label for="dpi-le-email">Email (optional — kept private, not shown on board)</label><input type="email" id="dpi-le-email" placeholder="you@example.com"></div>' +
+          (!currentUser.loggedIn ? '<div class="dpi-qa-field"><label for="dpi-le-email">Email (optional — kept private, not shown on board)</label><input type="email" id="dpi-le-email" placeholder="you@example.com"></div>' : '') +
           '<div style="display:flex;justify-content:flex-end;gap:0.6rem;margin-top:1.1rem;">' +
           '<button type="button" class="dpi-qa-btn dpi-qa-btn-ghost" data-action="close-modals">Cancel</button>' +
           '<button type="button" class="dpi-qa-btn dpi-qa-btn-primary" data-action="confirm-live-start">' + iconSvg('play') + ' Begin Official Timed Quiz</button>' +
@@ -680,6 +723,7 @@
             '<span class="dpi-qa-pill dpi-qa-pill-cat">' + esc(q.categoryName) + '</span>' +
             '<div style="display:flex;gap:0.35rem;flex-wrap:wrap;">' +
             liveBadge +
+            (q.requireLogin ? '<span class="dpi-qa-pill dpi-qa-pill-lock" title="Requires Google / Account Sign-In">&#128274; Verified</span>' : '') +
             (q.badge && !liveBadge ? '<span class="dpi-qa-pill dpi-qa-pill-badge">' + esc(q.badge) + '</span>' : '') +
             '<span class="dpi-qa-pill dpi-qa-pill-diff">' + esc(q.difficulty) + '</span>' +
             '</div>' +
@@ -855,11 +899,12 @@
         } else {
           var postFormHtml = '';
           if (r.canPost && !r.posted && !state.isOfficialLiveAttempt && !(quiz.live && quiz.live.isLiveEvent && getLiveStatus(quiz) !== 'live')) {
+            var defaultPostName = currentUser.loggedIn ? currentUser.displayName : '';
             postFormHtml =
               '<div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.95rem;padding:0.8rem;border-radius:0.75rem;background:var(--qa-surface);border:1px solid var(--qa-border);">' +
-              '<input type="text" id="dpi-post-lb-name" placeholder="Your Callsign / Name" style="flex:1 1 160px;padding:0.48rem 0.7rem;border-radius:0.55rem;border:1px solid var(--qa-border);background:var(--qa-bg);color:var(--qa-text);font-size:0.82rem;">' +
+              '<input type="text" id="dpi-post-lb-name" value="' + esc(defaultPostName) + '" placeholder="Your Callsign / Name" style="flex:1 1 160px;padding:0.48rem 0.7rem;border-radius:0.55rem;border:1px solid var(--qa-border);background:var(--qa-bg);color:var(--qa-text);font-size:0.82rem;">' +
               '<input type="text" id="dpi-post-lb-city" placeholder="City (optional)" style="flex:0 1 140px;padding:0.48rem 0.7rem;border-radius:0.55rem;border:1px solid var(--qa-border);background:var(--qa-bg);color:var(--qa-text);font-size:0.82rem;">' +
-              '<button type="button" class="dpi-qa-btn dpi-qa-btn-primary" data-action="post-lb-score">Save Score to Leaderboard</button>' +
+              '<button type="button" class="dpi-qa-btn dpi-qa-btn-primary" data-action="post-lb-score">' + (currentUser.loggedIn ? 'Save Verified Score' : 'Save Score to Leaderboard') + '</button>' +
               '</div>';
           }
           liveBoardHtml =
@@ -979,14 +1024,31 @@
         stopLbPoll();
         state.liveEntryQuiz = null;
         state.liveEntryErr = '';
+        state.loginGateQuiz = null;
         state.lbModal = null;
         render();
       } else if (action === 'start-quiz') {
         var q1 = findQuizById(parseInt(btn.getAttribute('data-id'), 10));
-        if (q1) startQuiz(q1, null);
+        if (q1) {
+          if (q1.requireLogin && !currentUser.loggedIn) {
+            state.loginGateQuiz = q1;
+            render();
+          } else {
+            startQuiz(q1, null);
+          }
+        }
       } else if (action === 'enter-live') {
         var q2 = findQuizById(parseInt(btn.getAttribute('data-id'), 10));
-        if (q2) { state.liveEntryQuiz = q2; state.liveEntryErr = ''; render(); }
+        if (q2) {
+          if (q2.requireLogin && !currentUser.loggedIn) {
+            state.loginGateQuiz = q2;
+            render();
+          } else {
+            state.liveEntryQuiz = q2;
+            state.liveEntryErr = '';
+            render();
+          }
+        }
       } else if (action === 'confirm-live-start' && state.liveEntryQuiz) {
         var nEl = root.querySelector('#dpi-le-name');
         var cEl = root.querySelector('#dpi-le-city');

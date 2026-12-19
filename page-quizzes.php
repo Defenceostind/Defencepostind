@@ -33,6 +33,20 @@ $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
 				<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg' ); ?>" alt="DEFENCEPOSTIND" width="180" height="44" class="dpi-qa-header-logo">
 			</a>
 			<div class="dpi-qa-header-actions">
+				<?php if ( is_user_logged_in() ) : ?>
+					<?php
+					$dpi_qu      = wp_get_current_user();
+					$dpi_q_name  = trim( (string) $dpi_qu->display_name ) ?: trim( (string) $dpi_qu->user_login );
+					$dpi_q_first = explode( ' ', $dpi_q_name )[0];
+					?>
+					<div class="dpi-qa-user-chip" title="<?php echo esc_attr( $dpi_q_name ); ?>">
+						<?php echo get_avatar( $dpi_qu->ID, 24, '', '', array( 'class' => 'dpi-qa-user-av' ) ); ?>
+						<span class="dpi-qa-user-name"><?php echo esc_html( $dpi_q_first ); ?></span>
+						<a href="<?php echo esc_url( wp_logout_url( get_permalink() ) ); ?>" class="dpi-qa-user-out" title="<?php esc_attr_e( 'Sign out', 'defencepostind' ); ?>">&times;</a>
+					</div>
+				<?php elseif ( function_exists( 'defencepostind_render_google_btn' ) && defencepostind_google_auth_is_ready() ) : ?>
+					<?php echo defencepostind_render_google_btn( __( 'Sign in', 'defencepostind' ), get_permalink(), 'dpi-google-btn-compact' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<?php endif; ?>
 				<button type="button" id="dpi-theme-toggle" title="<?php esc_attr_e( 'Toggle Dark / Light Mode', 'defencepostind' ); ?>" aria-label="<?php esc_attr_e( 'Toggle theme', 'defencepostind' ); ?>" class="dpi-qa-theme-btn">
 					<span class="dpi-qa-icon-sun"><?php echo defencepostind_icon( 'sun', 'w-4 h-4' ); ?></span>
 					<span class="dpi-qa-icon-moon"><?php echo defencepostind_icon( 'moon', 'w-4 h-4' ); ?></span>

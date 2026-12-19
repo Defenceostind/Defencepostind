@@ -142,6 +142,7 @@ function defencepostind_render_quiz_settings_box( $post ) {
 	$live_end         = get_post_meta( $post->ID, '_dpi_quiz_live_end', true );
 	$allow_replay     = get_post_meta( $post->ID, '_dpi_quiz_allow_replay', true );
 	$one_attempt      = get_post_meta( $post->ID, '_dpi_quiz_one_attempt', true );
+	$require_login    = get_post_meta( $post->ID, '_dpi_quiz_require_login', true );
 
 	if ( '' === $allow_replay ) {
 		$allow_replay = '1';
@@ -237,6 +238,7 @@ function defencepostind_render_quiz_settings_box( $post ) {
 		<div class="dpi-admin-field dpi-admin-checkboxes dpi-admin-col-span-2">
 			<label><input type="checkbox" name="dpi_quiz_shuffle_q" value="1" <?php checked( $shuffle_q, '1' ); ?>> <?php esc_html_e( 'Shuffle question order on each attempt', 'defencepostind' ); ?></label>
 			<label><input type="checkbox" name="dpi_quiz_shuffle_opts" value="1" <?php checked( $shuffle_opts, '1' ); ?>> <?php esc_html_e( 'Shuffle answer choices on each attempt', 'defencepostind' ); ?></label>
+			<label><input type="checkbox" name="dpi_quiz_require_login" value="1" <?php checked( $require_login, '1' ); ?>> <?php esc_html_e( 'Require Google / Account Login to enter this quiz (leave unchecked to keep open to guests)', 'defencepostind' ); ?></label>
 		</div>
 
 		<div class="dpi-admin-field dpi-admin-col-span-2" style="margin-top:6px;padding-top:12px;border-top:1px solid #e2e8f0;">
@@ -360,6 +362,7 @@ function defencepostind_save_quiz_meta( $post_id ) {
 
 	update_post_meta( $post_id, '_dpi_quiz_shuffle_q', ! empty( $_POST['dpi_quiz_shuffle_q'] ) ? '1' : '0' );
 	update_post_meta( $post_id, '_dpi_quiz_shuffle_opts', ! empty( $_POST['dpi_quiz_shuffle_opts'] ) ? '1' : '0' );
+	update_post_meta( $post_id, '_dpi_quiz_require_login', ! empty( $_POST['dpi_quiz_require_login'] ) ? '1' : '0' );
 
 	update_post_meta( $post_id, '_dpi_quiz_is_live', ! empty( $_POST['dpi_quiz_is_live'] ) ? '1' : '0' );
 	$live_start = isset( $_POST['dpi_quiz_live_start'] ) ? sanitize_text_field( wp_unslash( $_POST['dpi_quiz_live_start'] ) ) : '';
@@ -838,6 +841,7 @@ function defencepostind_get_quizzes_payload( $single_id = 0 ) {
 			'passPercent'   => max( 10, min( 100, absint( get_post_meta( $p->ID, '_dpi_quiz_pass_percent', true ) ) ?: 60 ) ),
 			'shuffleQ'      => '1' === get_post_meta( $p->ID, '_dpi_quiz_shuffle_q', true ),
 			'shuffleOpts'   => '1' === get_post_meta( $p->ID, '_dpi_quiz_shuffle_opts', true ),
+			'requireLogin'  => '1' === get_post_meta( $p->ID, '_dpi_quiz_require_login', true ),
 			'createdTs'     => (int) get_post_timestamp( $p ),
 			'live'          => $live_info,
 			'questions'     => $norm_qs,
@@ -879,13 +883,18 @@ function defencepostind_get_quizzes_payload( $single_id = 0 ) {
 		}
 	);
 
+	$current_user = function_exists( 'defencepostind_current_user_public_info' )
+		? defencepostind_current_user_public_info()
+		: array( 'loggedIn' => false, 'userId' => 0, 'displayName' => '', 'avatarUrl' => '', 'loginUrl' => wp_login_url(), 'logoutUrl' => '', 'googleReady' => false, 'restNonce' => '' );
+
 	return array(
-		'quizzes'    => $quizzes,
-		'categories' => array_values( $categories ),
-		'restUrl'    => esc_url_raw( rest_url( 'dpi-quiz/v1' ) ),
-		'serverTime' => time(),
-		'adminUrl'   => current_user_can( 'edit_posts' ) ? admin_url( 'post-new.php?post_type=dpi_quiz' ) : '',
-		'singleMode' => $single_id > 0,
+		'quizzes'     => $quizzes,
+		'categories'  => array_values( $categories ),
+		'restUrl'     => esc_url_raw( rest_url( 'dpi-quiz/v1' ) ),
+		'serverTime'  => time(),
+		'adminUrl'    => current_user_can( 'edit_posts' ) ? admin_url( 'post-new.php?post_type=dpi_quiz' ) : '',
+		'singleMode'  => $single_id > 0,
+		'currentUser' => $current_user,
 	);
 }
 

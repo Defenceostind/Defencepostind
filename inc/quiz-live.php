@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_QUIZ_DB_VERSION', '1.0.1' );
+define( 'DPI_QUIZ_DB_VERSION', '1.1.0' );
 
 /**
  * Create / upgrade custom MySQL table for Quiz & Live Contest leaderboard attempts.
@@ -29,6 +29,7 @@ function defencepostind_quiz_install_tables() {
 	$sql_attempts = "CREATE TABLE {$t_attempts} (
 		id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
 		quiz_id BIGINT(20) UNSIGNED NOT NULL,
+		user_id BIGINT(20) UNSIGNED NOT NULL DEFAULT 0,
 		player_name VARCHAR(100) NOT NULL,
 		player_city VARCHAR(100) NOT NULL DEFAULT '',
 		player_email VARCHAR(120) NOT NULL DEFAULT '',
@@ -40,6 +41,7 @@ function defencepostind_quiz_install_tables() {
 		created_at DATETIME NOT NULL,
 		PRIMARY KEY  (id),
 		KEY idx_quiz_rank (quiz_id, score, elapsed_sec),
+		KEY idx_quiz_user (quiz_id, user_id),
 		KEY idx_quiz_token (quiz_id, client_token)
 	) {$charset};";
 
@@ -153,7 +155,7 @@ function defencepostind_query_leaderboard( $quiz_id, $limit = 50 ) {
 	$table = $wpdb->prefix . 'dpi_quiz_attempts';
 	$rows  = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT id, player_name, player_city, score, total, percent, elapsed_sec, created_at
+			"SELECT id, user_id, player_name, player_city, score, total, percent, elapsed_sec, created_at
 			 FROM {$table}
 			 WHERE quiz_id = %d
 			 ORDER BY score DESC, elapsed_sec ASC, id ASC
@@ -180,6 +182,7 @@ function defencepostind_query_leaderboard( $quiz_id, $limit = 50 ) {
 			'percent'     => (int) $row['percent'],
 			'elapsedSec'  => (int) $row['elapsed_sec'],
 			'submittedAt' => $row['created_at'],
+			'verified'    => ! empty( $row['user_id'] ) && (int) $row['user_id'] > 0,
 		);
 	}
 
@@ -233,6 +236,31 @@ function defencepostind_rest_submit_contest( WP_REST_Request $req ) {
 	if ( ! $post || 'dpi_quiz' !== $post->post_type || 'publish' !== $post->post_status ) {
 		return defencepostind_live_nocache_response( array( 'error' => 'Quiz not found.' ), 404 );
 	}
+
+	$uid           = get_current_user_id();
+	$require_login = '1' === get_post_meta( $quiz_id, '_dpi_quiz_require_login', true );
+	if ( $require_login && 0 === $uid ) {
+		return defencepostind_live_nocache_response(
+			array(
+				'error'         => 'Please sign in with Google to submit a score for this verified quiz.',
+				'loginRequired' => true,
+			),
+			401
+		);
+	}
+
+	if ( $uid > 0 ) {
+		$u = get_userdata( $uid );
+		if ( $u ) {
+			if ( '' === $player_name ) {
+				$player_name = trim( (string) $u->display_name ) ?: trim( (string) $u->user_login );
+			}
+			if ( '' === $player_email && ! empty( $u->user_email ) ) {
+				$player_email = sanitize_email( $u->user_email );
+			}
+		}
+	}
+
 	if ( '' === $player_name ) {
 		return defencepostind_live_nocache_response( array( 'error' => 'Please enter your name or callsign.' ), 400 );
 	}
@@ -243,14 +271,25 @@ function defencepostind_rest_submit_contest( WP_REST_Request $req ) {
 	}
 
 	$table = $wpdb->prefix . 'dpi_quiz_attempts';
-	if ( $sched['isLiveEvent'] && $sched['oneAttempt'] && '' !== $client_token ) {
-		$existing = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT id FROM {$table} WHERE quiz_id = %d AND client_token = %s LIMIT 1",
-				$quiz_id,
-				$client_token
-			)
-		);
+	if ( $sched['isLiveEvent'] && $sched['oneAttempt'] ) {
+		$existing = null;
+		if ( $uid > 0 ) {
+			$existing = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT id FROM {$table} WHERE quiz_id = %d AND user_id = %d LIMIT 1",
+					$quiz_id,
+					$uid
+				)
+			);
+		} elseif ( '' !== $client_token ) {
+			$existing = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT id FROM {$table} WHERE quiz_id = %d AND client_token = %s LIMIT 1",
+					$quiz_id,
+					$client_token
+				)
+			);
+		}
 		if ( $existing ) {
 			$board = defencepostind_query_leaderboard( $quiz_id, 50 );
 			return defencepostind_live_nocache_response(
@@ -284,6 +323,7 @@ function defencepostind_rest_submit_contest( WP_REST_Request $req ) {
 		$table,
 		array(
 			'quiz_id'      => $quiz_id,
+			'user_id'      => $uid,
 			'player_name'  => mb_substr( $player_name, 0, 100 ),
 			'player_city'  => mb_substr( $player_city, 0, 100 ),
 			'player_email' => mb_substr( $player_email, 0, 120 ),
@@ -294,7 +334,7 @@ function defencepostind_rest_submit_contest( WP_REST_Request $req ) {
 			'elapsed_sec'  => $elapsed_sec,
 			'created_at'   => current_time( 'mysql' ),
 		),
-		array( '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%s' )
+		array( '%d', '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%s' )
 	);
 
 	$attempt_id = (int) $wpdb->insert_id;
@@ -416,7 +456,7 @@ function defencepostind_render_leaderboards_page() {
 					<?php foreach ( $board['entries'] as $row ) : ?>
 						<tr>
 							<td><strong>#<?php echo (int) $row['rank']; ?></strong></td>
-							<td><?php echo esc_html( $row['name'] ); ?></td>
+							<td><?php echo esc_html( $row['name'] ); ?><?php if ( ! empty( $row['verified'] ) ) : ?> <span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#dcfce7;color:#166534;font-size:10px;font-weight:700;">&#10003; Verified</span><?php endif; ?></td>
 							<td><?php echo esc_html( $row['city'] ); ?></td>
 							<td><?php echo (int) $row['score'] . ' / ' . (int) $row['total']; ?></td>
 							<td><?php echo (int) $row['percent']; ?>%</td>

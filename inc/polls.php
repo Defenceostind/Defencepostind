@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_POLL_DB_VERSION', '1.0.0' );
+define( 'DPI_POLL_DB_VERSION', '1.1.0' );
 
 /**
  * Poll votes table name.
@@ -41,12 +41,14 @@ function defencepostind_poll_maybe_install_table() {
 		id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 		poll_id bigint(20) unsigned NOT NULL,
 		option_idx tinyint(3) unsigned NOT NULL,
+		user_id bigint(20) unsigned NOT NULL DEFAULT 0,
 		voter_hash char(64) NOT NULL,
 		token_hash char(64) NOT NULL,
 		voted_at datetime NOT NULL,
 		PRIMARY KEY  (id),
 		UNIQUE KEY uniq_poll_voter (poll_id, voter_hash),
 		KEY idx_poll_opt (poll_id, option_idx),
+		KEY idx_poll_user (poll_id, user_id),
 		KEY idx_poll_token (poll_id, token_hash)
 	) {$charset};";
 
@@ -147,11 +149,18 @@ function defencepostind_poll_maybe_seed_initial() {
 add_action( 'init', 'defencepostind_poll_maybe_seed_initial', 20 );
 
 /**
- * Privacy-safe salted hash of visitor IP for 1-vote-per-visitor enforcement.
+ * Privacy-safe salted voter hash for 1-vote-per-visitor enforcement.
+ * Logged-in Google/WP users lock strictly by user_id (stops incognito/VPN duplicates while
+ * allowing multiple accounts on shared home/office Wi-Fi). Guests lock by salted IP + token.
  *
+ * @param int $user_id Optional logged-in WP user ID.
  * @return string 64-char hex SHA-256 hash.
  */
-function defencepostind_poll_voter_hash() {
+function defencepostind_poll_voter_hash( $user_id = 0 ) {
+	$user_id = absint( $user_id );
+	if ( $user_id > 0 ) {
+		return hash( 'sha256', 'uid:' . $user_id . '|' . wp_salt( 'auth' ) );
+	}
 	$ip = '';
 	if ( ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
 		$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) );
@@ -235,21 +244,33 @@ function defencepostind_poll_get_vote_counts( $poll_id ) {
 }
 
 /**
- * Check if a visitor (by IP hash or browser token hash) already voted on a poll.
+ * Check if a visitor (by logged-in user_id, or guest IP/token hash) already voted on a poll.
  *
  * @param int    $poll_id    Poll post ID.
- * @param string $voter_hash Salted IP hash.
- * @param string $token_hash Optional salted browser token hash.
+ * @param string $voter_hash Salted user_id or IP hash.
+ * @param string $token_hash Optional salted browser token hash (guests only).
+ * @param int    $user_id    Optional logged-in user ID.
  * @return int|null Option index voted for, or null if not voted.
  */
-function defencepostind_poll_find_user_vote( $poll_id, $voter_hash, $token_hash = '' ) {
+function defencepostind_poll_find_user_vote( $poll_id, $voter_hash, $token_hash = '', $user_id = 0 ) {
 	global $wpdb;
 	$poll_id = absint( $poll_id );
+	$user_id = absint( $user_id );
 	if ( ! $poll_id ) {
 		return null;
 	}
 	$table = defencepostind_poll_votes_table();
-	if ( '' !== $token_hash ) {
+	if ( $user_id > 0 ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$row = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT option_idx FROM {$table} WHERE poll_id = %d AND (user_id = %d OR voter_hash = %s) LIMIT 1",
+				$poll_id,
+				$user_id,
+				$voter_hash
+			)
+		);
+	} elseif ( '' !== $token_hash ) {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$row = $wpdb->get_var(
 			$wpdb->prepare(
@@ -365,11 +386,12 @@ function defencepostind_poll_get_payload( $poll_id = 0, $token = '', $check_vote
 		}
 	}
 
+	$uid        = get_current_user_id();
 	$user_voted = null;
 	if ( $check_vote ) {
-		$v_hash     = defencepostind_poll_voter_hash();
-		$t_hash     = defencepostind_poll_token_hash( $token );
-		$user_voted = defencepostind_poll_find_user_vote( $poll_id, $v_hash, $t_hash );
+		$v_hash     = defencepostind_poll_voter_hash( $uid );
+		$t_hash     = $uid > 0 ? '' : defencepostind_poll_token_hash( $token );
+		$user_voted = defencepostind_poll_find_user_vote( $poll_id, $v_hash, $t_hash, $uid );
 	}
 
 	return array(
@@ -381,6 +403,7 @@ function defencepostind_poll_get_payload( $poll_id = 0, $token = '', $check_vote
 		'totalVotes'   => $total,
 		'options'      => $options,
 		'userVotedIdx' => $user_voted,
+		'isLoggedIn'   => $uid > 0,
 	);
 }
 
@@ -442,9 +465,10 @@ function defencepostind_polls_register_rest() {
 					return new WP_REST_Response( array( 'error' => 'Invalid option.' ), 400 );
 				}
 
-				$v_hash   = defencepostind_poll_voter_hash();
-				$t_hash   = defencepostind_poll_token_hash( $token );
-				$existing = defencepostind_poll_find_user_vote( $poll_id, $v_hash, $t_hash );
+				$uid      = get_current_user_id();
+				$v_hash   = defencepostind_poll_voter_hash( $uid );
+				$t_hash   = $uid > 0 ? '' : defencepostind_poll_token_hash( $token );
+				$existing = defencepostind_poll_find_user_vote( $poll_id, $v_hash, $t_hash, $uid );
 
 				$already_voted = false;
 				if ( null !== $existing ) {
@@ -454,9 +478,10 @@ function defencepostind_polls_register_rest() {
 					// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					$inserted = $wpdb->query(
 						$wpdb->prepare(
-							"INSERT IGNORE INTO {$table} (poll_id, option_idx, voter_hash, token_hash, voted_at) VALUES (%d, %d, %s, %s, %s)",
+							"INSERT IGNORE INTO {$table} (poll_id, option_idx, user_id, voter_hash, token_hash, voted_at) VALUES (%d, %d, %d, %s, %s, %s)",
 							$poll_id,
 							$option_idx,
+							$uid,
 							$v_hash,
 							'' !== $t_hash ? $t_hash : $v_hash,
 							current_time( 'mysql' )

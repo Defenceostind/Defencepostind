@@ -1012,11 +1012,13 @@
                 pollNote.textContent = 'Recording your vote...';
                 pollNote.classList.remove('text-emerald-600', 'font-bold');
               }
+              var voteHeaders = { 'Content-Type': 'application/json' };
+              if (pollCfg.restNonce) voteHeaders['X-WP-Nonce'] = pollCfg.restNonce;
               fetch(pollCfg.voteUrl, {
                 method: 'POST',
                 credentials: 'same-origin',
                 cache: 'no-store',
-                headers: { 'Content-Type': 'application/json' },
+                headers: voteHeaders,
                 body: JSON.stringify({ poll_id: pollId, option_idx: optIdx, token: voterToken })
               })
                 .then(function (r) { return r.ok ? r.json() : null; })
@@ -1059,9 +1061,12 @@
 
     // Hydrate live counts & check if this visitor already voted (bypasses LiteSpeed page cache)
     var pSep = pollCfg.activeUrl.indexOf('?') === -1 ? '?' : '&';
+    var activeHeaders = {};
+    if (pollCfg.restNonce) activeHeaders['X-WP-Nonce'] = pollCfg.restNonce;
     fetch(pollCfg.activeUrl + pSep + 'poll_id=' + encodeURIComponent(pollId) + '&token=' + encodeURIComponent(voterToken) + '&_t=' + Date.now(), {
       credentials: 'same-origin',
-      cache: 'no-store'
+      cache: 'no-store',
+      headers: activeHeaders
     })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {

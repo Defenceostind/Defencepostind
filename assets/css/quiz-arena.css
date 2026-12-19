@@ -1226,3 +1226,91 @@
   color: #ffffff;
   box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.22);
 }
+
+/* Unified Google Auth Header Chip & Verified Leaderboard Badges */
+.dpi-qa-user-chip {
+  height: 36px;
+  padding: 0 8px 0 5px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 150px;
+}
+.dark .dpi-qa-user-chip {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+.dpi-qa-user-av {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.dpi-qa-user-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dark .dpi-qa-user-name {
+  color: #f1f5f9;
+}
+.dpi-qa-user-out {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  color: #64748b;
+  font-size: 15px;
+  line-height: 1;
+  text-decoration: none !important;
+  flex-shrink: 0;
+}
+.dpi-qa-user-out:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+.dark .dpi-qa-user-out:hover {
+  background: #450a0a;
+  color: #f87171;
+}
+.dpi-qa-verified-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.dark .dpi-qa-verified-tag {
+  background: rgba(22, 163, 74, 0.22);
+  color: #4ade80;
+}
+.dpi-qa-pill-lock {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+.dark .dpi-qa-pill-lock {
+  background: rgba(37, 99, 235, 0.18);
+  color: #93c5fd;
+  border-color: rgba(59, 130, 246, 0.35);
+}
+@media (max-width: 480px) {
+  .dpi-qa-user-name {
+    display: none;
+  }
+}

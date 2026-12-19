@@ -953,6 +953,28 @@ function defencepostind_render_command_dashboard() {
 									<a href="<?php echo esc_url( admin_url( 'edit-comments.php' ) ); ?>" class="button button-small" style="white-space:nowrap;flex-shrink:0;"><?php esc_html_e( 'All Comments', 'defencepostind' ); ?></a>
 								</div>
 
+								<?php if ( $can_manage && function_exists( 'defencepostind_google_auth_is_ready' ) ) : ?>
+									<?php
+									$dpi_g_ready = defencepostind_google_auth_is_ready();
+									$dpi_g_url   = defencepostind_google_admin_url();
+									?>
+									<div class="dpi-stk-head-bar" style="background:<?php echo $dpi_g_ready ? '#f0fdf4' : '#fffbeb'; ?>;border-color:<?php echo $dpi_g_ready ? '#bbf7d0' : '#fde68a'; ?>;">
+										<div style="min-width:0;">
+											<strong style="font-size:12px;color:<?php echo $dpi_g_ready ? '#166534' : '#92400e'; ?>;">
+												<?php echo $dpi_g_ready ? esc_html__( '✓ 1-Click Google Login Active', 'defencepostind' ) : esc_html__( 'Google Login: Add Client ID & Secret', 'defencepostind' ); ?>
+											</strong>
+											<div class="dpi-cmd-muted" style="font-size:11px;">
+												<?php
+												echo $dpi_g_ready
+													? esc_html__( 'Live on Comments, Defence Polls & Quiz Leaderboards.', 'defencepostind' )
+													: esc_html__( 'Paste your Google OAuth keys in Nextend to show buttons on Comments, Polls & Quizzes.', 'defencepostind' );
+												?>
+											</div>
+										</div>
+										<a href="<?php echo esc_url( $dpi_g_url ); ?>" class="button button-small" style="white-space:nowrap;flex-shrink:0;"><?php echo $dpi_g_ready ? esc_html__( 'Settings', 'defencepostind' ) : esc_html__( 'Configure Google &rarr;', 'defencepostind' ); ?></a>
+									</div>
+								<?php endif; ?>
+
 								<!-- Filter Comments by Post & Status -->
 								<div class="dpi-cmd-inputs-2">
 									<div>
