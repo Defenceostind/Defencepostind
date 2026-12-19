@@ -1605,6 +1605,36 @@ function defencepostind_render_command_dashboard() {
 						</div>
 					</details>
 				<?php endif; ?>
+
+				<!-- Wordfence & UpdraftPlus Backups -->
+				<?php if ( $can_manage ) : ?>
+					<details class="dpi-cmd-acc-card" id="dpi-ops-security">
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-shield-alt"></span>
+								<span><?php esc_html_e( 'Wordfence & Backups', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<span class="dpi-cmd-acc-pill <?php echo is_ssl() ? 'is-live-pill-soft' : 'is-warn-pill'; ?>"><?php echo is_ssl() ? esc_html__( 'SSL Active', 'defencepostind' ) : 'HTTP'; ?></span>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<div class="dpi-cmd-acc-body">
+							<div class="dpi-cmd-drawer-grid">
+								<div class="dpi-cmd-mini-stat"><span>Wordfence Security</span><strong><?php echo defined( 'WORDFENCE_VERSION' ) ? 'Active v' . esc_html( WORDFENCE_VERSION ) : 'Inactive'; ?></strong></div>
+								<div class="dpi-cmd-mini-stat"><span>UpdraftPlus Backups</span><strong><?php echo defined( 'UPDRAFTPLUS_DIR' ) ? 'Active' : 'Inactive'; ?></strong></div>
+								<div class="dpi-cmd-mini-stat"><span>Last Updraft Backup</span><strong><?php echo esc_html( $pl['lastBackup'] ); ?></strong></div>
+								<div class="dpi-cmd-mini-stat"><span>HTTPS Status</span><strong><?php echo is_ssl() ? 'SSL Active' : 'HTTP'; ?></strong></div>
+							</div>
+							<div class="dpi-cmd-drawer-actions">
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=Wordfence' ) ); ?>" class="button button-primary button-small"><?php esc_html_e( 'Wordfence Dashboard', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceScan' ) ); ?>" class="button button-small"><?php esc_html_e( 'Run Security Scan', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceWAF' ) ); ?>" class="button button-small"><?php esc_html_e( 'Firewall Rules', 'defencepostind' ); ?></a>
+								<a href="<?php echo esc_url( admin_url( 'options-general.php?page=updraftplus' ) ); ?>" class="button button-small"><?php esc_html_e( 'UpdraftPlus Backup / Restore', 'defencepostind' ); ?></a>
+							</div>
+						</div>
+					</details>
+				<?php endif; ?>
 			</div>
 
 			<!-- Right: 4 Separate Collapsible Control Dropdown Cards + Quiz Arena Monitor -->
@@ -2124,35 +2154,7 @@ function defencepostind_render_command_dashboard() {
 				</div>
 			</details>
 
-			<!-- Operations Dropdown 2: Wordfence & UpdraftPlus Backups Only -->
-			<details class="dpi-cmd-acc-card" id="dpi-ops-security">
-				<summary class="dpi-cmd-acc-head">
-					<div class="dpi-cmd-acc-title">
-						<span class="dashicons dashicons-shield-alt"></span>
-						<span><?php esc_html_e( 'Wordfence & Backups', 'defencepostind' ); ?></span>
-					</div>
-					<div class="dpi-cmd-acc-right">
-						<span class="dpi-cmd-acc-pill <?php echo is_ssl() ? 'is-live-pill-soft' : 'is-warn-pill'; ?>"><?php echo is_ssl() ? esc_html__( 'SSL Active', 'defencepostind' ) : 'HTTP'; ?></span>
-						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
-					</div>
-				</summary>
-				<div class="dpi-cmd-acc-body">
-					<div class="dpi-cmd-drawer-grid">
-						<div class="dpi-cmd-mini-stat"><span>Wordfence Security</span><strong><?php echo defined( 'WORDFENCE_VERSION' ) ? 'Active v' . esc_html( WORDFENCE_VERSION ) : 'Inactive'; ?></strong></div>
-						<div class="dpi-cmd-mini-stat"><span>UpdraftPlus Backups</span><strong><?php echo defined( 'UPDRAFTPLUS_DIR' ) ? 'Active' : 'Inactive'; ?></strong></div>
-						<div class="dpi-cmd-mini-stat"><span>Last Updraft Backup</span><strong><?php echo esc_html( $pl['lastBackup'] ); ?></strong></div>
-						<div class="dpi-cmd-mini-stat"><span>HTTPS Status</span><strong><?php echo is_ssl() ? 'SSL Active' : 'HTTP'; ?></strong></div>
-					</div>
-					<div class="dpi-cmd-drawer-actions">
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=Wordfence' ) ); ?>" class="button button-primary"><?php esc_html_e( 'Wordfence Dashboard', 'defencepostind' ); ?></a>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceScan' ) ); ?>" class="button"><?php esc_html_e( 'Run Security Scan', 'defencepostind' ); ?></a>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=WordfenceWAF' ) ); ?>" class="button"><?php esc_html_e( 'Firewall Rules', 'defencepostind' ); ?></a>
-						<a href="<?php echo esc_url( admin_url( 'options-general.php?page=updraftplus' ) ); ?>" class="button"><?php esc_html_e( 'UpdraftPlus Backup / Restore', 'defencepostind' ); ?></a>
-					</div>
-				</div>
-			</details>
-
-			<!-- Operations Dropdown 4: Ads & Monetization -->
+			<!-- Operations Dropdown 2: Ads & Monetization -->
 			<?php
 			$ads_total_widgets = (int) $pl['adSlots']['header'] + (int) $pl['adSlots']['sidebar'] + (int) $pl['adSlots']['quizLeft'] + (int) $pl['adSlots']['quizRight'];
 			?>
