@@ -734,12 +734,18 @@ function defencepostind_render_command_dashboard() {
 								<p class="dpi-cmd-muted"><?php esc_html_e( 'No articles published yet.', 'defencepostind' ); ?></p>
 							<?php else : ?>
 								<?php foreach ( $data['recentPosts'] as $p ) : ?>
+									<?php $p_views = function_exists( 'defencepostind_get_views_raw' ) ? defencepostind_get_views_raw( $p->ID ) : (int) get_post_meta( $p->ID, '_dpi_views', true ); ?>
 									<div class="dpi-cmd-row">
 										<div class="dpi-cmd-row-main">
 											<a href="<?php echo esc_url( get_edit_post_link( $p->ID ) ); ?>" class="dpi-cmd-row-title"><?php echo esc_html( $p->post_title ? $p->post_title : '(Untitled)' ); ?></a>
 											<div class="dpi-cmd-row-meta">
 												<span class="dpi-cmd-status is-<?php echo esc_attr( $p->post_status ); ?>"><?php echo esc_html( ucfirst( $p->post_status ) ); ?></span>
 												<span><?php echo esc_html( get_the_date( 'M j, Y · g:i A', $p->ID ) ); ?></span>
+												<span>&bull;</span>
+												<span style="display:inline-flex;align-items:center;gap:3px;font-weight:700;color:#334155;" title="<?php esc_attr_e( 'Verified article views', 'defencepostind' ); ?>">
+													<span class="dashicons dashicons-visibility" style="font-size:13px;width:13px;height:13px;line-height:13px;color:#ea580c;"></span>
+													<?php echo esc_html( number_format_i18n( $p_views ) ); ?> <?php echo 1 === $p_views ? esc_html__( 'view', 'defencepostind' ) : esc_html__( 'views', 'defencepostind' ); ?>
+												</span>
 											</div>
 										</div>
 										<div class="dpi-cmd-row-actions">

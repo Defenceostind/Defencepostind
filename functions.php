@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.3.9' );
+define( 'DPI_THEME_VERSION', '2.3.10' );
 
 /**
  * Core theme setup.
@@ -104,6 +104,17 @@ function defencepostind_assets() {
 			'dpiNewsletterConfig',
 			array(
 				'subscribeUrl' => esc_url_raw( rest_url( 'dpi-newsletter/v1/subscribe' ) ),
+			)
+		);
+	}
+
+	if ( is_singular( 'post' ) ) {
+		wp_localize_script(
+			'defencepostind-script',
+			'dpiViewConfig',
+			array(
+				'hitUrl' => esc_url_raw( rest_url( 'dpi-views/v1/hit' ) ),
+				'postId' => (int) get_queried_object_id(),
 			)
 		);
 	}
@@ -492,32 +503,83 @@ function defencepostind_read_time( $post_id = null ) {
 }
 
 /**
- * Lightweight post view counter stored in post meta.
- * shortcut: increments on single post pageviews without bot filtering, upgrade to a dedicated analytics plugin if high-traffic page caching is enabled.
+ * LiteSpeed-cache-safe real post view counter via REST API (`POST /wp-json/dpi-views/v1/hit`).
+ * Filters known crawlers and deduplicates per visitor IP hash for 30 minutes per article.
  */
-function defencepostind_track_views() {
-	if ( ! is_singular( 'post' ) || is_admin() ) {
-		return;
-	}
-	$post_id = get_queried_object_id();
-	if ( ! $post_id ) {
-		return;
-	}
-	$views = (int) get_post_meta( $post_id, '_dpi_views', true );
-	update_post_meta( $post_id, '_dpi_views', $views + 1 );
+function defencepostind_register_views_rest() {
+	register_rest_route(
+		'dpi-views/v1',
+		'/hit',
+		array(
+			'methods'             => 'POST',
+			'permission_callback' => '__return_true',
+			'callback'            => function ( WP_REST_Request $request ) {
+				$post_id = absint( $request->get_param( 'post_id' ) );
+				if ( ! $post_id || 'post' !== get_post_type( $post_id ) || 'publish' !== get_post_status( $post_id ) ) {
+					return new WP_REST_Response( array( 'ok' => false ), 400 );
+				}
+
+				$ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? strtolower( (string) wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
+				if ( '' === $ua || preg_match( '/bot|crawl|spider|slurp|mediapartners|lighthouse|headless|curl|wget|python/i', $ua ) ) {
+					$views = (int) get_post_meta( $post_id, '_dpi_views', true );
+					$resp  = new WP_REST_Response( array( 'ok' => true, 'views' => $views, 'counted' => false ), 200 );
+					$resp->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
+					$resp->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
+					return $resp;
+				}
+
+				$ip = '';
+				if ( ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
+					$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) );
+				} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
+					$parts = explode( ',', sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) );
+					$ip    = trim( $parts[0] );
+				} elseif ( ! empty( $_SERVER['REMOTE_ADDR'] ) ) {
+					$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
+				}
+
+				$dedup_key = 'dpi_vw_' . $post_id . '_' . substr( hash( 'sha256', $ip . '|' . wp_salt( 'nonce' ) ), 0, 14 );
+				$views     = (int) get_post_meta( $post_id, '_dpi_views', true );
+				$counted   = false;
+
+				if ( ! get_transient( $dedup_key ) ) {
+					++$views;
+					update_post_meta( $post_id, '_dpi_views', $views );
+					set_transient( $dedup_key, 1, 30 * MINUTE_IN_SECONDS );
+					$counted = true;
+				}
+
+				$resp = new WP_REST_Response(
+					array(
+						'ok'      => true,
+						'views'   => $views,
+						'counted' => $counted,
+					),
+					200
+				);
+				$resp->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
+				$resp->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
+				return $resp;
+			},
+		)
+	);
 }
-add_action( 'wp_head', 'defencepostind_track_views' );
+add_action( 'rest_api_init', 'defencepostind_register_views_rest' );
+
+function defencepostind_get_views_raw( $post_id = null ) {
+	$post_id = $post_id ? $post_id : get_the_ID();
+	return max( 0, (int) get_post_meta( $post_id, '_dpi_views', true ) );
+}
 
 function defencepostind_get_views( $post_id = null ) {
-	$post_id = $post_id ? $post_id : get_the_ID();
-	$views   = (int) get_post_meta( $post_id, '_dpi_views', true );
+	$views = defencepostind_get_views_raw( $post_id );
 	if ( $views >= 1000000 ) {
 		return number_format( $views / 1000000, 1 ) . 'M';
 	}
 	if ( $views >= 1000 ) {
 		return number_format( $views / 1000, 1 ) . 'K';
 	}
-	return (string) max( 1, $views );
+	return (string) $views;
 }
 
 /**

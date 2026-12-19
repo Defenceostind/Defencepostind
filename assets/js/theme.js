@@ -1066,4 +1066,25 @@
       })
       .catch(function () {});
   }
+
+  // 14. Cache-Safe Single Article View Ping (works with LiteSpeed full-page cache)
+  var viewCfg = typeof window.dpiViewConfig === 'object' && window.dpiViewConfig ? window.dpiViewConfig : null;
+  if (viewCfg && viewCfg.hitUrl && viewCfg.postId) {
+    var vwKey = 'dpi_viewed_' + viewCfg.postId;
+    var alreadyPinged = false;
+    try { alreadyPinged = sessionStorage.getItem(vwKey) === '1'; } catch (e) {}
+    if (!alreadyPinged) {
+      try { sessionStorage.setItem(vwKey, '1'); } catch (e) {}
+      setTimeout(function () {
+        fetch(viewCfg.hitUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ post_id: viewCfg.postId })
+        }).catch(function () {});
+      }, 1200);
+    }
+  }
 })();
