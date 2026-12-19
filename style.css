@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.5.7
+Version: 2.5.8
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -674,4 +674,185 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 /* Keep active header desk tab icon crisp white on orange fill */
 .dpi-slot-tab[aria-selected="true"] svg {
   color: #ffffff !important;
+}
+
+/* Monthly Archive Navigation Bar & Collapsible Month Groups */
+.dpi-archive-months-bar {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.dark .dpi-archive-months-bar {
+  border-top-color: #1f2937;
+}
+.dpi-archive-months-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #64748b;
+}
+.dark .dpi-archive-months-label {
+  color: #94a3b8;
+}
+.dpi-archive-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.dpi-archive-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.36rem 0.72rem;
+  border-radius: 0.6rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none !important;
+  background: #f8fafc;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.dpi-archive-pill:hover {
+  border-color: #ea580c;
+  color: #ea580c !important;
+  background: #fff7ed;
+}
+.dark .dpi-archive-pill {
+  background: #111827;
+  color: #cbd5e1 !important;
+  border-color: #1f2937;
+}
+.dark .dpi-archive-pill:hover {
+  border-color: #ea580c;
+  color: #fdba74 !important;
+  background: rgba(154, 52, 18, 0.2);
+}
+.dpi-archive-pill.is-active {
+  background: #ea580c !important;
+  color: #ffffff !important;
+  border-color: #ea580c !important;
+}
+.dpi-archive-pill-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.3rem;
+  height: 1.2rem;
+  padding: 0 0.32rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  background: rgba(15, 23, 42, 0.08);
+  color: inherit;
+}
+.dark .dpi-archive-pill-cnt {
+  background: rgba(255, 255, 255, 0.1);
+}
+.dpi-archive-pill.is-active .dpi-archive-pill-cnt {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+.dpi-archive-month-group {
+  display: block;
+}
+.dpi-archive-month-head {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.9rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #ea580c;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  user-select: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.dpi-archive-month-head::-webkit-details-marker {
+  display: none;
+}
+.dark .dpi-archive-month-head {
+  background: #0d131f;
+  border-color: #1f2937;
+  border-left-color: #ea580c;
+}
+.dpi-archive-month-head:hover {
+  border-color: #cbd5e1;
+  border-left-color: #ea580c;
+}
+.dark .dpi-archive-month-head:hover {
+  border-color: #374151;
+  border-left-color: #f97316;
+}
+.dpi-archive-month-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: Georgia, Cambria, "Times New Roman", serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+.dark .dpi-archive-month-title {
+  color: #f8fafc;
+}
+.dpi-archive-month-cal {
+  color: #ea580c;
+  flex-shrink: 0;
+}
+.dpi-archive-month-badge {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid rgba(234, 88, 12, 0.25);
+}
+.dark .dpi-archive-month-badge {
+  background: rgba(154, 52, 18, 0.25);
+  color: #fdba74;
+  border-color: rgba(234, 88, 12, 0.35);
+}
+.dpi-archive-month-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+.dpi-archive-month-link {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ea580c !important;
+  text-decoration: none !important;
+}
+.dpi-archive-month-link:hover {
+  text-decoration: underline !important;
+}
+.dpi-archive-month-chev {
+  font-size: 0.85rem;
+  color: #64748b;
+  transition: transform 0.2s ease;
+  display: inline-block;
+}
+.dpi-archive-month-group:not([open]) .dpi-archive-month-chev {
+  transform: rotate(-90deg);
+}
+.dpi-archive-month-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.85rem;
 }
