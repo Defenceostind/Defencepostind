@@ -461,6 +461,7 @@
   display: none;
 }
 .dpi-cmd-switch {
+  display: inline-block;
   width: 30px;
   height: 17px;
   border-radius: 999px;
@@ -647,12 +648,17 @@
   gap: 9px;
   min-width: 0;
 }
-.dpi-cmd-field-stack label {
+.dpi-cmd-field-stack label:not(.dpi-cmd-toggle) {
   display: block;
   font-size: 11.5px;
   font-weight: 700;
   color: #475569;
   margin-bottom: 3px;
+}
+.dpi-cmd-field-stack label.dpi-cmd-toggle {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0;
 }
 .dpi-cmd-field-stack input[type="text"],
 .dpi-cmd-field-stack input[type="url"],
