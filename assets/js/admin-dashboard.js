@@ -142,65 +142,6 @@
         syncDashStocksPreview(activeDashRegion);
       }, dashPollMs);
     }
-
-    // 4. Editorial Desk Dispatches Live Ranking Switcher (Latest | Top Viewed | Most Discussed)
-    var dispList = document.getElementById('dpi-dispatches-list');
-    var sortBtns = root.querySelectorAll('[data-dispatch-sort]');
-    if (dispList && sortBtns.length) {
-      var applyDispatchRank = function (mode) {
-        var rows = Array.prototype.slice.call(dispList.querySelectorAll('.dpi-cmd-row'));
-        if (!rows.length) return;
-
-        rows.sort(function (a, b) {
-          var ad = parseInt(a.getAttribute('data-sort-date'), 10) || 0;
-          var bd = parseInt(b.getAttribute('data-sort-date'), 10) || 0;
-          var av = parseInt(a.getAttribute('data-sort-views'), 10) || 0;
-          var bv = parseInt(b.getAttribute('data-sort-views'), 10) || 0;
-          var ac = parseInt(a.getAttribute('data-sort-comments'), 10) || 0;
-          var bc = parseInt(b.getAttribute('data-sort-comments'), 10) || 0;
-
-          if (mode === 'views') {
-            return (bv - av) || (bc - ac) || (bd - ad);
-          }
-          if (mode === 'comments') {
-            return (bc - ac) || (bv - av) || (bd - ad);
-          }
-          return bd - ad;
-        });
-
-        var isRanked = (mode === 'views' || mode === 'comments');
-        for (var r = 0; r < rows.length; r++) {
-          var badge = rows[r].querySelector('.dpi-rank-badge');
-          if (badge) {
-            badge.textContent = '#' + (r + 1);
-            badge.classList.toggle('is-r1', isRanked && r === 0);
-            badge.classList.toggle('is-r2', isRanked && r === 1);
-            badge.classList.toggle('is-r3', isRanked && r === 2);
-          }
-          dispList.appendChild(rows[r]);
-        }
-        dispList.scrollTop = 0;
-
-        for (var s = 0; s < sortBtns.length; s++) {
-          sortBtns[s].classList.toggle('is-active', sortBtns[s].getAttribute('data-dispatch-sort') === mode);
-        }
-      };
-
-      for (var sb = 0; sb < sortBtns.length; sb++) {
-        sortBtns[sb].addEventListener('click', function () {
-          var m = this.getAttribute('data-dispatch-sort') || 'latest';
-          try { localStorage.setItem('dpi_dispatch_sort_v1', m); } catch (e) {}
-          applyDispatchRank(m);
-        });
-      }
-
-      try {
-        var savedSort = localStorage.getItem('dpi_dispatch_sort_v1');
-        if (savedSort === 'views' || savedSort === 'comments' || savedSort === 'latest') {
-          applyDispatchRank(savedSort);
-        }
-      } catch (e) {}
-    }
   }
 
   if (document.readyState === 'loading') {
