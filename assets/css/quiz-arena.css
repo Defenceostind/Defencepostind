@@ -314,15 +314,48 @@
   color: #94a3b8;
 }
 
+.dpi-qa-unified-card {
+  padding: 1.25rem 1.5rem;
+}
+.dpi-qa-unified-card h1 {
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--qa-text);
+}
+.dpi-qa-unified-card .dpi-qa-stat {
+  background: var(--qa-surface);
+  border: 1px solid var(--qa-border);
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.8rem;
+  text-align: center;
+}
+.dpi-qa-unified-card .dpi-qa-stat-val {
+  font-size: 1.15rem;
+  color: var(--qa-text);
+}
+.dpi-qa-unified-card .dpi-qa-stat-lbl {
+  color: var(--qa-subtle);
+}
+.dpi-qa-controls-divider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--qa-border);
+}
+
 /* Controls & Category Filter Bar */
 .dpi-qa-controls {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 1rem;
   background: var(--qa-bg);
   border: 1px solid var(--qa-border);
   border-radius: 1rem;
-  padding: 1rem 1.15rem;
+  padding: 1.25rem 1.5rem;
   box-shadow: var(--qa-shadow);
   margin-bottom: 1.35rem;
 }

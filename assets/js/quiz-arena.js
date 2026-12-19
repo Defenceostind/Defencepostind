@@ -617,21 +617,6 @@
         return (b.id || 0) - (a.id || 0);
       });
 
-      var heroHtml = singleMode
-        ? ''
-        : '<div class="dpi-qa-hero">' +
-          '<div class="dpi-qa-hero-grid">' +
-          '<div>' +
-          '<h1>Quiz Arena</h1>' +
-          '</div>' +
-          '<div class="dpi-qa-stats">' +
-          '<div class="dpi-qa-stat"><span class="dpi-qa-stat-val">' + liveCount + '</span><span class="dpi-qa-stat-lbl">Live</span></div>' +
-          '<div class="dpi-qa-stat"><span class="dpi-qa-stat-val">' + upcomingCount + '</span><span class="dpi-qa-stat-lbl">Upcoming</span></div>' +
-          '<div class="dpi-qa-stat"><span class="dpi-qa-stat-val">' + quizzes.length + '</span><span class="dpi-qa-stat-lbl">Quizzes</span></div>' +
-          '</div>' +
-          '</div>' +
-          '</div>';
-
       var liveEventsTotal = quizzes.filter(function (q) { return q.live && q.live.isLiveEvent; }).length;
       var catButtons =
         '<button type="button" class="dpi-qa-cat-btn' + (state.selectedCat === 'all' ? ' is-active' : '') + '" data-cat="all">All Topics <span class="dpi-qa-cat-count">' + quizzes.length + '</span></button>' +
@@ -642,9 +627,20 @@
           return '<button type="button" class="dpi-qa-cat-btn' + (state.selectedCat === c.slug ? ' is-active' : '') + '" data-cat="' + esc(c.slug) + '">' + esc(c.name) + ' <span class="dpi-qa-cat-count">' + c.count + '</span></button>';
         }).join('');
 
-      var controlsHtml = singleMode
+      var headerCardHtml = singleMode
         ? ''
-        : '<div class="dpi-qa-controls">' +
+        : '<div class="dpi-qa-controls dpi-qa-unified-card">' +
+          '<div class="dpi-qa-hero-grid">' +
+          '<div>' +
+          '<h1>Quiz Arena</h1>' +
+          '</div>' +
+          '<div class="dpi-qa-stats">' +
+          '<div class="dpi-qa-stat"><span class="dpi-qa-stat-val">' + liveCount + '</span><span class="dpi-qa-stat-lbl">Live</span></div>' +
+          '<div class="dpi-qa-stat"><span class="dpi-qa-stat-val">' + upcomingCount + '</span><span class="dpi-qa-stat-lbl">Upcoming</span></div>' +
+          '<div class="dpi-qa-stat"><span class="dpi-qa-stat-val">' + quizzes.length + '</span><span class="dpi-qa-stat-lbl">Quizzes</span></div>' +
+          '</div>' +
+          '</div>' +
+          '<div class="dpi-qa-controls-divider">' +
           '<div class="dpi-qa-controls-top">' +
           '<div class="dpi-qa-cats">' + catButtons + '</div>' +
           '</div>' +
@@ -665,6 +661,7 @@
           }).join('') +
           '</div>' +
           '</details>' +
+          '</div>' +
           '</div>' +
           '</div>';
 
@@ -774,7 +771,7 @@
           '</div>';
       }
 
-      root.innerHTML = heroHtml + controlsHtml + '<div class="dpi-qa-grid">' + cardsHtml + '</div>' + paginationHtml + renderModalsHtml();
+      root.innerHTML = headerCardHtml + '<div class="dpi-qa-grid">' + cardsHtml + '</div>' + paginationHtml + renderModalsHtml();
     }
 
     function renderRunner() {
