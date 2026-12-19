@@ -491,7 +491,7 @@ function defencepostind_render_command_dashboard() {
 	$can_plugins  = current_user_can( 'activate_plugins' );
 	$quizzes_page = get_page_by_path( 'quizzes' );
 	$quizzes_url  = $quizzes_page ? get_permalink( $quizzes_page ) : home_url( '/quizzes/' );
-	$active_tab   = isset( $_GET['dpi_tab'] ) ? sanitize_key( wp_unslash( $_GET['dpi_tab'] ) ) : 'general';
+	$active_tab   = isset( $_GET['dpi_tab'] ) ? sanitize_key( wp_unslash( $_GET['dpi_tab'] ) ) : '';
 	$open_plugin  = isset( $_GET['dpi_plugin_open'] ) ? sanitize_key( wp_unslash( $_GET['dpi_plugin_open'] ) ) : 'litespeed';
 
 	$purge_all_url  = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_dashboard_sys_action&sys_act=purge_all' ), 'dpi_dashboard_sys_action' );
@@ -738,29 +738,43 @@ function defencepostind_render_command_dashboard() {
 				</form>
 			</div>
 
-			<!-- Right: Tabbed Full Live Site Controls + Quiz Arena Monitor -->
+			<!-- Right: 4 Separate Collapsible Control Dropdown Cards + Quiz Arena Monitor -->
 			<div class="dpi-cmd-col-stack">
 				<?php if ( $can_manage ) : ?>
-					<div class="dpi-cmd-card">
-						<div class="dpi-cmd-card-head">
-							<h3><span class="dashicons dashicons-admin-settings"></span> <?php esc_html_e( 'Full Live Site Controls', 'defencepostind' ); ?></h3>
-							<a href="<?php echo esc_url( admin_url( 'customize.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'Visual Customizer &rarr;', 'defencepostind' ); ?></a>
-						</div>
+					<?php
+					$enabled_modules = 0;
+					foreach ( $toggles as $t_info ) {
+						if ( ! empty( $t_info[1] ) ) {
+							++$enabled_modules;
+						}
+					}
+					$stocks_live_count = ( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['items'] ) ) ? count( $stocks_cached_preview['items'] ) : 0;
+					$linked_socials    = 0;
+					foreach ( $socials as $s_row ) {
+						if ( '' !== trim( (string) $s_row[1] ) ) {
+							++$linked_socials;
+						}
+					}
+					?>
 
-						<div class="dpi-cmd-tabs" role="tablist">
-							<button type="button" class="dpi-cmd-tab <?php echo 'general' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="general"><?php esc_html_e( 'Modules', 'defencepostind' ); ?></button>
-							<button type="button" class="dpi-cmd-tab <?php echo 'stocks' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="stocks"><?php esc_html_e( 'Stocks & Expo', 'defencepostind' ); ?></button>
-							<button type="button" class="dpi-cmd-tab <?php echo 'poll' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="poll"><?php esc_html_e( 'Poll & Newsletter', 'defencepostind' ); ?></button>
-							<button type="button" class="dpi-cmd-tab <?php echo 'social' === $active_tab ? 'is-active' : ''; ?>" data-cmd-tab="social"><?php esc_html_e( 'Social Channels', 'defencepostind' ); ?></button>
-						</div>
-
-						<!-- Tab 1: Site Modules -->
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-tab-panel <?php echo 'general' === $active_tab ? 'is-active' : ''; ?>" data-cmd-panel="general">
+					<!-- Dropdown Card 1: Site Modules -->
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'general' === $active_tab ? 'open' : ''; ?>>
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-admin-settings"></span>
+								<span><?php esc_html_e( 'Modules', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<span class="dpi-cmd-acc-pill"><?php echo (int) $enabled_modules . '/' . count( $toggles ); ?> <?php esc_html_e( 'Active', 'defencepostind' ); ?></span>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-acc-body">
 							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
 							<input type="hidden" name="dpi_control_tab" value="general">
 							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
 
-							<div class="dpi-cmd-toggles">
+							<div class="dpi-cmd-toggles" style="margin-bottom:0;">
 								<?php foreach ( $toggles as $key => $info ) : ?>
 									<label class="dpi-cmd-toggle">
 										<input type="checkbox" name="<?php echo esc_attr( $key ); ?>" value="1" <?php checked( $info[1] ); ?>>
@@ -771,13 +785,25 @@ function defencepostind_render_command_dashboard() {
 							</div>
 
 							<div class="dpi-cmd-form-foot">
-								<span class="dpi-cmd-muted"><?php esc_html_e( 'Saves & purges LiteSpeed Cache automatically.', 'defencepostind' ); ?></span>
+								<a href="<?php echo esc_url( admin_url( 'customize.php' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'Visual Customizer &rarr;', 'defencepostind' ); ?></a>
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Modules', 'defencepostind' ); ?></button>
 							</div>
 						</form>
+					</details>
 
-						<!-- Tab 2: Geo-Based Defense Stocks Engine & Defense Expo -->
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-tab-panel <?php echo 'stocks' === $active_tab ? 'is-active' : ''; ?>" data-cmd-panel="stocks">
+					<!-- Dropdown Card 2: Defense Stocks & Expo -->
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'stocks' === $active_tab ? 'open' : ''; ?>>
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-chart-line"></span>
+								<span><?php esc_html_e( 'Stocks & Expo', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<span class="dpi-cmd-acc-pill is-live-pill-soft"><?php echo (int) $stocks_live_count; ?> <?php echo esc_html( $preview_reg ); ?> &bull; <?php echo (int) $stocks_cfg['cache_minutes']; ?>m</span>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-acc-body">
 							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
 							<input type="hidden" name="dpi_control_tab" value="stocks">
 							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
@@ -862,7 +888,7 @@ function defencepostind_render_command_dashboard() {
 								<!-- Live Auto-Refreshing Quotes Preview -->
 								<div class="dpi-stk-preview-box" id="dpi-dash-stk-preview" data-active-region="<?php echo esc_attr( $preview_reg ); ?>">
 									<div class="dpi-stk-preview-head">
-										<span id="dpi-dash-stk-head"><strong><?php echo esc_html( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['regionLabel'] ) ? $stocks_cached_preview['regionLabel'] : 'India Defense' ); ?></strong> &bull; <?php echo esc_html( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['provider'] ) ? strtoupper( $stocks_cached_preview['provider'] ) : 'YAHOO' ); ?> (<?php echo is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['items'] ) ? count( $stocks_cached_preview['items'] ) : 0; ?>)</span>
+										<span id="dpi-dash-stk-head"><strong><?php echo esc_html( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['regionLabel'] ) ? $stocks_cached_preview['regionLabel'] : 'India Defense' ); ?></strong> &bull; <?php echo esc_html( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['provider'] ) ? strtoupper( $stocks_cached_preview['provider'] ) : 'YAHOO' ); ?> (<?php echo (int) $stocks_live_count; ?>)</span>
 										<span id="dpi-dash-stk-ts" class="dpi-cmd-muted"><?php echo esc_html( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['updatedHuman'] ) ? $stocks_cached_preview['updatedHuman'] : 'Syncing...' ); ?></span>
 									</div>
 									<div id="dpi-dash-stk-grid" class="dpi-stk-preview-grid">
@@ -894,9 +920,21 @@ function defencepostind_render_command_dashboard() {
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Stocks & Expo', 'defencepostind' ); ?></button>
 							</div>
 						</form>
+					</details>
 
-						<!-- Tab 3: Poll & Newsletter -->
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-tab-panel <?php echo 'poll' === $active_tab ? 'is-active' : ''; ?>" data-cmd-panel="poll">
+					<!-- Dropdown Card 3: Poll & Newsletter -->
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'poll' === $active_tab ? 'open' : ''; ?>>
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-chart-pie"></span>
+								<span><?php esc_html_e( 'Poll & Newsletter', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<span class="dpi-cmd-acc-pill"><?php esc_html_e( 'Sidebar Live', 'defencepostind' ); ?></span>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-acc-body">
 							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
 							<input type="hidden" name="dpi_control_tab" value="poll">
 							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
@@ -920,9 +958,21 @@ function defencepostind_render_command_dashboard() {
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Poll & Newsletter', 'defencepostind' ); ?></button>
 							</div>
 						</form>
+					</details>
 
-						<!-- Tab 4: Social Channels (Links-Only + Optional Live API Counts) -->
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-tab-panel <?php echo 'social' === $active_tab ? 'is-active' : ''; ?>" data-cmd-panel="social">
+					<!-- Dropdown Card 4: Social Channels -->
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls" <?php echo 'social' === $active_tab ? 'open' : ''; ?>>
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-share"></span>
+								<span><?php esc_html_e( 'Social Channels', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<span class="dpi-cmd-acc-pill"><?php echo (int) $linked_socials; ?>/4 <?php esc_html_e( 'Linked', 'defencepostind' ); ?></span>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-acc-body">
 							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
 							<input type="hidden" name="dpi_control_tab" value="social">
 							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
@@ -994,7 +1044,7 @@ function defencepostind_render_command_dashboard() {
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Social Channels', 'defencepostind' ); ?></button>
 							</div>
 						</form>
-					</div>
+					</details>
 				<?php endif; ?>
 
 				<!-- Quiz Arena & Leaderboard Monitor -->

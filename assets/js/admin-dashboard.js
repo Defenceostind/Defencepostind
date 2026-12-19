@@ -5,17 +5,15 @@
     var root = document.getElementById('dpi-cmd-root');
     if (!root) return;
 
-    // 1. Live Site Controls Tabs (General | Stocks & Expo | Poll & Newsletter | Social)
-    var tabBtns = root.querySelectorAll('[data-cmd-tab]');
-    var tabPanels = root.querySelectorAll('[data-cmd-panel]');
-    for (var i = 0; i < tabBtns.length; i++) {
-      tabBtns[i].addEventListener('click', function () {
-        var target = this.getAttribute('data-cmd-tab');
-        for (var j = 0; j < tabBtns.length; j++) {
-          tabBtns[j].classList.toggle('is-active', tabBtns[j].getAttribute('data-cmd-tab') === target);
-        }
-        for (var k = 0; k < tabPanels.length; k++) {
-          tabPanels[k].classList.toggle('is-active', tabPanels[k].getAttribute('data-cmd-panel') === target);
+    // 1. Collapsible Site Control Dropdown Cards (keep only 1 open at a time for compact layout)
+    var accCards = root.querySelectorAll('details.dpi-cmd-acc-card[data-acc-group="site-controls"]');
+    for (var i = 0; i < accCards.length; i++) {
+      accCards[i].addEventListener('toggle', function () {
+        if (!this.open) return;
+        for (var j = 0; j < accCards.length; j++) {
+          if (accCards[j] !== this && accCards[j].open) {
+            accCards[j].open = false;
+          }
         }
       });
     }
