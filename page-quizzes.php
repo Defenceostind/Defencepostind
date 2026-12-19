@@ -27,17 +27,17 @@ $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
 <div class="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-[#F3F4F6] dark:bg-[#0B0F17] text-[#111827] dark:text-neutral-100 transition-colors duration-200">
 
 	<!-- Focused Distraction-Free Quiz Arena Header -->
-	<header id="defencepost-primary-navbar" class="w-full sticky top-0 z-40 bg-white/95 dark:bg-[#0A0E17]/95 backdrop-blur-md border-b border-gray-200 dark:border-neutral-800 shadow-xs transition-colors duration-200">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="flex items-center gap-2 shrink-0" aria-label="<?php esc_attr_e( 'DefencePostInd Home', 'defencepostind' ); ?>">
-				<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg' ); ?>" alt="DEFENCEPOSTIND" width="180" height="44" class="h-10 sm:h-11 w-auto object-contain">
+	<header id="defencepost-primary-navbar" class="dpi-qa-header w-full sticky top-0 z-40 bg-white/95 dark:bg-[#0A0E17]/95 backdrop-blur-md border-b border-gray-200 dark:border-neutral-800 shadow-xs transition-colors duration-200">
+		<div class="dpi-qa-header-inner">
+			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-qa-header-brand" aria-label="<?php esc_attr_e( 'DefencePostInd Home', 'defencepostind' ); ?>">
+				<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg' ); ?>" alt="DEFENCEPOSTIND" width="180" height="44" class="dpi-qa-header-logo">
 			</a>
-			<div class="flex items-center gap-2 sm:gap-3">
-				<button type="button" id="dpi-theme-toggle" title="<?php esc_attr_e( 'Toggle Dark / Light Mode', 'defencepostind' ); ?>" aria-label="<?php esc_attr_e( 'Toggle theme', 'defencepostind' ); ?>" class="p-2 rounded-lg text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-neutral-800 border border-gray-200 dark:border-neutral-800 transition-colors cursor-pointer">
-					<span class="hidden dark:inline"><?php echo defencepostind_icon( 'sun', 'w-4 h-4 text-amber-400' ); ?></span>
-					<span class="inline dark:hidden"><?php echo defencepostind_icon( 'moon', 'w-4 h-4 text-orange-600' ); ?></span>
+			<div class="dpi-qa-header-actions">
+				<button type="button" id="dpi-theme-toggle" title="<?php esc_attr_e( 'Toggle Dark / Light Mode', 'defencepostind' ); ?>" aria-label="<?php esc_attr_e( 'Toggle theme', 'defencepostind' ); ?>" class="dpi-qa-theme-btn">
+					<span class="hidden dark:inline-flex items-center justify-center"><?php echo defencepostind_icon( 'sun', 'w-4 h-4 text-amber-400' ); ?></span>
+					<span class="inline-flex dark:hidden items-center justify-center"><?php echo defencepostind_icon( 'moon', 'w-4 h-4 text-orange-600' ); ?></span>
 				</button>
-				<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-orange-600 hover:bg-orange-700 text-white shadow-xs transition-colors">
+				<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-qa-home-btn">
 					<span>&larr; <?php esc_html_e( 'Back to Home', 'defencepostind' ); ?></span>
 				</a>
 			</div>
