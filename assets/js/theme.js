@@ -1202,4 +1202,19 @@
       }, 1200);
     }
   }
+
+  // 15. Close Archive Month Dropdown on outside click or Escape
+  var archiveDd = document.getElementById('dpi-archive-month-dd');
+  if (archiveDd) {
+    document.addEventListener('click', function (e) {
+      if (archiveDd.open && !archiveDd.contains(e.target)) {
+        archiveDd.open = false;
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && archiveDd.open) {
+        archiveDd.open = false;
+      }
+    });
+  }
 })();
