@@ -127,8 +127,9 @@ $dpi_is_quiz_page = is_page( 'quizzes' ) || is_page_template( 'page-quizzes.php'
 								</a>
 							<?php endif; ?>
 							<?php
-							$dpi_archive_year = ! empty( $dpi_recent[0] ) ? get_the_date( 'Y', $dpi_recent[0]->ID ) : wp_date( 'Y' );
-							$dpi_archive_url  = get_year_link( $dpi_archive_year );
+							$dpi_archive_year  = ! empty( $dpi_recent[0] ) ? (int) get_the_date( 'Y', $dpi_recent[0]->ID ) : (int) wp_date( 'Y' );
+							$dpi_archive_month = ! empty( $dpi_recent[0] ) ? (int) get_the_date( 'n', $dpi_recent[0]->ID ) : (int) wp_date( 'n' );
+							$dpi_archive_url   = get_month_link( $dpi_archive_year, $dpi_archive_month );
 							?>
 							<a href="<?php echo esc_url( $dpi_archive_url ); ?>" class="group flex items-center justify-between py-2 px-2.5 rounded-lg text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-neutral-900 transition-all">
 								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'archive', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Archives', 'defencepostind' ); ?></span></span>

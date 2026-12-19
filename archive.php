@@ -24,17 +24,6 @@ $dpi_month_rows = $wpdb->get_results(
 	 ORDER BY yr DESC, mo DESC"
 );
 
-$dpi_year_totals = array();
-if ( ! empty( $dpi_month_rows ) ) {
-	foreach ( $dpi_month_rows as $mrow ) {
-		$y = (int) $mrow->yr;
-		if ( ! isset( $dpi_year_totals[ $y ] ) ) {
-			$dpi_year_totals[ $y ] = 0;
-		}
-		$dpi_year_totals[ $y ] += (int) $mrow->cnt;
-	}
-}
-
 $dpi_active_year  = is_date() ? (int) get_query_var( 'year' ) : 0;
 $dpi_active_month = is_month() ? (int) get_query_var( 'monthnum' ) : 0;
 ?>
@@ -77,43 +66,28 @@ $dpi_active_month = is_month() ? (int) get_query_var( 'monthnum' ) : 0;
 					</div>
 
 					<?php if ( ! empty( $dpi_month_rows ) ) : ?>
-						<?php
-						$dpi_months_by_year = array();
-						foreach ( $dpi_month_rows as $mrow ) {
-							$dpi_months_by_year[ (int) $mrow->yr ][] = $mrow;
-						}
-						?>
 						<div class="dpi-archive-filter-wrap">
 							<label for="dpi-archive-month-select" class="dpi-archive-filter-label">
 								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-								<span><?php esc_html_e( 'Filter by Month', 'defencepostind' ); ?></span>
+								<span><?php esc_html_e( 'Archive Month', 'defencepostind' ); ?></span>
 							</label>
 							<select
 								id="dpi-archive-month-select"
 								class="dpi-archive-select"
-								aria-label="<?php esc_attr_e( 'Filter archive by month', 'defencepostind' ); ?>"
+								aria-label="<?php esc_attr_e( 'Select Month', 'defencepostind' ); ?>"
 								onchange="if(this.value){window.location.href=this.value;}"
 							>
-								<?php if ( ! is_date() ) : ?>
-									<option value="" selected><?php esc_html_e( 'Select Month / Year...', 'defencepostind' ); ?></option>
-								<?php endif; ?>
-								<?php foreach ( $dpi_months_by_year as $yr_key => $yr_months ) : ?>
-									<optgroup label="<?php echo esc_attr( (string) $yr_key ); ?>">
-										<option value="<?php echo esc_url( get_year_link( $yr_key ) ); ?>" <?php selected( is_year() && $dpi_active_year === $yr_key ); ?>>
-											<?php echo esc_html( sprintf( __( 'All %d (%d)', 'defencepostind' ), $yr_key, $dpi_year_totals[ $yr_key ] ) ); ?>
-										</option>
-										<?php foreach ( $yr_months as $mrow ) : ?>
-											<?php
-											$m_yr   = (int) $mrow->yr;
-											$m_mo   = (int) $mrow->mo;
-											$m_cnt  = (int) $mrow->cnt;
-											$m_name = $wp_locale ? $wp_locale->get_month( zeroise( $m_mo, 2 ) ) : gmdate( 'F', mktime( 0, 0, 0, $m_mo, 1, $m_yr ) );
-											?>
-											<option value="<?php echo esc_url( get_month_link( $m_yr, $m_mo ) ); ?>" <?php selected( is_month() && $dpi_active_year === $m_yr && $dpi_active_month === $m_mo ); ?>>
-												<?php echo esc_html( sprintf( '%s %d (%d)', $m_name, $m_yr, $m_cnt ) ); ?>
-											</option>
-										<?php endforeach; ?>
-									</optgroup>
+								<option value="" <?php selected( ! is_month() ); ?>><?php esc_html_e( 'Select Month', 'defencepostind' ); ?></option>
+								<?php foreach ( $dpi_month_rows as $mrow ) : ?>
+									<?php
+									$m_yr   = (int) $mrow->yr;
+									$m_mo   = (int) $mrow->mo;
+									$m_cnt  = (int) $mrow->cnt;
+									$m_name = $wp_locale ? $wp_locale->get_month( zeroise( $m_mo, 2 ) ) : gmdate( 'F', mktime( 0, 0, 0, $m_mo, 1, $m_yr ) );
+									?>
+									<option value="<?php echo esc_url( get_month_link( $m_yr, $m_mo ) ); ?>" <?php selected( is_month() && $dpi_active_year === $m_yr && $dpi_active_month === $m_mo ); ?>>
+										<?php echo esc_html( sprintf( '%s %d (%d)', $m_name, $m_yr, $m_cnt ) ); ?>
+									</option>
 								<?php endforeach; ?>
 							</select>
 						</div>
