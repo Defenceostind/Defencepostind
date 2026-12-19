@@ -47,20 +47,7 @@
       });
     }
 
-    // 3. Defense Stocks Engine Controls (Mode toggle, API key row, Region watchlist tabs)
-    var modeSel = document.getElementById('dpi-stocks-mode-select');
-    var autoBox = document.getElementById('dpi-stocks-auto-box');
-    var manualDet = root.querySelector('.dpi-stk-manual-details');
-    if (modeSel && autoBox) {
-      var syncMode = function () {
-        var isAuto = modeSel.value === 'auto';
-        autoBox.classList.toggle('is-hidden', !isAuto);
-        if (manualDet && !isAuto) manualDet.setAttribute('open', 'open');
-      };
-      modeSel.addEventListener('change', syncMode);
-      syncMode();
-    }
-
+    // 3. Defense Stocks Engine Controls (API key row & Region watchlist tabs)
     var provSel = document.getElementById('dpi-stocks-provider-select');
     var keyRow = document.getElementById('dpi-stocks-apikey-row');
     if (provSel && keyRow) {

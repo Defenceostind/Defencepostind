@@ -70,7 +70,6 @@ function defencepostind_handle_dashboard_controls_save() {
 			$existing = defencepostind_stocks_get_settings();
 			$regions  = array_keys( defencepostind_stocks_regions_meta() );
 
-			$mode     = isset( $_POST['dpi_stocks_mode'] ) ? sanitize_key( wp_unslash( $_POST['dpi_stocks_mode'] ) ) : 'auto';
 			$provider = isset( $_POST['dpi_stocks_provider'] ) ? sanitize_key( wp_unslash( $_POST['dpi_stocks_provider'] ) ) : 'yahoo';
 			$sort_by  = isset( $_POST['dpi_stocks_sort_by'] ) ? sanitize_key( wp_unslash( $_POST['dpi_stocks_sort_by'] ) ) : 'top_gainers';
 			$ttl      = isset( $_POST['dpi_stocks_cache_minutes'] ) ? absint( $_POST['dpi_stocks_cache_minutes'] ) : 15;
@@ -92,7 +91,7 @@ function defencepostind_handle_dashboard_controls_save() {
 			}
 
 			$updated_settings = array(
-				'mode'           => in_array( $mode, array( 'auto', 'manual' ), true ) ? $mode : 'auto',
+				'mode'           => 'auto',
 				'provider'       => in_array( $provider, array( 'yahoo', 'twelvedata' ), true ) ? $provider : 'yahoo',
 				'api_key'        => $api_key,
 				'sort_by'        => in_array( $sort_by, array( 'top_gainers', 'top_movers', 'watchlist' ), true ) ? $sort_by : 'top_gainers',
@@ -105,9 +104,6 @@ function defencepostind_handle_dashboard_controls_save() {
 			defencepostind_stocks_clear_cache( 'ALL' );
 		}
 
-		if ( isset( $_POST['dpi_stocks_lines'] ) ) {
-			set_theme_mod( 'dpi_stocks_lines', sanitize_textarea_field( wp_unslash( $_POST['dpi_stocks_lines'] ) ) );
-		}
 		foreach ( array( 'dpi_expo_badge', 'dpi_expo_title', 'dpi_expo_cta_label' ) as $key ) {
 			if ( isset( $_POST[ $key ] ) ) {
 				set_theme_mod( $key, sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) );
@@ -780,115 +776,101 @@ function defencepostind_render_command_dashboard() {
 
 							<div class="dpi-cmd-field-stack">
 								<div class="dpi-stk-head-bar">
-									<div>
+									<div style="min-width:0;">
 										<strong style="font-size:12.5px;"><?php esc_html_e( 'Geo-Based Defense Stocks Engine', 'defencepostind' ); ?></strong>
 										<div class="dpi-cmd-muted" style="font-size:11px;"><?php esc_html_e( 'Auto-detects visitor location & ranks regional top performers.', 'defencepostind' ); ?></div>
 									</div>
-									<a href="<?php echo esc_url( $stocks_refresh_url ); ?>" class="button button-small" title="<?php esc_attr_e( 'Clear cache & fetch live prices now', 'defencepostind' ); ?>">&#8635; <?php esc_html_e( 'Refresh Quotes Now', 'defencepostind' ); ?></a>
+									<a href="<?php echo esc_url( $stocks_refresh_url ); ?>" class="button button-small" style="white-space:nowrap;flex-shrink:0;" title="<?php esc_attr_e( 'Clear cache & fetch live prices now', 'defencepostind' ); ?>">&#8635; <?php esc_html_e( 'Refresh Now', 'defencepostind' ); ?></a>
 								</div>
 
 								<div class="dpi-cmd-inputs-2">
 									<div>
-										<label><?php esc_html_e( 'Stocks Feed Mode', 'defencepostind' ); ?></label>
-										<select name="dpi_stocks_mode" id="dpi-stocks-mode-select">
-											<option value="auto" <?php selected( $stocks_cfg['mode'], 'auto' ); ?>><?php esc_html_e( 'Auto-Fetch Live (Geo-Based)', 'defencepostind' ); ?></option>
-											<option value="manual" <?php selected( $stocks_cfg['mode'], 'manual' ); ?>><?php esc_html_e( 'Manual Static Lines Only', 'defencepostind' ); ?></option>
+										<label><?php esc_html_e( 'Market Data Source', 'defencepostind' ); ?></label>
+										<select name="dpi_stocks_provider" id="dpi-stocks-provider-select">
+											<option value="yahoo" <?php selected( $stocks_cfg['provider'], 'yahoo' ); ?>><?php esc_html_e( 'Yahoo Finance (Free)', 'defencepostind' ); ?></option>
+											<option value="twelvedata" <?php selected( $stocks_cfg['provider'], 'twelvedata' ); ?>><?php esc_html_e( 'Twelve Data (API Key)', 'defencepostind' ); ?></option>
 										</select>
 									</div>
 									<div>
-										<label><?php esc_html_e( 'Market Data Source', 'defencepostind' ); ?></label>
-										<select name="dpi_stocks_provider" id="dpi-stocks-provider-select">
-											<option value="yahoo" <?php selected( $stocks_cfg['provider'], 'yahoo' ); ?>><?php esc_html_e( 'Yahoo Finance (Free — No Key)', 'defencepostind' ); ?></option>
-											<option value="twelvedata" <?php selected( $stocks_cfg['provider'], 'twelvedata' ); ?>><?php esc_html_e( 'Twelve Data (API Key + Yahoo Failover)', 'defencepostind' ); ?></option>
+										<label><?php esc_html_e( 'Ranking Order', 'defencepostind' ); ?></label>
+										<select name="dpi_stocks_sort_by">
+											<option value="top_gainers" <?php selected( $stocks_cfg['sort_by'], 'top_gainers' ); ?>><?php esc_html_e( 'Top Gainers (% ↓)', 'defencepostind' ); ?></option>
+											<option value="top_movers" <?php selected( $stocks_cfg['sort_by'], 'top_movers' ); ?>><?php esc_html_e( 'Biggest Movers (|%| ↓)', 'defencepostind' ); ?></option>
+											<option value="watchlist" <?php selected( $stocks_cfg['sort_by'], 'watchlist' ); ?>><?php esc_html_e( 'Watchlist Order', 'defencepostind' ); ?></option>
 										</select>
 									</div>
 								</div>
 
-								<div id="dpi-stocks-auto-box" class="dpi-stk-auto-box <?php echo 'auto' !== $stocks_cfg['mode'] ? 'is-hidden' : ''; ?>">
-									<div id="dpi-stocks-apikey-row" class="dpi-stk-apikey-row <?php echo 'twelvedata' !== $stocks_cfg['provider'] ? 'is-hidden' : ''; ?>">
-										<label><?php esc_html_e( 'Twelve Data API Key', 'defencepostind' ); ?> <?php if ( ! empty( $stocks_cfg['api_key'] ) ) : ?><span class="dpi-stk-saved-badge"><?php esc_html_e( 'Key Saved', 'defencepostind' ); ?></span><?php endif; ?></label>
-										<div style="display:flex;gap:8px;align-items:center;">
-											<input type="password" name="dpi_stocks_api_key" value="" autocomplete="new-password" placeholder="<?php echo ! empty( $stocks_cfg['api_key'] ) ? esc_attr__( 'Leave blank to keep saved key...', 'defencepostind' ) : esc_attr__( 'Paste Twelve Data API key...', 'defencepostind' ); ?>">
-											<?php if ( ! empty( $stocks_cfg['api_key'] ) ) : ?>
-												<label style="white-space:nowrap;font-size:11px;display:flex;align-items:center;gap:4px;"><input type="checkbox" name="dpi_stocks_clear_api_key" value="1"> <?php esc_html_e( 'Clear', 'defencepostind' ); ?></label>
-											<?php endif; ?>
-										</div>
+								<div id="dpi-stocks-apikey-row" class="dpi-stk-apikey-row <?php echo 'twelvedata' !== $stocks_cfg['provider'] ? 'is-hidden' : ''; ?>">
+									<label><?php esc_html_e( 'Twelve Data API Key', 'defencepostind' ); ?> <?php if ( ! empty( $stocks_cfg['api_key'] ) ) : ?><span class="dpi-stk-saved-badge"><?php esc_html_e( 'Key Saved', 'defencepostind' ); ?></span><?php endif; ?></label>
+									<div style="display:flex;gap:8px;align-items:center;">
+										<input type="password" name="dpi_stocks_api_key" value="" autocomplete="new-password" placeholder="<?php echo ! empty( $stocks_cfg['api_key'] ) ? esc_attr__( 'Leave blank to keep saved key...', 'defencepostind' ) : esc_attr__( 'Paste Twelve Data API key...', 'defencepostind' ); ?>">
+										<?php if ( ! empty( $stocks_cfg['api_key'] ) ) : ?>
+											<label style="white-space:nowrap;font-size:11px;display:flex;align-items:center;gap:4px;margin:0;"><input type="checkbox" name="dpi_stocks_clear_api_key" value="1"> <?php esc_html_e( 'Clear', 'defencepostind' ); ?></label>
+										<?php endif; ?>
 									</div>
-
-									<div class="dpi-cmd-inputs-3">
-										<div>
-											<label><?php esc_html_e( 'Ranking Order', 'defencepostind' ); ?></label>
-											<select name="dpi_stocks_sort_by">
-												<option value="top_gainers" <?php selected( $stocks_cfg['sort_by'], 'top_gainers' ); ?>><?php esc_html_e( 'Top Gainers (% ↓)', 'defencepostind' ); ?></option>
-												<option value="top_movers" <?php selected( $stocks_cfg['sort_by'], 'top_movers' ); ?>><?php esc_html_e( 'Biggest Movers (|%| ↓)', 'defencepostind' ); ?></option>
-												<option value="watchlist" <?php selected( $stocks_cfg['sort_by'], 'watchlist' ); ?>><?php esc_html_e( 'Watchlist Order', 'defencepostind' ); ?></option>
-											</select>
-										</div>
-										<div>
-											<label><?php esc_html_e( 'Cache Refresh', 'defencepostind' ); ?></label>
-											<select name="dpi_stocks_cache_minutes">
-												<option value="5" <?php selected( (int) $stocks_cfg['cache_minutes'], 5 ); ?>>5 min</option>
-												<option value="15" <?php selected( (int) $stocks_cfg['cache_minutes'], 15 ); ?>>15 min</option>
-												<option value="30" <?php selected( (int) $stocks_cfg['cache_minutes'], 30 ); ?>>30 min</option>
-												<option value="60" <?php selected( (int) $stocks_cfg['cache_minutes'], 60 ); ?>>60 min</option>
-											</select>
-										</div>
-										<div>
-											<label><?php esc_html_e( 'Default Region', 'defencepostind' ); ?></label>
-											<select name="dpi_stocks_default_region">
-												<?php foreach ( $stocks_regions as $r_code => $r_meta ) : ?>
-													<option value="<?php echo esc_attr( $r_code ); ?>" <?php selected( $stocks_cfg['default_region'], $r_code ); ?>><?php echo esc_html( $r_meta['label'] ); ?></option>
-												<?php endforeach; ?>
-											</select>
-										</div>
-									</div>
-
-									<!-- Regional Watchlists Editor -->
-									<div class="dpi-stk-wl-box">
-										<div class="dpi-stk-wl-head">
-											<label style="margin:0;"><strong><?php esc_html_e( 'Regional Watchlists', 'defencepostind' ); ?></strong> <span class="dpi-cmd-muted">(SYMBOL:Label, comma separated)</span></label>
-											<div class="dpi-stk-wl-tabs">
-												<?php foreach ( $stocks_regions as $r_code => $r_meta ) : ?>
-													<button type="button" class="dpi-stk-wl-tab <?php echo $r_code === $preview_reg ? 'is-active' : ''; ?>" data-wl-region="<?php echo esc_attr( $r_code ); ?>"><?php echo esc_html( $r_meta['short'] ); ?></button>
-												<?php endforeach; ?>
-											</div>
-										</div>
-										<?php foreach ( $stocks_regions as $r_code => $r_meta ) : ?>
-											<?php $wl_val = isset( $stocks_cfg['watchlists'][ $r_code ] ) ? $stocks_cfg['watchlists'][ $r_code ] : $r_meta['default']; ?>
-											<div class="dpi-stk-wl-panel <?php echo $r_code === $preview_reg ? 'is-active' : ''; ?>" data-wl-panel="<?php echo esc_attr( $r_code ); ?>">
-												<textarea name="dpi_stocks_wl_<?php echo esc_attr( strtolower( $r_code ) ); ?>" rows="2"><?php echo esc_textarea( $wl_val ); ?></textarea>
-											</div>
-										<?php endforeach; ?>
-									</div>
-
-									<!-- Cached Live Quotes Preview -->
-									<?php if ( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['items'] ) ) : ?>
-										<div class="dpi-stk-preview-box">
-											<div class="dpi-stk-preview-head">
-												<span><strong><?php echo esc_html( $stocks_cached_preview['regionLabel'] ); ?></strong> &bull; <?php echo esc_html( strtoupper( $stocks_cached_preview['provider'] ) ); ?></span>
-												<span class="dpi-cmd-muted"><?php echo esc_html( human_time_diff( (int) $stocks_cached_preview['updatedAt'], current_time( 'timestamp' ) ) . ' ago' ); ?></span>
-											</div>
-											<div class="dpi-stk-preview-grid">
-												<?php foreach ( $stocks_cached_preview['items'] as $q_item ) : ?>
-													<div class="dpi-stk-chip">
-														<span class="dpi-stk-chip-sym"><?php echo esc_html( $q_item['label'] ); ?></span>
-														<strong><?php echo esc_html( $q_item['price'] ); ?></strong>
-														<em class="<?php echo ! empty( $q_item['isNeg'] ) ? 'is-neg' : 'is-pos'; ?>"><?php echo esc_html( $q_item['change'] ); ?></em>
-													</div>
-												<?php endforeach; ?>
-											</div>
-										</div>
-									<?php else : ?>
-										<div class="dpi-cmd-muted" style="font-size:11px;padding:6px 8px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;">
-											<?php esc_html_e( 'Click "Refresh Quotes Now" above (or open Defense Stocks on the site) to populate live cached quotes.', 'defencepostind' ); ?>
-										</div>
-									<?php endif; ?>
 								</div>
 
-								<details <?php echo 'manual' === $stocks_cfg['mode'] ? 'open' : ''; ?> class="dpi-stk-manual-details">
-									<summary><?php esc_html_e( 'Manual / Fallback Stocks Ticker (Name | Price | Change)', 'defencepostind' ); ?></summary>
-									<textarea name="dpi_stocks_lines" rows="3" style="margin-top:6px;"><?php echo esc_textarea( $stocks_lines ); ?></textarea>
-								</details>
+								<div class="dpi-cmd-inputs-2">
+									<div>
+										<label><?php esc_html_e( 'Cache Refresh', 'defencepostind' ); ?></label>
+										<select name="dpi_stocks_cache_minutes">
+											<option value="5" <?php selected( (int) $stocks_cfg['cache_minutes'], 5 ); ?>>5 min</option>
+											<option value="15" <?php selected( (int) $stocks_cfg['cache_minutes'], 15 ); ?>>15 min</option>
+											<option value="30" <?php selected( (int) $stocks_cfg['cache_minutes'], 30 ); ?>>30 min</option>
+											<option value="60" <?php selected( (int) $stocks_cfg['cache_minutes'], 60 ); ?>>60 min</option>
+										</select>
+									</div>
+									<div>
+										<label><?php esc_html_e( 'Default Region', 'defencepostind' ); ?></label>
+										<select name="dpi_stocks_default_region">
+											<?php foreach ( $stocks_regions as $r_code => $r_meta ) : ?>
+												<option value="<?php echo esc_attr( $r_code ); ?>" <?php selected( $stocks_cfg['default_region'], $r_code ); ?>><?php echo esc_html( $r_meta['label'] ); ?></option>
+											<?php endforeach; ?>
+										</select>
+									</div>
+								</div>
+
+								<!-- Regional Watchlists Editor -->
+								<div class="dpi-stk-wl-box">
+									<div class="dpi-stk-wl-head">
+										<label style="margin:0;"><strong><?php esc_html_e( 'Regional Watchlists', 'defencepostind' ); ?></strong> <span class="dpi-cmd-muted">(SYMBOL:Label)</span></label>
+										<div class="dpi-stk-wl-tabs">
+											<?php foreach ( $stocks_regions as $r_code => $r_meta ) : ?>
+												<button type="button" class="dpi-stk-wl-tab <?php echo $r_code === $preview_reg ? 'is-active' : ''; ?>" data-wl-region="<?php echo esc_attr( $r_code ); ?>"><?php echo esc_html( $r_meta['short'] ); ?></button>
+											<?php endforeach; ?>
+										</div>
+									</div>
+									<?php foreach ( $stocks_regions as $r_code => $r_meta ) : ?>
+										<?php $wl_val = isset( $stocks_cfg['watchlists'][ $r_code ] ) ? $stocks_cfg['watchlists'][ $r_code ] : $r_meta['default']; ?>
+										<div class="dpi-stk-wl-panel <?php echo $r_code === $preview_reg ? 'is-active' : ''; ?>" data-wl-panel="<?php echo esc_attr( $r_code ); ?>">
+											<textarea name="dpi_stocks_wl_<?php echo esc_attr( strtolower( $r_code ) ); ?>" rows="3"><?php echo esc_textarea( $wl_val ); ?></textarea>
+										</div>
+									<?php endforeach; ?>
+								</div>
+
+								<!-- Cached Live Quotes Preview -->
+								<?php if ( is_array( $stocks_cached_preview ) && ! empty( $stocks_cached_preview['items'] ) ) : ?>
+									<div class="dpi-stk-preview-box">
+										<div class="dpi-stk-preview-head">
+											<span><strong><?php echo esc_html( $stocks_cached_preview['regionLabel'] ); ?></strong> &bull; <?php echo esc_html( strtoupper( $stocks_cached_preview['provider'] ) ); ?> (<?php echo count( $stocks_cached_preview['items'] ); ?>)</span>
+											<span class="dpi-cmd-muted"><?php echo esc_html( human_time_diff( (int) $stocks_cached_preview['updatedAt'], current_time( 'timestamp' ) ) . ' ago' ); ?></span>
+										</div>
+										<div class="dpi-stk-preview-grid">
+											<?php foreach ( $stocks_cached_preview['items'] as $q_item ) : ?>
+												<div class="dpi-stk-chip">
+													<span class="dpi-stk-chip-sym"><?php echo esc_html( $q_item['label'] ); ?></span>
+													<strong><?php echo esc_html( $q_item['price'] ); ?></strong>
+													<em class="<?php echo ! empty( $q_item['isNeg'] ) ? 'is-neg' : 'is-pos'; ?>"><?php echo esc_html( $q_item['change'] ); ?></em>
+												</div>
+											<?php endforeach; ?>
+										</div>
+									</div>
+								<?php else : ?>
+									<div class="dpi-cmd-muted" style="font-size:11px;padding:6px 8px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;">
+										<?php esc_html_e( 'Click "Refresh Now" above (or open Defense Stocks on the site) to populate live cached quotes.', 'defencepostind' ); ?>
+									</div>
+								<?php endif; ?>
 
 								<div style="border-top:1px solid #f1f5f9;padding-top:10px;margin-top:4px;">
 									<div class="dpi-cmd-subhead" style="margin-bottom:6px;"><?php esc_html_e( 'Defense Expo Spotlight Tab', 'defencepostind' ); ?></div>
