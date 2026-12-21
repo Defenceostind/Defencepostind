@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.7.6
+Version: 2.7.7
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -1509,36 +1509,36 @@ body.dpi-quiz-running .dpi-support-dock {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4.5px;
+  gap: 4px;
   transform: translate3d(var(--dpi-eye-x), var(--dpi-eye-y), 0);
-  transition: transform 80ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 70ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 .dpi-sup-eye {
-  width: 3.8px;
-  height: 7.2px;
+  width: 2.8px;
+  height: 5.2px;
   border-radius: 999px;
   background: #ffffff;
-  box-shadow: 0 0 5px rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.85);
   transform-origin: center center;
   animation: dpi-sup-blink 4.6s ease-in-out infinite;
   transition: background-color 0.18s ease, box-shadow 0.18s ease, height 0.18s ease, width 0.18s ease, border-radius 0.18s ease, border-width 0.18s ease;
 }
-/* Curious wide eyes when cursor approaches */
+/* Curious subtle glow when cursor approaches */
 .dpi-support-dock.is-near .dpi-sup-eye {
-  height: 8.2px;
-  box-shadow: 0 0 7px rgba(254, 243, 199, 0.92);
+  height: 5.8px;
+  box-shadow: 0 0 6px rgba(254, 243, 199, 0.92);
 }
 /* Happy arched smile eyes (^ ^) on hover or mobile tap-open */
 .dpi-support-pill:hover .dpi-sup-eye,
 .dpi-support-dock.is-open .dpi-sup-eye {
   animation: none;
-  width: 6.2px;
-  height: 4px;
+  width: 5px;
+  height: 3.2px;
   background: transparent;
-  border-top: 2.2px solid #fef3c7;
+  border-top: 2px solid #fef3c7;
   border-radius: 999px 999px 0 0;
-  box-shadow: 0 -1px 6px rgba(254, 243, 199, 0.9);
+  box-shadow: 0 -1px 5px rgba(254, 243, 199, 0.9);
 }
 @keyframes dpi-sup-blink {
   0%, 92%, 100% { transform: scaleY(1); }
@@ -1634,14 +1634,17 @@ body.dpi-quiz-running .dpi-support-dock {
     flex-basis: 26px;
     border-radius: 8px;
   }
+  .dpi-sup-eyes {
+    gap: 3.2px;
+  }
   .dpi-sup-eye {
-    width: 3.4px;
-    height: 6.2px;
+    width: 2.4px;
+    height: 4.5px;
   }
   .dpi-support-pill:hover .dpi-sup-eye,
   .dpi-support-dock.is-open .dpi-sup-eye {
-    width: 5.2px;
-    height: 3.4px;
+    width: 4.4px;
+    height: 2.8px;
   }
   .dpi-sup-popover {
     width: 218px;

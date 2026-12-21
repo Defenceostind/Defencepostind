@@ -1316,9 +1316,23 @@
         var dx = px - cx;
         var dy = py - cy;
         var dist = Math.hypot(dx, dy);
-        var angle = Math.atan2(dy, dx);
-        var strength = Math.min(1, dist / 140);
-        setEyes(Math.cos(angle) * 3.5 * strength, Math.sin(angle) * 3.2 * strength);
+        // Map full viewport horizontally & vertically so eyes sweep left-to-right AND up-to-down smoothly
+        var nx = Math.max(-1, Math.min(1, ((px / Math.max(1, window.innerWidth)) - 0.5) * 2));
+        var ny = Math.max(-1, Math.min(1, (dy / Math.max(180, window.innerHeight * 0.45))));
+        // Blend direct proximity vector when cursor is near the avatar for precise 360-degree tracking
+        if (dist < 220 && dist > 1) {
+          var blend = 1 - (dist / 220);
+          var nearX = Math.max(-1, Math.min(1, dx / 70));
+          var nearY = Math.max(-1, Math.min(1, dy / 70));
+          nx = nx * (1 - blend) + nearX * blend;
+          ny = ny * (1 - blend) + nearY * blend;
+        }
+        var mag = Math.hypot(nx, ny);
+        if (mag > 1) {
+          nx /= mag;
+          ny /= mag;
+        }
+        setEyes(nx * 5.2, ny * 4.5);
         if (checkNear) {
           supDock.classList.toggle('is-near', dist < 165);
         }
