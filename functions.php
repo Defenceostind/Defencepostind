@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.6.20' );
+define( 'DPI_THEME_VERSION', '2.7.0' );
 
 /**
  * Archive Page Query Filters: Category (?dpi_cat=), Sort (?dpi_sort=oldest|views), Keyword (?dpi_q=).

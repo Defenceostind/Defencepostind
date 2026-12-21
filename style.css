@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.6.20
+Version: 2.7.0
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -655,29 +655,36 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   text-align: center;
 }
 
-/* Centered Single Article Layout with Optional Left & Right Sticky 160px Ad Rails */
+/* Centered Inner Page Layout — aligns pixel-for-pixel (1216px) with Header/Navbar when no rails, or flanks with 220px Sticky Ad Rails */
 .dpi-single-layout {
   width: 100%;
-  max-width: 1560px;
+  max-width: 1580px;
   margin: 0 auto;
   padding: 1.5rem 1rem 0.5rem;
   box-sizing: border-box;
+}
+@media (min-width: 640px) {
+  .dpi-single-layout {
+    padding: 1.5rem 1.5rem 0.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .dpi-single-layout {
+    padding: 1.5rem 2rem 0.5rem;
+  }
 }
 .dpi-single-grid {
   width: 100%;
 }
 .dpi-single-center {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1216px;
   margin: 0 auto;
 }
 .dpi-single-ad-rail {
   display: none;
 }
 @media (min-width: 1120px) {
-  .dpi-single-layout {
-    padding: 1.5rem 1.25rem 0.5rem;
-  }
   .dpi-single-grid.has-ad-rails {
     display: grid;
     grid-template-columns: 185px minmax(0, 1020px) 185px;

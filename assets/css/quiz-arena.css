@@ -157,27 +157,34 @@
   }
 }
 
-/* Quiz Arena Page Layout with Optional Left & Right Sticky 220px Ad Rails */
+/* Quiz Arena Page Layout — aligns pixel-for-pixel (1216px) with Header when no rails, or flanks with 220px Sticky Ad Rails */
 .dpi-qa-page-layout {
   width: 100%;
-  max-width: 1560px;
+  max-width: 1580px;
   margin: 0 auto;
   padding: 1.5rem 1rem 0.5rem;
   box-sizing: border-box;
 }
+@media (min-width: 640px) {
+  .dpi-qa-page-layout {
+    padding: 1.5rem 1.5rem 0.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .dpi-qa-page-layout {
+    padding: 1.5rem 2rem 0.5rem;
+  }
+}
 .dpi-qa-center-col {
   min-width: 0;
   width: 100%;
-  max-width: 1180px;
+  max-width: 1216px;
   margin: 0 auto;
 }
 .dpi-qa-ad-rail {
   display: none;
 }
 @media (min-width: 1120px) {
-  .dpi-qa-page-layout {
-    padding: 1.5rem 1.25rem 0.5rem;
-  }
   .dpi-qa-page-layout.has-ad-rails {
     display: grid;
     grid-template-columns: 185px minmax(0, 1020px) 185px;
