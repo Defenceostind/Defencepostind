@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.7.5
+Version: 2.7.6
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -1217,6 +1217,56 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 }
 .dpi-archive-search-btn:hover {
   background: #c2410c;
+}
+
+/* Compact Single-Row Category / Tag / Author Desk Header Bar */
+.dpi-desk-bar {
+  border-radius: 0.875rem;
+  padding: 0.65rem 0.9rem;
+}
+.dpi-desk-bar-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.dpi-desk-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.dpi-desk-bar-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.dpi-desk-bar-title {
+  margin: 0;
+  font-family: 'Merriweather', Georgia, serif;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dpi-desk-bar-desc {
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+.dpi-desk-bar-desc p {
+  margin: 0;
+}
+@media (min-width: 640px) {
+  .dpi-desk-bar {
+    padding: 0.75rem 1.1rem;
+  }
+  .dpi-desk-bar-title {
+    font-size: 1.15rem;
+  }
 }
 
 /* ==========================================================================

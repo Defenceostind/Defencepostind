@@ -56,32 +56,29 @@ if ( is_category() ) {
 			</aside>
 		<?php endif; ?>
 
-		<div class="dpi-single-center flex flex-col gap-5 min-w-0">
-			<header class="bg-white dark:bg-[#0D131F] rounded-2xl border border-gray-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6">
-				<div class="dpi-archive-top-meta">
-					<div class="min-w-0">
-						<span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest <?php echo esc_attr( $dpi_desk_color ); ?> mb-1">
-							<?php echo defencepostind_icon( $dpi_desk_icon, 'w-3.5 h-3.5' ); ?>
-							<span><?php echo esc_html( $dpi_kicker ); ?></span>
+		<div class="dpi-single-center flex flex-col gap-3.5 sm:gap-4 min-w-0">
+			<header class="dpi-desk-bar bg-white dark:bg-[#0D131F] border border-gray-200 dark:border-neutral-800 shadow-xs">
+				<div class="dpi-desk-bar-main">
+					<div class="dpi-desk-bar-left min-w-0">
+						<span class="dpi-desk-bar-ico <?php echo esc_attr( $dpi_desk_color ); ?>" aria-hidden="true">
+							<?php echo defencepostind_icon( $dpi_desk_icon, 'w-4 h-4' ); ?>
 						</span>
-						<div class="flex items-center flex-wrap gap-2.5">
-							<h1 class="dpi-archive-title text-neutral-950 dark:text-white tracking-tight">
-								<?php echo esc_html( wp_strip_all_tags( $dpi_heading ) ); ?>
-							</h1>
-							<span class="dpi-archive-count-pill">
-								<?php
-								/* translators: %d: number of dispatches */
-								echo esc_html( sprintf( _n( '%d dispatch', '%d dispatches', $dpi_found_total, 'defencepostind' ), $dpi_found_total ) );
-								?>
-							</span>
-						</div>
-						<?php if ( get_the_archive_description() ) : ?>
-							<div class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-2 leading-relaxed">
-								<?php the_archive_description(); ?>
-							</div>
-						<?php endif; ?>
+						<h1 class="dpi-desk-bar-title text-neutral-950 dark:text-white tracking-tight">
+							<?php echo esc_html( wp_strip_all_tags( $dpi_heading ) ); ?>
+						</h1>
 					</div>
+					<span class="dpi-archive-count-pill shrink-0">
+						<?php
+						/* translators: %d: number of dispatches */
+						echo esc_html( sprintf( _n( '%d dispatch', '%d dispatches', $dpi_found_total, 'defencepostind' ), $dpi_found_total ) );
+						?>
+					</span>
 				</div>
+				<?php if ( get_the_archive_description() ) : ?>
+					<div class="dpi-desk-bar-desc text-neutral-600 dark:text-neutral-400">
+						<?php the_archive_description(); ?>
+					</div>
+				<?php endif; ?>
 			</header>
 
 			<?php if ( have_posts() ) : ?>
