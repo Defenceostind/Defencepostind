@@ -1487,5 +1487,193 @@
         setSupPopoverOpen(false);
       }
     });
+
+    // Mascot Life-Cycle: First-Visit Greeting, Reading/Idle Sleep, Wake-Up on Page Change & Deep-Read Cheer
+    var supSpeech = document.getElementById('dpi-support-speech');
+    var GREET_KEY = 'dpi_mascot_greeted_v1';
+    var SLEEP_KEY = 'dpi_mascot_sleeping_v1';
+    var PATH_KEY = 'dpi_mascot_last_path_v1';
+    var CHEER_KEY = 'dpi_mascot_read_cheer_v1';
+    var speechTimer = null;
+    var wakeAnimTimer = null;
+    var greetAnimTimer = null;
+    var idleSleepTimer = null;
+    var stayNapTimer = null;
+    var isSleeping = false;
+    var sleepWakeShownThisNap = false;
+
+    var getSess = function (k) {
+      try { return sessionStorage.getItem(k); } catch (e) { return null; }
+    };
+    var setSess = function (k, v) {
+      try { sessionStorage.setItem(k, v); } catch (e) {}
+    };
+    var delSess = function (k) {
+      try { sessionStorage.removeItem(k); } catch (e) {}
+    };
+
+    var hideSpeech = function () {
+      clearTimeout(speechTimer);
+      supDock.classList.remove('has-speech');
+      if (supSpeech) supSpeech.setAttribute('aria-hidden', 'true');
+    };
+
+    var showSpeech = function (msg, durationMs) {
+      if (!supSpeech || !msg) return;
+      if (document.body.classList.contains('dpi-quiz-running')) return;
+      if (supDock.classList.contains('is-open') || supDock.classList.contains('is-dragging')) return;
+      supSpeech.textContent = msg;
+      supSpeech.setAttribute('aria-hidden', 'false');
+      supDock.classList.add('has-speech');
+      clearTimeout(speechTimer);
+      speechTimer = setTimeout(hideSpeech, durationMs || 4200);
+    };
+
+    var getGreetingText = function () {
+      var hr = new Date().getHours();
+      if (hr >= 5 && hr < 12) return 'Good morning! Welcome to DPI \uD83D\uDC4B';
+      if (hr >= 12 && hr < 17) return 'Good afternoon! Welcome to DPI \uD83D\uDC4B';
+      if (hr >= 17 && hr < 22) return 'Good evening! Welcome to DPI \uD83D\uDC4B';
+      return 'Late-night intel briefing? \uD83D\uDC4B';
+    };
+
+    var enterSleep = function () {
+      if (isSleeping) return;
+      if (document.body.classList.contains('dpi-quiz-running')) return;
+      if (supDock.classList.contains('is-open') || supDock.classList.contains('is-dragging')) return;
+      isSleeping = true;
+      sleepWakeShownThisNap = false;
+      hideSpeech();
+      supDock.classList.remove('is-greeting', 'is-waking', 'is-near');
+      supDock.classList.add('is-sleeping');
+      setSess(SLEEP_KEY, '1');
+    };
+
+    var scheduleIdleSleep = function () {
+      clearTimeout(idleSleepTimer);
+      // Doze off after 40s of stillness while reading/pausing
+      idleSleepTimer = setTimeout(enterSleep, 40000);
+    };
+
+    var scheduleStayNap = function () {
+      clearTimeout(stayNapTimer);
+      // Cozy reading nap after staying on the same page for 75s without interacting with the mascot
+      stayNapTimer = setTimeout(enterSleep, 75000);
+    };
+
+    var wakeUp = function (customMsg, forceSpeech) {
+      if (!isSleeping && !forceSpeech) return;
+      isSleeping = false;
+      supDock.classList.remove('is-sleeping');
+      delSess(SLEEP_KEY);
+      supDock.classList.add('is-waking');
+      clearTimeout(wakeAnimTimer);
+      wakeAnimTimer = setTimeout(function () {
+        supDock.classList.remove('is-waking');
+      }, 950);
+
+      if (customMsg && (!sleepWakeShownThisNap || forceSpeech)) {
+        sleepWakeShownThisNap = true;
+        showSpeech(customMsg, 3400);
+      }
+      scheduleIdleSleep();
+      scheduleStayNap();
+    };
+
+    // 1) Page-load check: Wake up if sleeping on previous page, else greet on very first visit
+    var curPath = window.location.pathname + window.location.search;
+    var prevPath = getSess(PATH_KEY);
+    var wasSleepingBeforeNav = getSess(SLEEP_KEY) === '1';
+    var alreadyGreeted = getSess(GREET_KEY) === '1';
+    setSess(PATH_KEY, curPath);
+
+    if (wasSleepingBeforeNav && prevPath && prevPath !== curPath) {
+      delSess(SLEEP_KEY);
+      var wakeLines = [
+        'New briefing \u2014 I\u2019m awake! \u2615',
+        'Back on watch! Ready for intel \uD83D\uDC4B',
+        'Ooh, new page \u2014 wide awake! \u2615'
+      ];
+      var wakePick = wakeLines[Math.floor(Math.random() * wakeLines.length)];
+      setTimeout(function () {
+        wakeUp(wakePick, true);
+      }, 650);
+    } else if (!alreadyGreeted) {
+      setSess(GREET_KEY, '1');
+      delSess(SLEEP_KEY);
+      setTimeout(function () {
+        if (document.body.classList.contains('dpi-quiz-running')) return;
+        supDock.classList.add('is-greeting');
+        showSpeech(getGreetingText(), 4600);
+        clearTimeout(greetAnimTimer);
+        greetAnimTimer = setTimeout(function () {
+          supDock.classList.remove('is-greeting');
+        }, 1600);
+      }, 1100);
+    } else if (wasSleepingBeforeNav) {
+      // Same page reload after sleeping -> gently wake up
+      delSess(SLEEP_KEY);
+    }
+
+    // Start sleep timers on every page
+    scheduleIdleSleep();
+    scheduleStayNap();
+
+    // Wake up immediately when hovering or tapping the mascot directly
+    supPill.addEventListener('pointerenter', function () {
+      hideSpeech();
+      if (isSleeping) {
+        wakeUp('', false);
+      } else {
+        scheduleIdleSleep();
+        scheduleStayNap();
+      }
+    });
+    supPill.addEventListener('pointerdown', function () {
+      hideSpeech();
+      if (isSleeping) {
+        wakeUp('', false);
+      } else {
+        scheduleIdleSleep();
+        scheduleStayNap();
+      }
+    });
+
+    // Reset idle timer on page interactions (wakes up if user becomes active again after idle sleep)
+    var lastActTs = 0;
+    var onUserActivity = function (ev) {
+      var now = Date.now();
+      if (now - lastActTs < 400) return;
+      lastActTs = now;
+      // Clicking/tapping/keying wakes up from sleep immediately; gentle reading scroll does not cancel long-stay nap
+      if (isSleeping && ev && ev.type !== 'scroll') {
+        wakeUp('Back on watch! \u2615', false);
+      } else if (!isSleeping) {
+        scheduleIdleSleep();
+      }
+    };
+    window.addEventListener('pointerdown', onUserActivity, { passive: true });
+    window.addEventListener('keydown', onUserActivity, { passive: true });
+    window.addEventListener('scroll', onUserActivity, { passive: true });
+
+    // Subtle deep-read cheer once per session when visitor finishes reading an article (>85% scroll)
+    var articleBodyEl = document.getElementById('dpi-article-body');
+    if (articleBodyEl && getSess(CHEER_KEY) !== '1') {
+      var readCheerFired = false;
+      window.addEventListener('scroll', function () {
+        if (readCheerFired || isSleeping) return;
+        var rect = articleBodyEl.getBoundingClientRect();
+        if (rect.height > 260 && rect.bottom <= window.innerHeight + 120) {
+          readCheerFired = true;
+          setSess(CHEER_KEY, '1');
+          supDock.classList.add('is-greeting');
+          showSpeech('Great read! Fuel the desk? \u2615', 4400);
+          clearTimeout(greetAnimTimer);
+          greetAnimTimer = setTimeout(function () {
+            supDock.classList.remove('is-greeting');
+          }, 1500);
+        }
+      }, { passive: true });
+    }
   }
 })();

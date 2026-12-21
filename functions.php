@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.7.8' );
+define( 'DPI_THEME_VERSION', '2.7.9' );
 
 /**
  * Archive Page Query Filters: Category (?dpi_cat=), Sort (?dpi_sort=oldest|views), Keyword (?dpi_q=).
@@ -774,6 +774,8 @@ function defencepostind_render_support_dock() {
 	}
 	?>
 	<div id="dpi-support-dock" class="dpi-support-dock" role="complementary" aria-label="<?php esc_attr_e( 'Support DefencePostInd', 'defencepostind' ); ?>">
+		<div id="dpi-support-speech" class="dpi-sup-speech" aria-live="polite" aria-hidden="true"></div>
+
 		<div id="dpi-support-popover" class="dpi-sup-popover" role="dialog" aria-label="<?php esc_attr_e( 'Support DefencePostInd on Buy Me a Coffee', 'defencepostind' ); ?>" aria-hidden="true">
 			<button type="button" class="dpi-sup-pop-close" aria-label="<?php esc_attr_e( 'Close support card', 'defencepostind' ); ?>">&times;</button>
 			<div class="dpi-sup-pop-head">
@@ -805,6 +807,7 @@ function defencepostind_render_support_dock() {
 			aria-expanded="false"
 			title="<?php esc_attr_e( 'Support DefencePostInd on Buy Me a Coffee', 'defencepostind' ); ?>">
 			<span class="dpi-sup-avatar" aria-hidden="true">
+				<span class="dpi-sup-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>
 				<span class="dpi-sup-face">
 					<span class="dpi-sup-eyes">
 						<span class="dpi-sup-eye"></span>
