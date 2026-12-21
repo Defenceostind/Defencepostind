@@ -29,8 +29,15 @@ $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
 	<!-- Focused Distraction-Free Quiz Arena Header -->
 	<header id="defencepost-primary-navbar" class="dpi-qa-header w-full sticky top-0 z-40 bg-white/95 dark:bg-[#0A0E17]/95 backdrop-blur-md border-b border-gray-200 dark:border-neutral-800 shadow-xs transition-colors duration-200">
 		<div class="dpi-qa-header-inner">
-			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-qa-header-brand" aria-label="<?php esc_attr_e( 'DefencePostInd Home', 'defencepostind' ); ?>">
-				<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg?ver=' . DPI_THEME_VERSION ); ?>" alt="DEFENCEPOSTIND" width="180" height="48" class="dpi-qa-header-logo">
+			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-qa-header-brand hover:scale-[1.02] transition-transform" aria-label="<?php esc_attr_e( 'DefencePostInd Home', 'defencepostind' ); ?>">
+				<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-shield.svg?ver=' . DPI_THEME_VERSION ); ?>" alt="DPI" width="36" height="36" class="w-9 h-9 object-contain shrink-0 sm:mr-2">
+				<div class="hidden sm:flex flex-col text-left leading-tight">
+					<div class="flex items-center text-sm font-black tracking-tight uppercase">
+						<span class="text-neutral-900 dark:text-neutral-100">DEFENCE</span>
+						<span class="text-orange-600 dark:text-orange-500 ml-0.5">POSTIND</span>
+					</div>
+					<span class="text-[8px] text-neutral-500 dark:text-neutral-400 font-bold uppercase tracking-wider">NEWS - ANALYSIS - STRATEGY</span>
+				</div>
 			</a>
 			<div class="dpi-qa-header-actions">
 				<?php if ( is_user_logged_in() ) : ?>

@@ -304,7 +304,7 @@ if ( ! $dpi_quiz_page ) {
 				<!-- Left: Brand Emblem (visible on <lg, and on lg+ only once sticky scrolled) + Category Links -->
 				<div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
 					<a id="dpi-sticky-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>" class="flex lg:hidden items-center mr-1 sm:mr-2 shrink-0 hover:scale-105 transition-transform" aria-label="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
-						<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-shield.svg' ); ?>" alt="DPI" width="32" height="32" class="w-8 h-8 object-contain drop-shadow-md sm:mr-2">
+						<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-shield.svg?ver=' . DPI_THEME_VERSION ); ?>" alt="DPI" width="32" height="32" class="w-8 h-8 object-contain sm:mr-2">
 						<div class="hidden sm:flex flex-col text-left leading-tight">
 							<div class="flex items-center text-sm font-black tracking-tight uppercase">
 								<span class="text-neutral-900 dark:text-neutral-100">DEFENCE</span>
