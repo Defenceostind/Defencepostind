@@ -2,17 +2,17 @@
    DefencePostInd Quiz Arena — Tactical Light & Dark UI
    ========================================================================== */
 
-/* Focused Quiz Arena Header (exact mobile + desktop alignment) */
+/* Focused Quiz Arena Header (matches main sticky navbar height 56px) */
 .dpi-qa-header-inner {
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  height: 60px;
+  height: 56px;
   padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   box-sizing: border-box;
 }
 .dpi-qa-header-brand {
@@ -37,28 +37,28 @@
   flex-shrink: 0;
 }
 .dpi-qa-theme-btn {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border-radius: 0.55rem;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
+  border-radius: 0.5rem;
+  border: 0;
+  background: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 .dpi-qa-theme-btn:hover {
-  background: #f1f5f9;
+  background: #f3f4f6;
 }
 .dark .dpi-qa-theme-btn {
-  background: #0f172a;
-  border-color: #1e293b;
+  background: transparent;
+  border: 0;
 }
 .dark .dpi-qa-theme-btn:hover {
-  background: #1e293b;
+  background: #262626;
 }
 .dpi-qa-icon-sun {
   display: none;
@@ -81,9 +81,9 @@
   display: none;
 }
 .dpi-qa-home-btn {
-  height: 36px;
+  height: 34px;
   padding: 0 12px;
-  border-radius: 0.55rem;
+  border-radius: 0.5rem;
   background: #c2410c;
   color: #ffffff !important;
   font-size: 12px;
@@ -132,26 +132,26 @@
 }
 @media (min-width: 640px) {
   .dpi-qa-header-inner {
-    height: 64px;
+    height: 56px;
     padding: 0 24px;
-    gap: 16px;
-  }
-  .dpi-qa-header-logo {
-    max-height: 44px;
-    height: 44px;
-    max-width: 210px;
-  }
-  .dpi-qa-header-actions {
     gap: 12px;
   }
+  .dpi-qa-header-actions {
+    gap: 10px;
+  }
   .dpi-qa-theme-btn {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
   }
   .dpi-qa-home-btn {
-    height: 38px;
-    padding: 0 14px;
-    font-size: 13px;
+    height: 34px;
+    padding: 0 13px;
+    font-size: 12.5px;
+  }
+}
+@media (min-width: 1024px) {
+  .dpi-qa-header-inner {
+    padding: 0 32px;
   }
 }
 
