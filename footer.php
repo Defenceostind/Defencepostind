@@ -22,10 +22,8 @@ $dpi_recent    = get_posts(
 		'posts_per_page' => 3,
 	)
 );
-$about_page       = get_page_by_path( 'about' );
-$contact_page     = get_page_by_path( 'contact' );
-$quizzes_page     = get_page_by_path( 'quizzes' );
-$dpi_is_quiz_page = is_page( 'quizzes' ) || is_page_template( 'page-quizzes.php' );
+$about_page   = get_page_by_path( 'about' );
+$contact_page = get_page_by_path( 'contact' );
 ?>
 
 	<!-- 4-Column Rich Footer (exact Footer.tsx) -->
@@ -120,12 +118,6 @@ $dpi_is_quiz_page = is_page( 'quizzes' ) || is_page_template( 'page-quizzes.php'
 								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'mail', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Morning 06:00 Dispatch', 'defencepostind' ); ?></span></span>
 								<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">Daily</span>
 							</a>
-							<?php if ( $quizzes_page && ! $dpi_is_quiz_page ) : ?>
-								<a href="<?php echo esc_url( get_permalink( $quizzes_page ) ); ?>" class="group flex items-center justify-between py-2 px-2.5 rounded-lg text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-neutral-900 transition-all">
-									<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'award', 'w-3.5 h-3.5 text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Defence Quiz Arena', 'defencepostind' ); ?></span></span>
-									<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-orange-600 text-white">Live</span>
-								</a>
-							<?php endif; ?>
 							<?php
 							$dpi_archive_year  = ! empty( $dpi_recent[0] ) ? (int) get_the_date( 'Y', $dpi_recent[0]->ID ) : (int) wp_date( 'Y' );
 							$dpi_archive_month = ! empty( $dpi_recent[0] ) ? (int) get_the_date( 'n', $dpi_recent[0]->ID ) : (int) wp_date( 'n' );
