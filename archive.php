@@ -149,7 +149,7 @@ if ( is_category() && ! empty( $dpi_month_rows[0] ) ) {
 				<?php if ( has_custom_logo() ) : ?>
 					<div class="dpi-focus-custom-logo"><?php the_custom_logo(); ?></div>
 				<?php else : ?>
-					<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg' ); ?>" alt="DEFENCEPOSTIND" width="180" height="44" class="dpi-focus-header-logo">
+					<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg?ver=' . DPI_THEME_VERSION ); ?>" alt="DEFENCEPOSTIND" width="180" height="48" class="dpi-focus-header-logo">
 				<?php endif; ?>
 			</a>
 
@@ -173,7 +173,7 @@ if ( is_category() && ! empty( $dpi_month_rows[0] ) ) {
 
 				<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-focus-home-btn">
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dpi-focus-home-arrow"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-					<span><?php esc_html_e( 'Back to Home', 'defencepostind' ); ?></span>
+					<span><span class="dpi-home-prefix"><?php esc_html_e( 'Back to ', 'defencepostind' ); ?></span><?php esc_html_e( 'Home', 'defencepostind' ); ?></span>
 				</a>
 			</div>
 		</div>

@@ -37,7 +37,7 @@ $dpi_is_quiz_page = is_page( 'quizzes' ) || is_page_template( 'page-quizzes.php'
 				<div class="lg:col-span-3 flex flex-col gap-4">
 					<div class="flex flex-col gap-3 sm:gap-4">
 						<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="inline-block">
-							<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg' ); ?>" alt="DEFENCEPOSTIND" width="210" height="56" loading="lazy" class="h-12 sm:h-14 w-auto object-contain drop-shadow-lg">
+							<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg?ver=' . DPI_THEME_VERSION ); ?>" alt="DEFENCEPOSTIND" width="210" height="56" loading="lazy" class="h-12 sm:h-14 w-auto object-contain">
 						</a>
 						<p class="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
 							<?php esc_html_e( "India's authoritative defence and national security blogging platform delivering tactical intelligence, aerospace analysis, weapon system reviews, and strategic geopolitical dispatches.", 'defencepostind' ); ?>

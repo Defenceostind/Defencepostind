@@ -1,11 +1,5 @@
-<svg viewBox="0 0 900 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="900" height="240" viewBox="0 0 900 240" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <!-- Outer Shield Shadow -->
-    <filter id="plaqueGlow" x="-10%" y="-10%" width="120%" height="125%">
-      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.85" />
-      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.6" />
-    </filter>
-
     <!-- Metallic Edge Gradient for Plaque Outline -->
     <linearGradient id="crestRim" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#94A3B8" />
@@ -67,7 +61,24 @@
     }
   </style>
 
-  <g filter="url(#plaqueGlow)">
+  <g>
+    <!-- Crisp Pure-Vector Crest Shadow (avoids iOS Safari SVG filter raster blur) -->
+    <path
+      d="M 12 42
+         L 52 20
+         L 848 20
+         L 888 42
+         L 866 148
+         L 824 154
+         L 776 232
+         L 124 232
+         L 76 154
+         L 34 148
+         Z"
+      fill="#000000"
+      opacity="0.45"
+    />
+
     <!-- 1. OUTER WINGED TACTICAL CREST -->
     <path
       d="M 12 36 

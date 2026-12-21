@@ -94,7 +94,7 @@ if ( ! $dpi_quiz_page ) {
 								<?php the_custom_logo(); ?>
 							</div>
 						<?php else : ?>
-							<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg' ); ?>" alt="DEFENCEPOSTIND - NEWS - ANALYSIS - STRATEGY" width="210" height="56" class="h-12 sm:h-14 w-auto max-w-full object-contain drop-shadow-lg">
+							<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg?ver=' . DPI_THEME_VERSION ); ?>" alt="DEFENCEPOSTIND - NEWS - ANALYSIS - STRATEGY" width="210" height="56" class="h-12 sm:h-14 w-auto max-w-full object-contain">
 						<?php endif; ?>
 					</a>
 

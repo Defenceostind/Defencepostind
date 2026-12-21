@@ -30,7 +30,7 @@ $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
 	<header id="defencepost-primary-navbar" class="dpi-qa-header w-full sticky top-0 z-40 bg-white/95 dark:bg-[#0A0E17]/95 backdrop-blur-md border-b border-gray-200 dark:border-neutral-800 shadow-xs transition-colors duration-200">
 		<div class="dpi-qa-header-inner">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-qa-header-brand" aria-label="<?php esc_attr_e( 'DefencePostInd Home', 'defencepostind' ); ?>">
-				<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg' ); ?>" alt="DEFENCEPOSTIND" width="180" height="44" class="dpi-qa-header-logo">
+				<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-full.svg?ver=' . DPI_THEME_VERSION ); ?>" alt="DEFENCEPOSTIND" width="180" height="48" class="dpi-qa-header-logo">
 			</a>
 			<div class="dpi-qa-header-actions">
 				<?php if ( is_user_logged_in() ) : ?>
@@ -53,7 +53,7 @@ $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
 				</button>
 				<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-qa-home-btn">
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dpi-qa-home-arrow"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-					<span><?php esc_html_e( 'Back to Home', 'defencepostind' ); ?></span>
+					<span><span class="dpi-home-prefix"><?php esc_html_e( 'Back to ', 'defencepostind' ); ?></span><?php esc_html_e( 'Home', 'defencepostind' ); ?></span>
 				</a>
 			</div>
 		</div>
