@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.8.3' );
+define( 'DPI_THEME_VERSION', '2.9.0' );
 
 /**
  * Archive Page Query Filters: Category (?dpi_cat=), Sort (?dpi_sort=oldest|views), Keyword (?dpi_q=).
@@ -740,6 +740,7 @@ require_once get_template_directory() . '/inc/polls.php';
 require_once get_template_directory() . '/inc/newsletter.php';
 require_once get_template_directory() . '/inc/defense-stocks.php';
 require_once get_template_directory() . '/inc/social-counts.php';
+require_once get_template_directory() . '/inc/contact-form.php';
 require_once get_template_directory() . '/inc/admin-dashboard.php';
 
 /**
@@ -808,11 +809,14 @@ function defencepostind_render_support_dock() {
 			title="<?php esc_attr_e( 'Support DefencePostInd on Buy Me a Coffee', 'defencepostind' ); ?>">
 			<span class="dpi-sup-avatar" aria-hidden="true">
 				<span class="dpi-sup-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>
+				<span class="dpi-sup-hearts" aria-hidden="true"><i>&#10084;</i><i>&#10022;</i></span>
 				<span class="dpi-sup-face">
 					<span class="dpi-sup-eyes">
 						<span class="dpi-sup-eye"></span>
 						<span class="dpi-sup-eye"></span>
 					</span>
+					<span class="dpi-sup-cheeks"><i></i><i></i></span>
+					<span class="dpi-sup-mouth"></span>
 				</span>
 			</span>
 			<span class="dpi-sup-label-wrap">

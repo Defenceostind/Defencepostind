@@ -1656,6 +1656,33 @@
     window.addEventListener('keydown', onUserActivity, { passive: true });
     window.addEventListener('scroll', onUserActivity, { passive: true });
 
+    // Trigger a beaming celebratory smile with rosy cheeks + hearts when clicking Buy Me a Coffee!
+    var smileTimer = null;
+    var triggerCelebrationSmile = function () {
+      supDock.classList.remove('is-sleeping', 'is-waking', 'is-greeting');
+      supDock.classList.add('is-smiling');
+      clearTimeout(smileTimer);
+      setTimeout(function () {
+        showSpeech('Thank you! You\u2019re awesome \uD83E\uDDE1\u2615', 3800);
+      }, 120);
+      smileTimer = setTimeout(function () {
+        supDock.classList.remove('is-smiling');
+      }, 4200);
+    };
+
+    var supCtaBtn = supDock.querySelector('.dpi-sup-pop-cta');
+    if (supCtaBtn) {
+      supCtaBtn.addEventListener('click', function () {
+        setSupPopoverOpen(false);
+        triggerCelebrationSmile();
+      });
+    }
+    supPill.addEventListener('click', function () {
+      if (!isCompactTouchMode() && Date.now() >= suppressClickUntil) {
+        triggerCelebrationSmile();
+      }
+    });
+
     // Subtle deep-read cheer once per session when visitor finishes reading an article (>85% scroll)
     var articleBodyEl = document.getElementById('dpi-article-body');
     if (articleBodyEl && getSess(CHEER_KEY) !== '1') {
@@ -1675,5 +1702,84 @@
         }
       }, { passive: true });
     }
+  }
+
+  // 17. Native Contact Us Form (LiteSpeed-safe REST submission)
+  var ctForm = document.getElementById('dpi-contact-form');
+  if (ctForm) {
+    var ctBtn = document.getElementById('dpi-ct-submit');
+    var ctBtnText = document.getElementById('dpi-ct-btn-text');
+    var ctFeedback = document.getElementById('dpi-ct-feedback');
+    var ctEndpoint = ctForm.getAttribute('data-endpoint') || '';
+
+    var showCtMsg = function (msg, isOk) {
+      if (!ctFeedback) return;
+      ctFeedback.textContent = msg;
+      ctFeedback.classList.remove('hidden', 'is-success', 'is-error');
+      ctFeedback.classList.add(isOk ? 'is-success' : 'is-error');
+    };
+
+    ctForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!ctEndpoint) return;
+
+      var payload = {
+        topic: (ctForm.querySelector('#dpi-ct-topic') || {}).value || 'general',
+        name: ((ctForm.querySelector('#dpi-ct-name') || {}).value || '').trim(),
+        email: ((ctForm.querySelector('#dpi-ct-email') || {}).value || '').trim(),
+        subject: ((ctForm.querySelector('#dpi-ct-subject') || {}).value || '').trim(),
+        message: ((ctForm.querySelector('#dpi-ct-message') || {}).value || '').trim(),
+        company_url: ((ctForm.querySelector('#dpi-ct-hp') || {}).value || '').trim()
+      };
+
+      if (payload.name.length < 2) {
+        showCtMsg('Please enter your name.', false);
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+        showCtMsg('Please enter a valid email address.', false);
+        return;
+      }
+      if (payload.subject.length < 3) {
+        showCtMsg('Please enter a brief subject.', false);
+        return;
+      }
+      if (payload.message.length < 10) {
+        showCtMsg('Please write at least 10 characters in your message.', false);
+        return;
+      }
+
+      if (ctBtn) ctBtn.disabled = true;
+      if (ctBtnText) ctBtnText.textContent = 'Sending...';
+      if (ctFeedback) ctFeedback.classList.add('hidden');
+
+      fetch(ctEndpoint, {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+        .then(function (r) {
+          return r.json().then(function (data) {
+            return { ok: r.ok && data && data.ok, data: data };
+          });
+        })
+        .then(function (res) {
+          if (ctBtn) ctBtn.disabled = false;
+          if (ctBtnText) ctBtnText.textContent = 'Send Message';
+          if (res.ok) {
+            showCtMsg((res.data && res.data.message) || 'Message sent! Thank you for contacting DefencePostInd.', true);
+            ctForm.reset();
+          } else {
+            showCtMsg((res.data && res.data.message) || 'Could not send your message. Please check your entries and try again.', false);
+          }
+        })
+        .catch(function () {
+          if (ctBtn) ctBtn.disabled = false;
+          if (ctBtnText) ctBtnText.textContent = 'Send Message';
+          showCtMsg('Connection error. Please try again in a moment.', false);
+        });
+    });
   }
 })();
