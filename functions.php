@@ -9,7 +9,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.9.4' );
+define( 'DPI_THEME_VERSION', '2.9.5' );
+
+/**
+ * Send hardened HTTP security headers (safe for Google OAuth, AdSense, embeds & WP Customizer).
+ */
+function defencepostind_send_security_headers() {
+	if ( headers_sent() ) {
+		return;
+	}
+	header( 'X-Content-Type-Options: nosniff' );
+	header( 'Referrer-Policy: strict-origin-when-cross-origin' );
+	header( 'Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()' );
+	if ( ! is_customize_preview() ) {
+		header( 'X-Frame-Options: SAMEORIGIN' );
+	}
+	if ( is_ssl() ) {
+		header( 'Strict-Transport-Security: max-age=31536000; includeSubDomains' );
+	}
+}
+add_action( 'send_headers', 'defencepostind_send_security_headers', 10 );
 
 /**
  * Archive Page Query Filters: Category (?dpi_cat=), Sort (?dpi_sort=oldest|views), Keyword (?dpi_q=).
