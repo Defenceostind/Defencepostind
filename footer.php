@@ -24,6 +24,10 @@ $dpi_recent    = get_posts(
 );
 $about_page   = get_page_by_path( 'about' ) ?: get_page_by_path( 'about-us' );
 $contact_page = get_page_by_path( 'contact' ) ?: get_page_by_path( 'contact-us' );
+$privacy_page = get_page_by_path( 'privacy-policy' );
+$privacy_url  = function_exists( 'get_privacy_policy_url' ) && get_privacy_policy_url() ? get_privacy_policy_url() : ( $privacy_page ? get_permalink( $privacy_page ) : home_url( '/privacy-policy/' ) );
+$terms_page   = get_page_by_path( 'terms-and-conditions' ) ?: get_page_by_path( 'terms' );
+$terms_url    = $terms_page ? get_permalink( $terms_page ) : home_url( '/terms-and-conditions/' );
 ?>
 
 	<!-- 4-Column Rich Footer (exact Footer.tsx) -->
@@ -114,10 +118,6 @@ $contact_page = get_page_by_path( 'contact' ) ?: get_page_by_path( 'contact-us' 
 								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'send', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Contact Us', 'defencepostind' ); ?></span></span>
 								<?php echo defencepostind_icon( 'chev-right', 'w-3.5 h-3.5 text-neutral-400' ); ?>
 							</a>
-							<a href="#dpi-newsletter-card" class="group flex items-center justify-between py-2 px-2.5 rounded-lg text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-neutral-900 transition-all">
-								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'mail', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Morning 06:00 Dispatch', 'defencepostind' ); ?></span></span>
-								<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">Daily</span>
-							</a>
 							<?php
 							$dpi_archive_year  = ! empty( $dpi_recent[0] ) ? (int) get_the_date( 'Y', $dpi_recent[0]->ID ) : (int) wp_date( 'Y' );
 							$dpi_archive_month = ! empty( $dpi_recent[0] ) ? (int) get_the_date( 'n', $dpi_recent[0]->ID ) : (int) wp_date( 'n' );
@@ -125,6 +125,14 @@ $contact_page = get_page_by_path( 'contact' ) ?: get_page_by_path( 'contact-us' 
 							?>
 							<a href="<?php echo esc_url( $dpi_archive_url ); ?>" class="group flex items-center justify-between py-2 px-2.5 rounded-lg text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-neutral-900 transition-all">
 								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'archive', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Archives', 'defencepostind' ); ?></span></span>
+								<?php echo defencepostind_icon( 'chev-right', 'w-3.5 h-3.5 text-neutral-400' ); ?>
+							</a>
+							<a href="<?php echo esc_url( $privacy_url ); ?>" class="group flex items-center justify-between py-2 px-2.5 rounded-lg text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-neutral-900 transition-all">
+								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'shield', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Privacy Policy', 'defencepostind' ); ?></span></span>
+								<?php echo defencepostind_icon( 'chev-right', 'w-3.5 h-3.5 text-neutral-400' ); ?>
+							</a>
+							<a href="<?php echo esc_url( $terms_url ); ?>" class="group flex items-center justify-between py-2 px-2.5 rounded-lg text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-neutral-900 transition-all">
+								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'file-text', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Terms & Conditions', 'defencepostind' ); ?></span></span>
 								<?php echo defencepostind_icon( 'chev-right', 'w-3.5 h-3.5 text-neutral-400' ); ?>
 							</a>
 						</div>
