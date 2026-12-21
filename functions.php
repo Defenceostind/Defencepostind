@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.9.2' );
+define( 'DPI_THEME_VERSION', '2.9.3' );
 
 /**
  * Archive Page Query Filters: Category (?dpi_cat=), Sort (?dpi_sort=oldest|views), Keyword (?dpi_q=).
@@ -741,6 +741,7 @@ require_once get_template_directory() . '/inc/newsletter.php';
 require_once get_template_directory() . '/inc/defense-stocks.php';
 require_once get_template_directory() . '/inc/social-counts.php';
 require_once get_template_directory() . '/inc/contact-form.php';
+require_once get_template_directory() . '/inc/seo-social.php';
 require_once get_template_directory() . '/inc/admin-dashboard.php';
 
 /**
