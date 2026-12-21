@@ -301,9 +301,10 @@ if ( ! $dpi_quiz_page ) {
 		<div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
 			<div class="flex items-center justify-between h-14 gap-2">
 
-				<!-- Left: Brand Emblem (visible on <lg, and on lg+ only once sticky scrolled) + Category Links -->
+				<!-- Left: Brand Emblem (on Homepage: hidden on mobile & desktop until big header logo scrolls off; on inner pages: visible on <lg and sticky on lg+) + Category Links -->
+				<?php $dpi_is_home_page = is_front_page() || is_home(); ?>
 				<div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-					<a id="dpi-sticky-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>" class="flex lg:hidden items-center mr-1 sm:mr-2 shrink-0" aria-label="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
+					<a id="dpi-sticky-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>"<?php echo $dpi_is_home_page ? ' data-home-sticky="1"' : ''; ?> class="<?php echo $dpi_is_home_page ? 'hidden' : 'flex lg:hidden'; ?> items-center mr-1 sm:mr-2 shrink-0" aria-label="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
 						<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-shield.svg?ver=' . DPI_THEME_VERSION ); ?>" alt="DPI" width="32" height="32" class="w-8 h-8 object-contain">
 					</a>
 
