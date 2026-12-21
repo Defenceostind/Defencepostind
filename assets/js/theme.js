@@ -1286,9 +1286,9 @@
 
     var syncSupRailSafe = function () {
       var railContainer = document.querySelector('.dpi-single-grid.has-ad-rails, .dpi-qa-page-layout.has-ad-rails');
-      var railTight = !!(railContainer && window.innerWidth >= 1120 && window.innerWidth <= 1380);
-      supDock.classList.toggle('dpi-dock-rail-safe', railTight);
-      return railTight;
+      var railVisible = !!(railContainer && window.innerWidth >= 1120);
+      supDock.classList.toggle('dpi-dock-rail-safe', railVisible);
+      return railVisible;
     };
     syncSupRailSafe();
 

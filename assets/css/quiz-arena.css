@@ -157,10 +157,10 @@
   }
 }
 
-/* Quiz Arena Page Layout — unified 1280px (1216px inner) container matching Header & Footer pixel-for-pixel */
+/* Quiz Arena Page Layout — aligns pixel-for-pixel (1216px) with Header when no rails, or flanks with 220px Sticky Ad Rails */
 .dpi-qa-page-layout {
   width: 100%;
-  max-width: 1280px;
+  max-width: 1580px;
   margin: 0 auto;
   padding: 1.5rem 1rem 0.5rem;
   box-sizing: border-box;
@@ -187,12 +187,10 @@
 @media (min-width: 1120px) {
   .dpi-qa-page-layout.has-ad-rails {
     display: grid;
-    grid-template-columns: 180px minmax(0, 1fr) 180px;
-    gap: 1rem;
+    grid-template-columns: 185px minmax(0, 1020px) 185px;
+    justify-content: center;
+    gap: 1.25rem;
     align-items: start;
-  }
-  body.dpi-quiz-running .dpi-qa-page-layout.has-ad-rails {
-    grid-template-columns: 195px minmax(0, 1fr) 195px;
   }
   .dpi-qa-page-layout.has-ad-rails .dpi-qa-center-col {
     max-width: 100%;
@@ -204,8 +202,11 @@
     top: 5.25rem;
     min-height: 1px;
   }
-  .dpi-qa-page-layout.has-ad-rails .dpi-qa-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 1360px) {
+  .dpi-qa-page-layout.has-ad-rails {
+    grid-template-columns: 220px minmax(0, 1020px) 220px;
+    gap: 1.5rem;
   }
 }
 
@@ -870,9 +871,6 @@
 .dpi-qa-runner {
   max-width: 1020px;
   margin: 0 auto;
-}
-.dpi-qa-page-layout.has-ad-rails .dpi-qa-runner {
-  max-width: 100%;
 }
 .dpi-qa-hud {
   background: var(--qa-bg);

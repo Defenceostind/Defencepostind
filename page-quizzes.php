@@ -12,7 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $dpi_uri          = get_template_directory_uri();
 $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
-$dpi_quiz_rails   = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'quiz_left', 'quiz_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
 ?>
 <!doctype html>
 <html <?php language_attributes(); ?>>
@@ -60,6 +59,9 @@ $dpi_quiz_rails   = function_exists( 'defencepostind_get_rail_ads' ) ? defencepo
 		</div>
 	</header>
 
+	<?php
+	$dpi_quiz_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'quiz_left', 'quiz_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
+	?>
 	<main class="dpi-qa-page-layout<?php echo $dpi_quiz_rails['has_rails'] ? ' has-ad-rails' : ''; ?> flex-1 w-full">
 		<?php if ( $dpi_quiz_rails['has_rails'] ) : ?>
 			<aside class="dpi-qa-ad-rail dpi-qa-ad-rail-left" aria-label="<?php esc_attr_e( 'Left Advertisement Rail', 'defencepostind' ); ?>">
