@@ -205,11 +205,13 @@ function defencepostind_handle_dashboard_controls_save() {
 			set_theme_mod( 'dpi_support_label', '' !== $lbl ? mb_substr( $lbl, 0, 24 ) : 'Support' );
 		}
 	} elseif ( 'weapon_tags' === $section ) {
-		$mode  = isset( $_POST['dpi_wtag_mode'] ) && 'curated' === sanitize_key( wp_unslash( $_POST['dpi_wtag_mode'] ) ) ? 'curated' : 'auto';
-		$limit = isset( $_POST['dpi_wtag_limit'] ) ? max( 4, min( 30, absint( $_POST['dpi_wtag_limit'] ) ) ) : 14;
-		$raw   = isset( $_POST['dpi_wtag_curated'] ) ? (string) wp_unslash( $_POST['dpi_wtag_curated'] ) : '';
-		$parts = preg_split( '/[\r\n,]+/', $raw );
-		$clean = array();
+		$raw_mode      = isset( $_POST['dpi_wtag_mode'] ) ? sanitize_key( wp_unslash( $_POST['dpi_wtag_mode'] ) ) : 'trending';
+		$mode          = in_array( $raw_mode, array( 'trending', 'auto', 'curated' ), true ) ? $raw_mode : 'trending';
+		$limit         = isset( $_POST['dpi_wtag_limit'] ) ? max( 4, min( 30, absint( $_POST['dpi_wtag_limit'] ) ) ) : 14;
+		$auto_pub      = ! empty( $_POST['dpi_wtag_auto_pub'] ) ? 1 : 0;
+		$raw           = isset( $_POST['dpi_wtag_curated'] ) ? (string) wp_unslash( $_POST['dpi_wtag_curated'] ) : '';
+		$parts         = preg_split( '/[\r\n,]+/', $raw );
+		$clean         = array();
 		if ( is_array( $parts ) ) {
 			foreach ( $parts as $p ) {
 				$tname = trim( ltrim( sanitize_text_field( $p ), '#' ) );
@@ -221,9 +223,10 @@ function defencepostind_handle_dashboard_controls_save() {
 		update_option(
 			'dpi_weapon_tags_settings',
 			array(
-				'mode'    => $mode,
-				'limit'   => $limit,
-				'curated' => $clean,
+				'mode'                => $mode,
+				'limit'               => $limit,
+				'curated'             => $clean,
+				'auto_tag_on_publish' => $auto_pub,
 			),
 			false
 		);
@@ -281,6 +284,27 @@ function defencepostind_handle_dashboard_tag_action() {
 				$msg = 'tag_deleted';
 			}
 		}
+	} elseif ( 'auto_tag_all' === $op && function_exists( 'defencepostind_auto_tag_post' ) ) {
+		$pub_posts = get_posts(
+			array(
+				'post_type'      => 'post',
+				'post_status'    => 'publish',
+				'posts_per_page' => 100,
+				'fields'         => 'ids',
+			)
+		);
+		$tagged_posts = 0;
+		$total_tags   = 0;
+		foreach ( $pub_posts as $pid ) {
+			$added = defencepostind_auto_tag_post( $pid );
+			if ( ! empty( $added ) ) {
+				++$tagged_posts;
+				$total_tags += count( $added );
+			}
+		}
+		do_action( 'litespeed_purge_all' );
+		wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=tags_autogen&dpi_tp=' . $tagged_posts . '&dpi_tc=' . $total_tags . '&dpi_tab=weapon_tags' ) );
+		exit;
 	}
 
 	do_action( 'litespeed_purge_all' );
@@ -954,6 +978,15 @@ function defencepostind_render_command_dashboard() {
 		$notice = __( 'Weapon System tag deleted & LiteSpeed Cache purged.', 'defencepostind' );
 	} elseif ( 'tag_error' === $msg_key ) {
 		$notice = __( 'Could not update tag — please enter a valid tag name.', 'defencepostind' );
+	} elseif ( 'tags_autogen' === $msg_key ) {
+		$tp     = isset( $_GET['dpi_tp'] ) ? absint( $_GET['dpi_tp'] ) : 0;
+		$tc     = isset( $_GET['dpi_tc'] ) ? absint( $_GET['dpi_tc'] ) : 0;
+		$notice = sprintf(
+			/* translators: 1: posts tagged, 2: total tag links */
+			__( 'Auto-tagged %1$d published article(s) with %2$d detected weapon system tag(s) & purged cache!', 'defencepostind' ),
+			$tp,
+			$tc
+		);
 	} elseif ( 'draft_created' === $msg_key ) {
 		$did    = isset( $_GET['dpi_draft_id'] ) ? absint( $_GET['dpi_draft_id'] ) : 0;
 		$notice = __( 'Quick Draft saved!', 'defencepostind' ) . ( $did ? ' <a href="' . esc_url( get_edit_post_link( $did ) ) . '">' . esc_html__( 'Open in Editor →', 'defencepostind' ) . '</a>' : '' );
@@ -2097,9 +2130,10 @@ function defencepostind_render_command_dashboard() {
 					$wtag_cfg   = function_exists( 'defencepostind_weapon_tags_get_settings' )
 						? defencepostind_weapon_tags_get_settings()
 						: array(
-							'mode'    => 'auto',
-							'limit'   => 14,
-							'curated' => array(),
+							'mode'                => 'trending',
+							'limit'               => 14,
+							'curated'             => array(),
+							'auto_tag_on_publish' => true,
 						);
 					$all_wtags  = get_tags(
 						array(
@@ -2113,9 +2147,13 @@ function defencepostind_render_command_dashboard() {
 						$all_wtags = array();
 					}
 					$wtag_open = isset( $_GET['dpi_tab'] ) && 'weapon_tags' === sanitize_key( wp_unslash( $_GET['dpi_tab'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-					$wtag_pill = 'curated' === $wtag_cfg['mode']
-						? sprintf( __( 'Curated (%d)', 'defencepostind' ), count( $wtag_cfg['curated'] ) )
-						: sprintf( __( 'Auto • %d tags', 'defencepostind' ), count( $all_wtags ) );
+					if ( 'curated' === $wtag_cfg['mode'] ) {
+						$wtag_pill = sprintf( __( 'Curated (%d)', 'defencepostind' ), count( $wtag_cfg['curated'] ) );
+					} elseif ( 'trending' === $wtag_cfg['mode'] ) {
+						$wtag_pill = sprintf( __( 'Trending • %d tags', 'defencepostind' ), count( $all_wtags ) );
+					} else {
+						$wtag_pill = sprintf( __( 'Auto • %d tags', 'defencepostind' ), count( $all_wtags ) );
+					}
 					?>
 					<details class="dpi-cmd-acc-card" data-acc-group="site-controls"<?php echo $wtag_open ? ' open' : ''; ?>>
 						<summary class="dpi-cmd-acc-head">
@@ -2138,21 +2176,28 @@ function defencepostind_render_command_dashboard() {
 									<div>
 										<label class="dpi-cmd-label" for="dpi-wtag-mode"><?php esc_html_e( 'Sidebar Tag Source', 'defencepostind' ); ?></label>
 										<select id="dpi-wtag-mode" name="dpi_wtag_mode" class="dpi-cmd-input">
-											<option value="auto" <?php selected( $wtag_cfg['mode'], 'auto' ); ?>><?php esc_html_e( 'Auto — Top Used Post Tags', 'defencepostind' ); ?></option>
+											<option value="trending" <?php selected( $wtag_cfg['mode'], 'trending' ); ?>><?php esc_html_e( 'Trending — Auto from Top-Read & Trending Posts', 'defencepostind' ); ?></option>
+											<option value="auto" <?php selected( $wtag_cfg['mode'], 'auto' ); ?>><?php esc_html_e( 'Auto — Most Used WordPress Post Tags', 'defencepostind' ); ?></option>
 											<option value="curated" <?php selected( $wtag_cfg['mode'], 'curated' ); ?>><?php esc_html_e( 'Curated — Hand-Picked Weapon Tags', 'defencepostind' ); ?></option>
 										</select>
 									</div>
 									<div>
-										<label class="dpi-cmd-label" for="dpi-wtag-limit"><?php esc_html_e( 'Auto Max Count', 'defencepostind' ); ?></label>
+										<label class="dpi-cmd-label" for="dpi-wtag-limit"><?php esc_html_e( 'Max Count', 'defencepostind' ); ?></label>
 										<input id="dpi-wtag-limit" type="number" name="dpi_wtag_limit" min="4" max="30" value="<?php echo (int) $wtag_cfg['limit']; ?>" class="dpi-cmd-input">
 									</div>
 								</div>
+
+								<label class="dpi-cmd-toggle" style="margin:2px 0;">
+									<input type="checkbox" name="dpi_wtag_auto_pub" value="1" <?php checked( ! empty( $wtag_cfg['auto_tag_on_publish'] ) ); ?>>
+									<span class="dpi-cmd-switch"></span>
+									<span><?php esc_html_e( 'Auto-detect & attach weapon tags when publishing new posts', 'defencepostind' ); ?></span>
+								</label>
 
 								<div>
 									<label class="dpi-cmd-label" for="dpi-wtag-curated"><?php esc_html_e( 'Curated / Pinned Weapon Systems (comma-separated)', 'defencepostind' ); ?></label>
 									<textarea id="dpi-wtag-curated" name="dpi_wtag_curated" rows="2" class="dpi-cmd-input" placeholder="AMCA, BrahMos, Zorawar, Project Kusha, INS Vikrant, DRDO"><?php echo esc_textarea( implode( ', ', $wtag_cfg['curated'] ) ); ?></textarea>
 									<span class="dpi-cmd-muted" style="font-size:10.5px;display:block;margin-top:3px;">
-										<?php esc_html_e( 'Used when Sidebar Tag Source is set to Curated. Links to the tag archive if posts exist, or site search automatically.', 'defencepostind' ); ?>
+										<?php esc_html_e( 'Trending mode automatically extracts weapon systems from your most-read posts. Curated mode uses the list above.', 'defencepostind' ); ?>
 									</span>
 								</div>
 
@@ -2163,6 +2208,19 @@ function defencepostind_render_command_dashboard() {
 							</form>
 
 							<div class="dpi-wtag-divider"></div>
+
+							<!-- 1-Click Auto-Tag Existing Published Posts -->
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;">
+								<input type="hidden" name="action" value="dpi_dashboard_tag_action">
+								<input type="hidden" name="dpi_tag_op" value="auto_tag_all">
+								<?php wp_nonce_field( 'dpi_dashboard_tag_action' ); ?>
+								<span style="font-size:11.5px;color:#9a3412;font-weight:600;line-height:1.3;">
+									<?php esc_html_e( 'Scan published posts & auto-attach weapon tags from headlines:', 'defencepostind' ); ?>
+								</span>
+								<button type="submit" class="button button-small" style="white-space:nowrap;border-color:#ea580c;color:#c2410c;font-weight:700;">
+									<?php esc_html_e( 'Auto-Tag Posts Now', 'defencepostind' ); ?>
+								</button>
+							</form>
 
 							<!-- Inline Add New WP Post Tag -->
 							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-wtag-add-form">

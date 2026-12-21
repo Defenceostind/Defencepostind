@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.8.2' );
+define( 'DPI_THEME_VERSION', '2.8.3' );
 
 /**
  * Archive Page Query Filters: Category (?dpi_cat=), Sort (?dpi_sort=oldest|views), Keyword (?dpi_q=).
@@ -832,23 +832,26 @@ function defencepostind_render_support_dock() {
 add_action( 'wp_footer', 'defencepostind_render_support_dock', 20 );
 
 /**
- * Key Weapon Systems & Tags sidebar settings (Auto vs Curated mode).
+ * Key Weapon Systems & Tags sidebar settings (Trending / Auto / Curated + Auto-Tag on Publish).
  *
- * @return array{mode:string,limit:int,curated:string[]}
+ * @return array{mode:string,limit:int,curated:string[],auto_tag_on_publish:bool}
  */
 function defencepostind_weapon_tags_get_settings() {
 	$defaults = array(
-		'mode'    => 'auto',
-		'limit'   => 14,
-		'curated' => array( 'AMCA', 'Stealth Fighter', 'P75I', 'Zorawar', 'Project Kusha', 'S-400', 'BrahMos', 'DRDO', 'ISRO', 'MARCOS' ),
+		'mode'                => 'trending',
+		'limit'               => 14,
+		'curated'             => array( 'AMCA', 'Stealth Fighter', 'P75I', 'Zorawar', 'Project Kusha', 'S-400', 'BrahMos', 'DRDO', 'ISRO', 'MARCOS' ),
+		'auto_tag_on_publish' => true,
 	);
 	$saved = get_option( 'dpi_weapon_tags_settings', array() );
 	if ( ! is_array( $saved ) ) {
 		$saved = array();
 	}
 
-	$mode = isset( $saved['mode'] ) && 'curated' === $saved['mode'] ? 'curated' : 'auto';
-	$limit = isset( $saved['limit'] ) ? max( 4, min( 30, absint( $saved['limit'] ) ) ) : $defaults['limit'];
+	$allowed_modes = array( 'trending', 'auto', 'curated' );
+	$mode          = ( isset( $saved['mode'] ) && in_array( $saved['mode'], $allowed_modes, true ) ) ? $saved['mode'] : $defaults['mode'];
+	$limit         = isset( $saved['limit'] ) ? max( 4, min( 30, absint( $saved['limit'] ) ) ) : $defaults['limit'];
+	$auto_pub      = isset( $saved['auto_tag_on_publish'] ) ? (bool) $saved['auto_tag_on_publish'] : $defaults['auto_tag_on_publish'];
 
 	$curated = $defaults['curated'];
 	if ( isset( $saved['curated'] ) && is_array( $saved['curated'] ) ) {
@@ -863,11 +866,157 @@ function defencepostind_weapon_tags_get_settings() {
 	}
 
 	return array(
-		'mode'    => $mode,
-		'limit'   => $limit,
-		'curated' => $curated,
+		'mode'                => $mode,
+		'limit'               => $limit,
+		'curated'             => $curated,
+		'auto_tag_on_publish' => $auto_pub,
 	);
 }
+
+/**
+ * Extract domain-authentic weapon systems, agencies & defence topics from post text.
+ *
+ * @param string $text Source text (title + excerpt + lead content).
+ * @param int    $max  Maximum tags to return.
+ * @return string[]
+ */
+function defencepostind_extract_weapon_tags_from_text( $text, $max = 5 ) {
+	$text = wp_strip_all_tags( (string) $text );
+	if ( '' === trim( $text ) ) {
+		return array();
+	}
+
+	// Pattern => Canonical Display Tag Name.
+	$catalog = array(
+		'/\bAMCA\b/i'                           => 'AMCA',
+		'/\bTejas\s*Mk[-\s]?2\b/i'              => 'Tejas Mk2',
+		'/\bTejas\b/i'                          => 'Tejas',
+		'/\bTEDBF\b/i'                          => 'TEDBF',
+		'/\bRafale\b/i'                         => 'Rafale',
+		'/\bZorawar\b/i'                        => 'Zorawar',
+		'/\bArjun\b/i'                          => 'Arjun MBT',
+		'/\bPrachand\b|\bLCH\b/i'               => 'Prachand LCH',
+		'/\bApache\b/i'                         => 'Apache',
+		'/\bBrahMos\b/i'                        => 'BrahMos',
+		'/\bProject\s*75[-\s]?I(?:ndia)?\b|\bP[-\s]?75I\b/i' => 'P75I',
+		'/\bProject\s*Kusha\b/i'                => 'Project Kusha',
+		'/\bS[-\s]?400\b/i'                     => 'S-400',
+		'/\bAkash[-\s]?Prime\b/i'               => 'Akash-Prime',
+		'/\bAkash\b/i'                          => 'Akash',
+		'/\bPinaka\b/i'                         => 'Pinaka',
+		'/\bAgni[-\s]?[IVX56]+\b|\bAgni\b/i'    => 'Agni Missile',
+		'/\bPralay\b/i'                         => 'Pralay',
+		'/\bNirbhay\b/i'                        => 'Nirbhay',
+		'/\bAstra\b/i'                          => 'Astra',
+		'/\bRudram\b/i'                         => 'Rudram',
+		'/\bBarak[-\s]?8\b/i'                   => 'Barak-8',
+		'/\bDirected\s+Energy\s+Weapons?\b|\bDEW\b/i' => 'DEW',
+		'/\bSwarm\s+Drones?\b/i'                => 'Swarm Drones',
+		'/\bMQ[-\s]?9B\b|\bPredator\b/i'        => 'MQ-9B',
+		'/\bGhatak\b/i'                         => 'Ghatak UCAV',
+		'/\bTapas\b/i'                          => 'Tapas UAV',
+		'/\bC4ISR\b/i'                          => 'C4ISR',
+		'/\bMARCOS\b/i'                         => 'MARCOS',
+		'/\bPara\s*SF\b/i'                      => 'Para SF',
+		'/\bGarud\b/i'                          => 'Garud',
+		'/\bStealth\s+Fighter\b/i'              => 'Stealth Fighter',
+		'/\bAir[-\s]?Independent\s+Propulsion\b|\bAIP\b/i' => 'AIP',
+		'/\bHypersonic\b/i'                     => 'Hypersonic',
+		'/\bAir\s+Defen[cs]e\b/i'               => 'Air Defense',
+		'/\bDefen[cs]e\s+Exports?\b/i'          => 'Defense Exports',
+		'/\bSubmarine\b/i'                      => 'Submarine',
+		'/\bLight\s+Tank\b/i'                   => 'Light Tank',
+		'/\bAircraft\s+Carrier\b/i'             => 'Aircraft Carrier',
+		'/\bElectronic\s+Warfare\b/i'           => 'Electronic Warfare',
+		'/\bCyber\s+Warfare\b/i'                => 'Cyber Warfare',
+		'/\bLadakh\b/i'                         => 'Ladakh',
+		'/\bIndo[-\s]?Pacific\b/i'              => 'Indo-Pacific',
+		'/\bDRDO\b/i'                           => 'DRDO',
+		'/\bISRO\b/i'                           => 'ISRO',
+		'/\bHAL\b/i'                            => 'HAL',
+		'/\bADA\b/i'                            => 'ADA',
+		'/\bBEL\b/i'                            => 'BEL',
+		'/\bBDL\b/i'                            => 'BDL',
+	);
+
+	$found = array();
+	foreach ( $catalog as $pattern => $label ) {
+		if ( preg_match( $pattern, $text ) ) {
+			if ( 'Tejas' === $label && in_array( 'Tejas Mk2', $found, true ) ) {
+				continue;
+			}
+			if ( 'Akash' === $label && in_array( 'Akash-Prime', $found, true ) ) {
+				continue;
+			}
+			if ( ! in_array( $label, $found, true ) ) {
+				$found[] = $label;
+			}
+		}
+	}
+
+	// Dynamic detection for military satellites (GSAT-7R), naval ships (INS Vikrant), aircraft models (Su-30MKI, F-35, J-20).
+	$dynamic_patterns = array(
+		'/\bGSAT-[0-9]+[A-Z]?\b/',
+		'/\bINS\s+[A-Z][a-z]{2,14}\b/',
+		'/\b(?:Su|MiG|F|J|B|Tu)-[0-9]{2,3}[A-Z]{0,4}\b/',
+	);
+	foreach ( $dynamic_patterns as $dp ) {
+		if ( preg_match_all( $dp, $text, $m ) && ! empty( $m[0] ) ) {
+			foreach ( $m[0] as $hit ) {
+				$hit = trim( $hit );
+				if ( '' !== $hit && ! in_array( $hit, $found, true ) ) {
+					$found[] = $hit;
+				}
+			}
+		}
+	}
+
+	return array_slice( $found, 0, max( 1, absint( $max ) ) );
+}
+
+/**
+ * Automatically extract & attach weapon system tags to a post (append-only, never deletes manual tags).
+ *
+ * @param int $post_id Post ID.
+ * @return string[] Tags attached.
+ */
+function defencepostind_auto_tag_post( $post_id ) {
+	$post = get_post( $post_id );
+	if ( ! $post || 'post' !== $post->post_type ) {
+		return array();
+	}
+	$snippet = $post->post_title . ' ' . $post->post_excerpt . ' ' . mb_substr( wp_strip_all_tags( (string) $post->post_content ), 0, 500 );
+	$tags    = defencepostind_extract_weapon_tags_from_text( $snippet, 5 );
+	if ( ! empty( $tags ) ) {
+		wp_set_post_tags( $post_id, $tags, true );
+	}
+	return $tags;
+}
+
+/**
+ * Auto-tag newly published posts when enabled in Dashboard (only if post has fewer than 2 tags).
+ *
+ * @param int     $post_id Post ID.
+ * @param WP_Post $post    Post object.
+ */
+function defencepostind_auto_tag_on_publish( $post_id, $post ) {
+	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
+		return;
+	}
+	if ( ! $post instanceof WP_Post || 'publish' !== $post->post_status ) {
+		return;
+	}
+	$cfg = defencepostind_weapon_tags_get_settings();
+	if ( empty( $cfg['auto_tag_on_publish'] ) ) {
+		return;
+	}
+	$existing = wp_get_post_tags( $post_id, array( 'fields' => 'ids' ) );
+	if ( ! is_wp_error( $existing ) && count( $existing ) >= 2 ) {
+		return;
+	}
+	defencepostind_auto_tag_post( $post_id );
+}
+add_action( 'save_post_post', 'defencepostind_auto_tag_on_publish', 20, 2 );
 
 /**
  * Resolve normalized sidebar Weapon System tags ready for rendering.
@@ -878,6 +1027,7 @@ function defencepostind_get_sidebar_weapon_tags() {
 	$cfg   = defencepostind_weapon_tags_get_settings();
 	$items = array();
 
+	// Mode 1: Curated / Hand-Picked Weapon Tags.
 	if ( 'curated' === $cfg['mode'] && ! empty( $cfg['curated'] ) ) {
 		foreach ( $cfg['curated'] as $label ) {
 			$term = get_term_by( 'name', $label, 'post_tag' );
@@ -900,6 +1050,97 @@ function defencepostind_get_sidebar_weapon_tags() {
 		return $items;
 	}
 
+	// Mode 2: Auto from Top-Read & Trending Posts (uses attached tags + auto-extracts weapon systems from top posts).
+	if ( 'trending' === $cfg['mode'] ) {
+		$top_posts = get_posts(
+			array(
+				'post_type'      => 'post',
+				'post_status'    => 'publish',
+				'posts_per_page' => 20,
+				'meta_key'       => '_dpi_views',
+				'orderby'        => 'meta_value_num',
+				'order'          => 'DESC',
+			)
+		);
+		if ( count( $top_posts ) < 10 ) {
+			$recent_extra = get_posts(
+				array(
+					'post_type'      => 'post',
+					'post_status'    => 'publish',
+					'posts_per_page' => 15,
+					'orderby'        => 'date',
+					'order'          => 'DESC',
+				)
+			);
+			$seen_ids = array();
+			foreach ( $top_posts as $tp ) {
+				$seen_ids[ $tp->ID ] = true;
+			}
+			foreach ( $recent_extra as $rp ) {
+				if ( empty( $seen_ids[ $rp->ID ] ) ) {
+					$top_posts[]         = $rp;
+					$seen_ids[ $rp->ID ] = true;
+				}
+			}
+		}
+
+		$scored = array();
+		foreach ( $top_posts as $idx => $p ) {
+			$views     = max( 1, (int) get_post_meta( $p->ID, '_dpi_views', true ) );
+			$weight    = $views + max( 1, 20 - $idx );
+			$post_tags = wp_get_post_tags( $p->ID );
+
+			if ( ! empty( $post_tags ) && ! is_wp_error( $post_tags ) ) {
+				foreach ( $post_tags as $pt ) {
+					$key = strtolower( $pt->name );
+					if ( ! isset( $scored[ $key ] ) ) {
+						$scored[ $key ] = array(
+							'name'  => $pt->name,
+							'url'   => get_tag_link( $pt->term_id ),
+							'count' => (int) $pt->count,
+							'score' => 0,
+						);
+					}
+					$scored[ $key ]['score'] += $weight;
+				}
+			} else {
+				$extracted = defencepostind_extract_weapon_tags_from_text( $p->post_title . ' ' . $p->post_excerpt, 4 );
+				foreach ( $extracted as $ename ) {
+					$key = strtolower( $ename );
+					if ( ! isset( $scored[ $key ] ) ) {
+						$term = get_term_by( 'name', $ename, 'post_tag' );
+						$has_term = ( $term && ! is_wp_error( $term ) && (int) $term->count > 0 );
+						$scored[ $key ] = array(
+							'name'  => $ename,
+							'url'   => $has_term ? get_tag_link( $term->term_id ) : add_query_arg( 's', $ename, home_url( '/' ) ),
+							'count' => $has_term ? (int) $term->count : 0,
+							'score' => 0,
+						);
+					}
+					$scored[ $key ]['score'] += $weight;
+				}
+			}
+		}
+
+		if ( ! empty( $scored ) ) {
+			uasort(
+				$scored,
+				function ( $a, $b ) {
+					return (int) $b['score'] <=> (int) $a['score'];
+				}
+			);
+			foreach ( array_slice( array_values( $scored ), 0, $cfg['limit'] ) as $row ) {
+				$items[] = array(
+					'name'  => $row['name'],
+					'url'   => is_string( $row['url'] ) ? $row['url'] : home_url( '/' ),
+					'count' => (int) $row['count'],
+				);
+			}
+			return $items;
+		}
+	}
+
+	// Mode 3: Auto — Most Used WordPress Post Tags.
 	$wp_tags = get_tags(
 		array(
 			'number'     => $cfg['limit'],
