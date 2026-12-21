@@ -367,14 +367,6 @@ add_action( 'widgets_init', 'defencepostind_register_article_ad_rails' );
  * @return array{left:string,right:string,has_rails:bool}
  */
 function defencepostind_get_rail_ads( $left_slot = 'article_left', $right_slot = 'article_right' ) {
-	// AdSense policy best practice: skip skyscraper rails on legal & contact utility pages.
-	if ( is_page( array( 'privacy-policy', 'terms-and-conditions', 'terms', 'contact', 'contact-us' ) ) ) {
-		return array(
-			'left'      => '',
-			'right'     => '',
-			'has_rails' => false,
-		);
-	}
 	$left  = trim( defencepostind_render_ad_slot( $left_slot ) );
 	$right = trim( defencepostind_render_ad_slot( $right_slot ) );
 	return array(
