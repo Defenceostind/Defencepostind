@@ -148,29 +148,8 @@ get_header();
 							</div>
 						<?php endif; ?>
 
-						<!-- Author Byline -->
-						<div class="flex flex-wrap items-center justify-between gap-4 py-4 my-5 border-y border-gray-200 dark:border-neutral-800">
-							<div class="flex items-center gap-3">
-								<?php echo get_avatar( get_the_author_meta( 'ID' ), 44, '', '', array( 'class' => 'w-11 h-11 rounded-full ring-2 ring-orange-500 object-cover' ) ); ?>
-								<div>
-									<div class="font-bold text-sm text-neutral-900 dark:text-white"><?php the_author(); ?></div>
-									<div class="text-xs text-neutral-500 dark:text-neutral-400"><?php esc_html_e( 'DefencePostInd Editorial Desk', 'defencepostind' ); ?></div>
-								</div>
-							</div>
-							<div class="flex items-center gap-4 text-xs text-neutral-500 dark:text-neutral-400">
-								<span class="flex items-center gap-1">
-									<?php echo defencepostind_icon( 'eye', 'w-4 h-4' ); ?>
-									<?php echo esc_html( defencepostind_get_views() ); ?> <?php esc_html_e( 'views', 'defencepostind' ); ?>
-								</span>
-								<span class="flex items-center gap-1">
-									<?php echo defencepostind_icon( 'message', 'w-4 h-4' ); ?>
-									<?php echo esc_html( (string) get_comments_number() ); ?>
-								</span>
-							</div>
-						</div>
-
 						<!-- Featured Image -->
-						<figure class="my-6 rounded-2xl overflow-hidden shadow-md border border-gray-200 dark:border-neutral-800 bg-neutral-900">
+						<figure class="mt-6 mb-0 rounded-2xl overflow-hidden shadow-md border border-gray-200 dark:border-neutral-800 bg-neutral-900">
 							<img src="<?php echo esc_url( $featured_img ); ?>" alt="<?php echo esc_attr( $post_title ); ?>" class="w-full max-h-[480px] object-cover">
 							<?php if ( has_post_thumbnail() && get_the_post_thumbnail_caption() ) : ?>
 								<figcaption class="p-3 text-xs text-neutral-500 dark:text-neutral-400 bg-gray-50 dark:bg-neutral-800/60 border-t border-gray-200 dark:border-neutral-700 italic">
@@ -178,6 +157,18 @@ get_header();
 								</figcaption>
 							<?php endif; ?>
 						</figure>
+
+						<!-- Article Engagement Counter Bar (Views & Comments) -->
+						<div class="dpi-article-stats-bar text-xs text-neutral-500 dark:text-neutral-400">
+							<span class="flex items-center gap-1.5">
+								<?php echo defencepostind_icon( 'eye', 'w-4 h-4' ); ?>
+								<span><?php echo esc_html( defencepostind_get_views() ); ?> <?php esc_html_e( 'views', 'defencepostind' ); ?></span>
+							</span>
+							<a href="#comments" class="flex items-center gap-1.5 hover:text-orange-600 dark:hover:text-orange-400 transition-colors">
+								<?php echo defencepostind_icon( 'message', 'w-4 h-4' ); ?>
+								<span><?php echo esc_html( (string) get_comments_number() ); ?></span>
+							</a>
+						</div>
 
 						<!-- Main WordPress Content (supports Gutenberg, Quizzes, Shortcodes, Embeds) -->
 						<div id="dpi-article-body" data-font-size="base" class="dpi-prose text-neutral-800 dark:text-neutral-200 font-sans">
