@@ -869,7 +869,7 @@
 
 /* Active Quiz Runner */
 .dpi-qa-runner {
-  max-width: 880px;
+  max-width: 1020px;
   margin: 0 auto;
 }
 .dpi-qa-hud {
@@ -1138,7 +1138,7 @@
 
 /* Results / Tactical Debrief */
 .dpi-qa-results {
-  max-width: 880px;
+  max-width: 1020px;
   margin: 0 auto;
 }
 .dpi-qa-score-card {

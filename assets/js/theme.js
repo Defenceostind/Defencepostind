@@ -1284,7 +1284,15 @@
       return Math.max(minTop, Math.min(maxTop, px));
     };
 
-    // Restore saved vertical position
+    var syncSupRailSafe = function () {
+      var rightRail = document.querySelector('.has-ad-rails .dpi-single-ad-rail:last-child, .has-ad-rails .dpi-qa-ad-rail-right');
+      var railVisible = !!(rightRail && window.innerWidth >= 1340 && rightRail.offsetParent !== null);
+      supDock.classList.toggle('dpi-dock-rail-safe', railVisible);
+      return railVisible;
+    };
+    syncSupRailSafe();
+
+    // Restore saved vertical position (only applies when not parked in AdSense rail-safe mode)
     try {
       var savedPct = parseFloat(localStorage.getItem(SUP_POS_KEY));
       if (!isNaN(savedPct) && savedPct >= 10 && savedPct <= 92) {
@@ -1293,6 +1301,7 @@
     } catch (e) {}
 
     window.addEventListener('resize', function () {
+      syncSupRailSafe();
       if (supDock.style.top) {
         var curTop = parseFloat(supDock.style.top);
         if (!isNaN(curTop)) {
@@ -1412,6 +1421,7 @@
 
     supPill.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (supDock.classList.contains('dpi-dock-rail-safe')) return;
       dragging = true;
       movedBeyondThreshold = false;
       activePointerId = e.pointerId;
