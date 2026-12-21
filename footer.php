@@ -44,9 +44,12 @@ $terms_url    = $terms_page ? get_permalink( $terms_page ) : home_url( '/terms-a
 						<p class="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
 							<?php esc_html_e( "India's authoritative defence and national security blogging platform delivering tactical intelligence, aerospace analysis, weapon system reviews, and strategic geopolitical dispatches.", 'defencepostind' ); ?>
 						</p>
-						<div class="flex items-center gap-2 p-2.5 rounded-xl bg-white dark:bg-neutral-900/90 border border-gray-200 dark:border-neutral-800 text-[11px] text-neutral-700 dark:text-neutral-300 shadow-xs">
+						<div class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white dark:bg-neutral-900/90 border border-gray-200 dark:border-neutral-800 text-[11px] text-neutral-700 dark:text-neutral-300 shadow-xs leading-snug">
 							<?php echo defencepostind_icon( 'shield', 'w-4 h-4 text-orange-600 dark:text-orange-500 shrink-0' ); ?>
-							<span><?php esc_html_e( 'Verified Strategic Standards • Unclassified OSINT Desk', 'defencepostind' ); ?></span>
+							<div class="flex flex-col">
+								<span class="font-semibold text-neutral-800 dark:text-neutral-200"><?php esc_html_e( 'Verified Strategic Standards', 'defencepostind' ); ?></span>
+								<span class="text-[10.5px] text-neutral-500 dark:text-neutral-400"><?php esc_html_e( 'Unclassified OSINT Desk', 'defencepostind' ); ?></span>
+							</div>
 						</div>
 					</div>
 
@@ -164,8 +167,9 @@ $terms_url    = $terms_page ? get_permalink( $terms_page ) : home_url( '/terms-a
 		<!-- Bottom Legal Bar -->
 		<div class="border-t border-gray-200 dark:border-neutral-900 bg-slate-100 dark:bg-black/60 py-4 sm:py-5 text-[11px] sm:text-xs text-neutral-600 dark:text-neutral-400">
 			<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 text-center md:text-left">
-				<div class="flex flex-col sm:flex-row flex-wrap items-center justify-center md:justify-start gap-x-3 gap-y-1.5">
-					<span class="font-medium">&copy; <?php echo esc_html( wp_date( 'Y' ) ); ?> <?php bloginfo( 'name' ); ?> (DPI). Indian Defence &bull; Aerospace &bull; Strategic Intelligence.</span>
+				<div class="flex flex-col sm:flex-row flex-wrap items-center justify-center md:justify-start gap-x-1.5 gap-y-0.5 leading-relaxed">
+					<span class="font-semibold text-neutral-700 dark:text-neutral-300">&copy; <?php echo esc_html( wp_date( 'Y' ) ); ?> <?php bloginfo( 'name' ); ?> (DPI).</span>
+					<span class="font-medium text-neutral-500 dark:text-neutral-400"><?php esc_html_e( 'Indian Defence • Aerospace • Strategic Intelligence', 'defencepostind' ); ?></span>
 				</div>
 				<button type="button" id="dpi-back-to-top" class="inline-flex items-center gap-1.5 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white font-semibold bg-white dark:bg-neutral-900 hover:bg-gray-100 dark:hover:bg-neutral-800 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-neutral-800 shadow-xs cursor-pointer text-xs">
 					<span><?php esc_html_e( 'Back to top', 'defencepostind' ); ?></span>
