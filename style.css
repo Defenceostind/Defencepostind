@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.7.9
+Version: 2.7.10
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -1295,9 +1295,9 @@ body.dpi-quiz-running .dpi-support-dock {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0;
   height: 44px;
-  padding: 0 13px 0 7px;
+  padding: 0 6px 0 7px;
   border-radius: 9999px 0 0 9999px;
   background: linear-gradient(135deg, #c2410c 0%, #ea580c 52%, #b43c12 100%);
   border: 1px solid rgba(255, 255, 255, 0.24);
@@ -1305,7 +1305,7 @@ body.dpi-quiz-running .dpi-support-dock {
   color: #ffffff !important;
   text-decoration: none !important;
   box-shadow: -4px 6px 20px rgba(194, 65, 12, 0.34), 0 2px 6px rgba(15, 23, 42, 0.18);
-  transition: padding-right 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease, transform 0.2s ease;
+  transition: padding-right 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease, transform 0.2s ease;
   cursor: pointer;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
@@ -1315,9 +1315,15 @@ body.dpi-quiz-running .dpi-support-dock {
   border-color: rgba(254, 215, 170, 0.24);
   box-shadow: -4px 8px 24px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(234, 88, 12, 0.25);
 }
-.dpi-support-pill:hover,
+@media (hover: hover) and (pointer: fine) {
+  .dpi-support-dock:hover:not(.is-dragging) .dpi-support-pill,
+  .dpi-support-pill:focus-visible {
+    padding-right: 15px;
+    box-shadow: -6px 10px 26px rgba(234, 88, 12, 0.46), 0 3px 10px rgba(15, 23, 42, 0.22);
+    filter: brightness(1.06);
+  }
+}
 .dpi-support-dock.is-open .dpi-support-pill {
-  padding-right: 17px;
   box-shadow: -6px 10px 26px rgba(234, 88, 12, 0.46), 0 3px 10px rgba(15, 23, 42, 0.22);
   filter: brightness(1.06);
 }
@@ -1343,6 +1349,14 @@ body.dpi-quiz-running .dpi-support-dock {
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s ease;
   z-index: 86;
+}
+.dpi-sup-popover::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -14px;
+  width: 14px;
+  height: 100%;
 }
 .dark .dpi-sup-popover {
   background: #0f172a;
@@ -1530,7 +1544,7 @@ body.dpi-quiz-running .dpi-support-dock {
   box-shadow: 0 0 6px rgba(254, 243, 199, 0.92);
 }
 /* Happy arched smile eyes (^ ^) on hover, greeting, or mobile tap-open */
-.dpi-support-pill:hover .dpi-sup-eye,
+.dpi-support-dock:hover:not(.is-dragging) .dpi-sup-eye,
 .dpi-support-dock.is-open .dpi-sup-eye,
 .dpi-support-dock.is-greeting .dpi-sup-eye {
   animation: none;
@@ -1692,35 +1706,46 @@ body.dpi-quiz-running .dpi-support-dock {
   95%, 97% { transform: scaleY(0.12); }
 }
 
-/* Label + Hover Coffee Cup Reveal */
+/* Label + Hover Coffee Cup Reveal (Face-only at rest on desktop; expands on hover) */
 .dpi-sup-label-wrap {
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
+  max-width: 0;
+  opacity: 0;
+  margin-left: 0;
+  overflow: hidden;
+  transition: max-width 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, margin-left 0.24s ease;
 }
 .dpi-sup-coffee {
-  width: 0;
+  width: 15px;
   opacity: 0;
-  margin-right: 0;
-  overflow: hidden;
+  margin-right: 5px;
   flex-shrink: 0;
   transform: scale(0.75) rotate(-8deg);
-  transition: width 0.2s ease, opacity 0.18s ease, margin-right 0.2s ease, transform 0.22s ease;
+  transition: opacity 0.2s ease, transform 0.24s ease;
 }
-.dpi-support-pill:hover .dpi-sup-coffee {
-  width: 15px;
-  opacity: 1;
-  margin-right: 5px;
-  transform: scale(1) rotate(0deg);
-}
-.dpi-support-pill:hover .dpi-sup-steam {
-  animation: dpi-sup-steam-rise 1.2s ease-in-out infinite;
-}
-.dpi-support-pill:hover .dpi-sup-steam:nth-of-type(2) {
-  animation-delay: 0.2s;
-}
-.dpi-support-pill:hover .dpi-sup-steam:nth-of-type(3) {
-  animation-delay: 0.4s;
+@media (hover: hover) and (pointer: fine) {
+  .dpi-support-dock:hover:not(.is-dragging) .dpi-sup-label-wrap,
+  .dpi-support-pill:focus-visible .dpi-sup-label-wrap {
+    max-width: 150px;
+    opacity: 1;
+    margin-left: 8px;
+  }
+  .dpi-support-dock:hover:not(.is-dragging) .dpi-sup-coffee,
+  .dpi-support-pill:focus-visible .dpi-sup-coffee {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  .dpi-support-dock:hover:not(.is-dragging) .dpi-sup-steam {
+    animation: dpi-sup-steam-rise 1.2s ease-in-out infinite;
+  }
+  .dpi-support-dock:hover:not(.is-dragging) .dpi-sup-steam:nth-of-type(2) {
+    animation-delay: 0.2s;
+  }
+  .dpi-support-dock:hover:not(.is-dragging) .dpi-sup-steam:nth-of-type(3) {
+    animation-delay: 0.4s;
+  }
 }
 @keyframes dpi-sup-steam-rise {
   0%, 100% { opacity: 0.45; transform: translateY(0); }
