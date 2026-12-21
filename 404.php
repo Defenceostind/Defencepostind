@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 get_header();
 
-$dpi_rails  = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'article_left', 'article_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
+$dpi_rails  = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'desk_left', 'desk_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
 $dpi_desks  = function_exists( 'defencepostind_default_desks' ) ? defencepostind_default_desks() : array();
 $dpi_latest = get_posts(
 	array(

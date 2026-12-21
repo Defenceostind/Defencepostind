@@ -59,13 +59,13 @@ $terms_url    = $terms_page ? get_permalink( $terms_page ) : home_url( '/terms-a
 							<a href="<?php echo esc_url( $dpi_twitter ); ?>" target="_blank" rel="noreferrer" aria-label="X / Twitter" class="dpi-footer-social-tw w-8 h-8 rounded-lg bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 flex items-center justify-center transition-all hover:scale-105 border border-gray-200 dark:border-neutral-800 shadow-xs">
 								<?php echo defencepostind_icon( 'twitter', 'w-4 h-4' ); ?>
 							</a>
-							<a href="<?php echo esc_url( $dpi_youtube ); ?>" target="_blank" rel="noreferrer" aria-label="YouTube" class="w-8 h-8 rounded-lg bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:bg-red-600 hover:text-white flex items-center justify-center transition-all hover:scale-105 border border-gray-200 dark:border-neutral-800 shadow-xs">
+							<a href="<?php echo esc_url( $dpi_youtube ); ?>" target="_blank" rel="noreferrer" aria-label="YouTube" class="dpi-footer-social-yt w-8 h-8 rounded-lg bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 flex items-center justify-center transition-all hover:scale-105 border border-gray-200 dark:border-neutral-800 shadow-xs">
 								<?php echo defencepostind_icon( 'youtube', 'w-4 h-4' ); ?>
 							</a>
-							<a href="<?php echo esc_url( $dpi_facebook ); ?>" target="_blank" rel="noreferrer" aria-label="Facebook" class="w-8 h-8 rounded-lg bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:bg-blue-600 hover:text-white flex items-center justify-center transition-all hover:scale-105 border border-gray-200 dark:border-neutral-800 shadow-xs">
+							<a href="<?php echo esc_url( $dpi_facebook ); ?>" target="_blank" rel="noreferrer" aria-label="Facebook" class="dpi-footer-social-fb w-8 h-8 rounded-lg bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 flex items-center justify-center transition-all hover:scale-105 border border-gray-200 dark:border-neutral-800 shadow-xs">
 								<?php echo defencepostind_icon( 'facebook', 'w-4 h-4' ); ?>
 							</a>
-							<a href="<?php echo esc_url( $dpi_instagram ); ?>" target="_blank" rel="noreferrer" aria-label="Instagram" class="w-8 h-8 rounded-lg bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:bg-orange-600 hover:text-white flex items-center justify-center transition-all hover:scale-105 border border-gray-200 dark:border-neutral-800 shadow-xs">
+							<a href="<?php echo esc_url( $dpi_instagram ); ?>" target="_blank" rel="noreferrer" aria-label="Instagram" class="dpi-footer-social-ig w-8 h-8 rounded-lg bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 flex items-center justify-center transition-all hover:scale-105 border border-gray-200 dark:border-neutral-800 shadow-xs">
 								<?php echo defencepostind_icon( 'instagram', 'w-4 h-4' ); ?>
 							</a>
 						</div>

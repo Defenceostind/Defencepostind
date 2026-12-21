@@ -16,7 +16,7 @@ get_header();
 
 global $wp_query;
 
-$dpi_rails       = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'article_left', 'article_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
+$dpi_rails       = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'desk_left', 'desk_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
 $dpi_desks       = function_exists( 'defencepostind_default_desks' ) ? defencepostind_default_desks() : array();
 $dpi_found_total = isset( $wp_query->found_posts ) ? (int) $wp_query->found_posts : 0;
 

@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 global $wpdb, $wp_locale, $wp_query;
 
 $dpi_uri   = get_template_directory_uri();
-$dpi_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'article_left', 'article_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
+$dpi_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'archive_left', 'archive_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
 
 // Query all published post months (newest first) for the Archive Month dropdown.
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery

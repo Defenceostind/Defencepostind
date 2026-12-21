@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Authoritative registry of all 6 DefencePostInd ad slots.
+ * Authoritative registry of all 15 DefencePostInd ad slots.
  *
  * @return array<string, array<string, mixed>>
  */
@@ -67,22 +67,76 @@ function defencepostind_ads_registry() {
 			'pitch'      => __( 'High-engagement placement right where readers finish each dossier.', 'defencepostind' ),
 		),
 		'article_left'       => array(
-			'label'      => __( 'Articles & Inner Pages — Left Skyscraper', 'defencepostind' ),
+			'label'      => __( 'Single Articles — Left Skyscraper', 'defencepostind' ),
 			'size'       => '220 × 600',
-			'location'   => __( 'Posts, Archives, Search & Pages Left Sticky Rail (Desktop)', 'defencepostind' ),
+			'location'   => __( 'Blog Posts Left Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'article-left-ad',
 			'default_ph' => 1,
 			'layout'     => 'rail',
-			'pitch'      => __( 'Sticky left vertical rail flanking articles, archives, and inner pages.', 'defencepostind' ),
+			'pitch'      => __( 'Sticky left vertical rail flanking single defence dispatches.', 'defencepostind' ),
 		),
 		'article_right'      => array(
-			'label'      => __( 'Articles & Inner Pages — Right Skyscraper', 'defencepostind' ),
+			'label'      => __( 'Single Articles — Right Skyscraper', 'defencepostind' ),
 			'size'       => '220 × 600',
-			'location'   => __( 'Posts, Archives, Search & Pages Right Sticky Rail (Desktop)', 'defencepostind' ),
+			'location'   => __( 'Blog Posts Right Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'article-right-ad',
 			'default_ph' => 1,
 			'layout'     => 'rail',
-			'pitch'      => __( 'Sticky right vertical rail flanking articles, archives, and inner pages.', 'defencepostind' ),
+			'pitch'      => __( 'Sticky right vertical rail flanking single defence dispatches.', 'defencepostind' ),
+		),
+		'desk_left'          => array(
+			'label'      => __( 'Category Desks, Tags & Search — Left Skyscraper', 'defencepostind' ),
+			'size'       => '220 × 600',
+			'location'   => __( 'Air Power, Naval, Armor, Tags, Search & 404 Left Rail', 'defencepostind' ),
+			'sidebar_id' => '',
+			'default_ph' => 1,
+			'layout'     => 'rail',
+			'pitch'      => __( 'Sticky left vertical rail flanking defence desk & search feeds.', 'defencepostind' ),
+		),
+		'desk_right'         => array(
+			'label'      => __( 'Category Desks, Tags & Search — Right Skyscraper', 'defencepostind' ),
+			'size'       => '220 × 600',
+			'location'   => __( 'Air Power, Naval, Armor, Tags, Search & 404 Right Rail', 'defencepostind' ),
+			'sidebar_id' => '',
+			'default_ph' => 1,
+			'layout'     => 'rail',
+			'pitch'      => __( 'Sticky right vertical rail flanking defence desk & search feeds.', 'defencepostind' ),
+		),
+		'archive_left'       => array(
+			'label'      => __( 'Monthly Archives — Left Skyscraper', 'defencepostind' ),
+			'size'       => '220 × 600',
+			'location'   => __( 'Monthly Archives (/2026/11/) Left Sticky Rail', 'defencepostind' ),
+			'sidebar_id' => '',
+			'default_ph' => 1,
+			'layout'     => 'rail',
+			'pitch'      => __( 'Sticky left vertical rail beside monthly intelligence archives.', 'defencepostind' ),
+		),
+		'archive_right'      => array(
+			'label'      => __( 'Monthly Archives — Right Skyscraper', 'defencepostind' ),
+			'size'       => '220 × 600',
+			'location'   => __( 'Monthly Archives (/2026/11/) Right Sticky Rail', 'defencepostind' ),
+			'sidebar_id' => '',
+			'default_ph' => 1,
+			'layout'     => 'rail',
+			'pitch'      => __( 'Sticky right vertical rail beside monthly intelligence archives.', 'defencepostind' ),
+		),
+		'page_left'          => array(
+			'label'      => __( 'Static Pages (About, Contact, Policy, Terms) — Left Skyscraper', 'defencepostind' ),
+			'size'       => '220 × 600',
+			'location'   => __( 'About, Contact Us, Privacy Policy & Terms Left Rail', 'defencepostind' ),
+			'sidebar_id' => '',
+			'default_ph' => 1,
+			'layout'     => 'rail',
+			'pitch'      => __( 'Sticky left vertical rail flanking About, Contact & legal pages.', 'defencepostind' ),
+		),
+		'page_right'         => array(
+			'label'      => __( 'Static Pages (About, Contact, Policy, Terms) — Right Skyscraper', 'defencepostind' ),
+			'size'       => '220 × 600',
+			'location'   => __( 'About, Contact Us, Privacy Policy & Terms Right Rail', 'defencepostind' ),
+			'sidebar_id' => '',
+			'default_ph' => 1,
+			'layout'     => 'rail',
+			'pitch'      => __( 'Sticky right vertical rail flanking About, Contact & legal pages.', 'defencepostind' ),
 		),
 		'quiz_left'          => array(
 			'label'      => __( 'Quiz Arena — Left Skyscraper', 'defencepostind' ),

@@ -14,7 +14,7 @@ get_header();
 ?>
 
 <?php
-$dpi_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'article_left', 'article_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
+$dpi_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'page_left', 'page_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
 ?>
 <main class="dpi-single-layout flex-1 w-full">
 	<div class="dpi-single-grid<?php echo $dpi_rails['has_rails'] ? ' has-ad-rails' : ''; ?>">

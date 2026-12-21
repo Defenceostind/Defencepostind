@@ -293,7 +293,7 @@ function defencepostind_get_social_tiles() {
 			'action'  => 'Follow on X',
 			'metric'  => 'Followers',
 			'icon'    => 'twitter',
-			'bg'      => 'bg-black',
+			'bg'      => 'dpi-social-bg-tw',
 		),
 		'youtube'   => array(
 			'name'    => 'YouTube',
