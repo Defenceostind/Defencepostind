@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.7.2' );
+define( 'DPI_THEME_VERSION', '2.7.3' );
 
 /**
  * Archive Page Query Filters: Category (?dpi_cat=), Sort (?dpi_sort=oldest|views), Keyword (?dpi_q=).
@@ -740,3 +740,68 @@ require_once get_template_directory() . '/inc/newsletter.php';
 require_once get_template_directory() . '/inc/defense-stocks.php';
 require_once get_template_directory() . '/inc/social-counts.php';
 require_once get_template_directory() . '/inc/admin-dashboard.php';
+
+/**
+ * Interactive Right-Edge Support Button (Buy Me a Coffee) settings.
+ *
+ * @return array{enabled:bool,url:string,label:string}
+ */
+function defencepostind_support_get_settings() {
+	$enabled = (int) get_theme_mod( 'dpi_support_enabled', 1 );
+	$url     = trim( (string) get_theme_mod( 'dpi_support_url', 'https://buymeacoffee.com/defencepostind' ) );
+	$label   = trim( (string) get_theme_mod( 'dpi_support_label', 'Support' ) );
+	if ( '' === $label ) {
+		$label = 'Support';
+	}
+	return array(
+		'enabled' => ( 1 === $enabled ),
+		'url'     => $url,
+		'label'   => $label,
+	);
+}
+
+/**
+ * Render the right-edge docked interactive Support button on all public pages.
+ */
+function defencepostind_render_support_dock() {
+	if ( is_admin() ) {
+		return;
+	}
+	$cfg = defencepostind_support_get_settings();
+	if ( empty( $cfg['enabled'] ) || '' === $cfg['url'] ) {
+		return;
+	}
+	?>
+	<div id="dpi-support-dock" class="dpi-support-dock" role="complementary" aria-label="<?php esc_attr_e( 'Support DefencePostInd', 'defencepostind' ); ?>">
+		<a id="dpi-support-pill"
+			class="dpi-support-pill"
+			href="<?php echo esc_url( $cfg['url'] ); ?>"
+			target="_blank"
+			rel="noopener noreferrer"
+			title="<?php esc_attr_e( 'Support DefencePostInd on Buy Me a Coffee', 'defencepostind' ); ?>">
+			<span class="dpi-sup-avatar" aria-hidden="true">
+				<span class="dpi-sup-face">
+					<span class="dpi-sup-eyes">
+						<span class="dpi-sup-eye"></span>
+						<span class="dpi-sup-eye"></span>
+					</span>
+				</span>
+			</span>
+			<span class="dpi-sup-label-wrap">
+				<svg class="dpi-sup-coffee" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+					<path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+					<line x1="6" x2="6" y1="2" y2="4"/>
+					<line x1="10" x2="10" y1="2" y2="4"/>
+					<line x1="14" x2="14" y1="2" y2="4"/>
+				</svg>
+				<span class="dpi-sup-text"><?php echo esc_html( $cfg['label'] ); ?></span>
+			</span>
+			<span class="dpi-sup-grip" title="<?php esc_attr_e( 'Drag up or down to reposition', 'defencepostind' ); ?>" aria-hidden="true">
+				<i></i><i></i><i></i><i></i><i></i><i></i>
+			</span>
+		</a>
+	</div>
+	<?php
+}
+add_action( 'wp_footer', 'defencepostind_render_support_dock', 20 );

@@ -195,6 +195,15 @@ function defencepostind_handle_dashboard_controls_save() {
 			defencepostind_social_clear_counts_cache();
 			defencepostind_social_get_live_counts( true );
 		}
+	} elseif ( 'support' === $section ) {
+		set_theme_mod( 'dpi_support_enabled', ! empty( $_POST['dpi_support_enabled'] ) ? 1 : 0 );
+		if ( isset( $_POST['dpi_support_url'] ) ) {
+			set_theme_mod( 'dpi_support_url', esc_url_raw( trim( (string) wp_unslash( $_POST['dpi_support_url'] ) ) ) );
+		}
+		if ( isset( $_POST['dpi_support_label'] ) ) {
+			$lbl = sanitize_text_field( wp_unslash( $_POST['dpi_support_label'] ) );
+			set_theme_mod( 'dpi_support_label', '' !== $lbl ? mb_substr( $lbl, 0, 24 ) : 'Support' );
+		}
 	}
 
 	do_action( 'litespeed_purge_all' );
@@ -2347,6 +2356,65 @@ function defencepostind_render_command_dashboard() {
 							<div class="dpi-cmd-form-foot">
 								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Header, Sidebar & Footer links live.', 'defencepostind' ); ?></span>
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Social Channels', 'defencepostind' ); ?></button>
+							</div>
+						</form>
+					</details>
+
+					<!-- Dropdown Card 5: Support Button (Buy Me a Coffee) -->
+					<?php
+					$support_cfg = function_exists( 'defencepostind_support_get_settings' )
+						? defencepostind_support_get_settings()
+						: array(
+							'enabled' => true,
+							'url'     => 'https://buymeacoffee.com/defencepostind',
+							'label'   => 'Support',
+						);
+					?>
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls">
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-heart"></span>
+								<span><?php esc_html_e( 'Support Button (Buy Me a Coffee)', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<span class="dpi-cmd-acc-pill<?php echo ( $support_cfg['enabled'] && '' !== $support_cfg['url'] ) ? ' is-live-pill-soft' : ''; ?>">
+									<?php echo ( $support_cfg['enabled'] && '' !== $support_cfg['url'] ) ? esc_html__( 'ON', 'defencepostind' ) : esc_html__( 'OFF', 'defencepostind' ); ?>
+								</span>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-acc-body">
+							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
+							<input type="hidden" name="dpi_control_tab" value="support">
+							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
+
+							<div class="dpi-cmd-field-stack">
+								<label class="dpi-cmd-toggle" style="margin-bottom:4px;">
+									<input type="checkbox" name="dpi_support_enabled" value="1" <?php checked( $support_cfg['enabled'] ); ?>>
+									<span class="dpi-cmd-switch"></span>
+									<span><?php esc_html_e( 'Show Interactive Support Button across all pages', 'defencepostind' ); ?></span>
+								</label>
+
+								<div class="dpi-cmd-social-link-row">
+									<div class="dpi-cmd-social-label">
+										<strong><?php esc_html_e( 'Buy Me a Coffee URL', 'defencepostind' ); ?></strong>
+										<span class="dpi-cmd-muted" style="font-size:10.5px;"><?php esc_html_e( 'Opens in new tab', 'defencepostind' ); ?></span>
+									</div>
+									<input type="url" name="dpi_support_url" value="<?php echo esc_attr( $support_cfg['url'] ); ?>" placeholder="https://buymeacoffee.com/yourhandle">
+								</div>
+
+								<div class="dpi-cmd-social-link-row">
+									<div class="dpi-cmd-social-label">
+										<strong><?php esc_html_e( 'Button Label', 'defencepostind' ); ?></strong>
+										<span class="dpi-cmd-muted" style="font-size:10.5px;"><?php esc_html_e( 'Short text (e.g. Support)', 'defencepostind' ); ?></span>
+									</div>
+									<input type="text" name="dpi_support_label" value="<?php echo esc_attr( $support_cfg['label'] ); ?>" maxlength="24" placeholder="Support">
+								</div>
+							</div>
+
+							<div class="dpi-cmd-form-foot">
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Right-edge cursor-tracking pill (draggable vertically).', 'defencepostind' ); ?></span>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Support Button', 'defencepostind' ); ?></button>
 							</div>
 						</form>
 					</details>

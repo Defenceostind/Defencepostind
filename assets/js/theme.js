@@ -1252,4 +1252,132 @@
       }
     });
   }
+
+  // 16. Interactive Right-Edge Support Button (Cursor-Tracking Eyes + Vertical Drag)
+  var supDock = document.getElementById('dpi-support-dock');
+  var supPill = document.getElementById('dpi-support-pill');
+  if (supDock && supPill) {
+    var supAvatar = supDock.querySelector('.dpi-sup-avatar');
+    var supReduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var SUP_POS_KEY = 'dpi_support_top_pct_v1';
+
+    var clampSupTop = function (px) {
+      var minTop = 84;
+      var maxTop = Math.max(minTop + 20, window.innerHeight - 56);
+      return Math.max(minTop, Math.min(maxTop, px));
+    };
+
+    // Restore saved vertical position
+    try {
+      var savedPct = parseFloat(localStorage.getItem(SUP_POS_KEY));
+      if (!isNaN(savedPct) && savedPct >= 10 && savedPct <= 92) {
+        supDock.style.top = clampSupTop((savedPct / 100) * window.innerHeight) + 'px';
+      }
+    } catch (e) {}
+
+    window.addEventListener('resize', function () {
+      if (supDock.style.top) {
+        var curTop = parseFloat(supDock.style.top);
+        if (!isNaN(curTop)) {
+          supDock.style.top = clampSupTop(curTop) + 'px';
+        }
+      }
+    }, { passive: true });
+
+    // Cursor-tracking eyes (60fps RAF throttled)
+    if (supAvatar && !supReduceMotion) {
+      var eyeRaf = 0;
+      var lastPtrX = 0;
+      var lastPtrY = 0;
+
+      var updateEyes = function () {
+        eyeRaf = 0;
+        var rect = supAvatar.getBoundingClientRect();
+        if (!rect.width) return;
+        var cx = rect.left + rect.width / 2;
+        var cy = rect.top + rect.height / 2;
+        var dx = lastPtrX - cx;
+        var dy = lastPtrY - cy;
+        var dist = Math.hypot(dx, dy);
+        var angle = Math.atan2(dy, dx);
+        var strength = Math.min(1, dist / 150);
+        var ex = Math.cos(angle) * 3.4 * strength;
+        var ey = Math.sin(angle) * 3.2 * strength;
+        supDock.style.setProperty('--dpi-eye-x', ex.toFixed(2) + 'px');
+        supDock.style.setProperty('--dpi-eye-y', ey.toFixed(2) + 'px');
+      };
+
+      window.addEventListener('pointermove', function (e) {
+        if (e.pointerType === 'touch') return;
+        lastPtrX = e.clientX;
+        lastPtrY = e.clientY;
+        if (!eyeRaf) {
+          eyeRaf = window.requestAnimationFrame(updateEyes);
+        }
+      }, { passive: true });
+
+      document.addEventListener('mouseleave', function () {
+        supDock.style.setProperty('--dpi-eye-x', '0px');
+        supDock.style.setProperty('--dpi-eye-y', '0px');
+      });
+    }
+
+    // Smooth vertical dragging along right edge (preserves click navigation if not dragged)
+    var dragging = false;
+    var movedBeyondThreshold = false;
+    var suppressClickUntil = 0;
+    var dragStartY = 0;
+    var dragStartTop = 0;
+    var activePointerId = null;
+
+    supPill.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      dragging = true;
+      movedBeyondThreshold = false;
+      activePointerId = e.pointerId;
+      dragStartY = e.clientY;
+      var rect = supDock.getBoundingClientRect();
+      dragStartTop = rect.top + rect.height / 2;
+    });
+
+    window.addEventListener('pointermove', function (e) {
+      if (!dragging || e.pointerId !== activePointerId) return;
+      var dy = e.clientY - dragStartY;
+      if (!movedBeyondThreshold && Math.abs(dy) > 5) {
+        movedBeyondThreshold = true;
+        supDock.classList.add('is-dragging');
+      }
+      if (movedBeyondThreshold) {
+        var nextTop = clampSupTop(dragStartTop + dy);
+        supDock.style.top = nextTop + 'px';
+      }
+    }, { passive: true });
+
+    var endDrag = function (e) {
+      if (!dragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+      dragging = false;
+      activePointerId = null;
+      supDock.classList.remove('is-dragging');
+      if (movedBeyondThreshold) {
+        suppressClickUntil = Date.now() + 280;
+        var rect = supDock.getBoundingClientRect();
+        var centerY = rect.top + rect.height / 2;
+        var pct = (centerY / Math.max(1, window.innerHeight)) * 100;
+        try {
+          localStorage.setItem(SUP_POS_KEY, pct.toFixed(2));
+        } catch (err) {}
+      }
+      movedBeyondThreshold = false;
+    };
+
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    supPill.addEventListener('click', function (e) {
+      if (Date.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    });
+  }
 })();

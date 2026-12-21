@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.7.2
+Version: 2.7.3
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -1217,4 +1217,219 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 }
 .dpi-archive-search-btn:hover {
   background: #c2410c;
+}
+
+/* ==========================================================================
+   Interactive Right-Edge Support Dock (Buy Me a Coffee + Cursor-Tracking Eyes)
+   ========================================================================== */
+.dpi-support-dock {
+  position: fixed;
+  right: 0;
+  top: 68%;
+  transform: translateY(-50%);
+  z-index: 85;
+  touch-action: none;
+  --dpi-eye-x: 0px;
+  --dpi-eye-y: 0px;
+}
+.dpi-support-dock.is-dragging,
+.dpi-support-dock.is-dragging * {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dpi-support-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 10px 0 7px;
+  border-radius: 9999px 0 0 9999px;
+  background: linear-gradient(135deg, #c2410c 0%, #ea580c 52%, #b43c12 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-right: 0;
+  color: #ffffff !important;
+  text-decoration: none !important;
+  box-shadow: -4px 6px 20px rgba(194, 65, 12, 0.34), 0 2px 6px rgba(15, 23, 42, 0.18);
+  transition: padding-right 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  cursor: pointer;
+}
+.dark .dpi-support-pill {
+  background: linear-gradient(135deg, #b43c12 0%, #ea580c 55%, #9a3412 100%);
+  border-color: rgba(254, 215, 170, 0.24);
+  box-shadow: -4px 8px 24px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(234, 88, 12, 0.25);
+}
+.dpi-support-pill:hover {
+  padding-right: 14px;
+  box-shadow: -6px 10px 26px rgba(234, 88, 12, 0.44), 0 3px 10px rgba(15, 23, 42, 0.22);
+  filter: brightness(1.05);
+}
+.dpi-support-pill:focus-visible {
+  outline: 2px solid #fdba74;
+  outline-offset: 2px;
+}
+
+/* Glowing Tactical Squircle Mascot Avatar with Cursor-Tracking Eyes */
+.dpi-sup-avatar {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  padding: 2px;
+  flex: 0 0 30px;
+  background: radial-gradient(circle at 22% 18%, #fde68a 0%, #fb923c 42%, #ea580c 74%, #fbbf24 100%);
+  box-shadow: 0 0 10px rgba(251, 146, 60, 0.55), inset 0 0 4px rgba(255, 255, 255, 0.65);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.dpi-support-pill:hover .dpi-sup-avatar {
+  transform: scale(1.06);
+  box-shadow: 0 0 14px rgba(253, 224, 71, 0.72), inset 0 0 5px rgba(255, 255, 255, 0.8);
+}
+.dpi-sup-face {
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+  background: radial-gradient(circle at 50% 42%, #1e1b2e 0%, #090d16 78%);
+  box-shadow: inset 0 0 6px rgba(251, 146, 60, 0.5);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.dpi-sup-eyes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4.5px;
+  transform: translate3d(var(--dpi-eye-x), var(--dpi-eye-y), 0);
+  transition: transform 55ms linear;
+  will-change: transform;
+}
+.dpi-sup-eye {
+  width: 3.8px;
+  height: 7.2px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.85);
+  transform-origin: center center;
+  animation: dpi-sup-blink 4.8s ease-in-out infinite;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, height 0.2s ease;
+}
+.dpi-support-pill:hover .dpi-sup-eye {
+  background: #fef3c7;
+  box-shadow: 0 0 7px rgba(254, 243, 199, 0.95);
+}
+@keyframes dpi-sup-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95%, 97% { transform: scaleY(0.12); }
+}
+
+/* Label + Hover Coffee Cup Reveal */
+.dpi-sup-label-wrap {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.dpi-sup-coffee {
+  width: 0;
+  opacity: 0;
+  margin-right: 0;
+  overflow: hidden;
+  flex-shrink: 0;
+  transform: scale(0.75) rotate(-8deg);
+  transition: width 0.2s ease, opacity 0.18s ease, margin-right 0.2s ease, transform 0.22s ease;
+}
+.dpi-support-pill:hover .dpi-sup-coffee {
+  width: 15px;
+  opacity: 1;
+  margin-right: 5px;
+  transform: scale(1) rotate(0deg);
+}
+.dpi-sup-text {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: #ffffff;
+}
+
+/* 6-Dot Vertical Drag Handle (exact 2x3 grip) */
+.dpi-sup-grip {
+  display: grid;
+  grid-template-columns: repeat(2, 3.5px);
+  grid-auto-rows: 3.5px;
+  gap: 3px;
+  padding: 5px 2px 5px 4px;
+  margin-left: 1px;
+  cursor: grab;
+  opacity: 0.78;
+  transition: opacity 0.15s ease;
+}
+.dpi-support-pill:hover .dpi-sup-grip {
+  opacity: 1;
+}
+.dpi-support-dock.is-dragging .dpi-sup-grip,
+.dpi-support-dock.is-dragging .dpi-support-pill {
+  cursor: grabbing;
+}
+.dpi-sup-grip i {
+  display: block;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+}
+
+/* Compact Mobile Mode so it never blocks article text */
+@media (max-width: 639px) {
+  .dpi-support-pill {
+    height: 38px;
+    padding: 0 7px 0 6px;
+    gap: 6px;
+  }
+  .dpi-sup-avatar {
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+    border-radius: 8px;
+  }
+  .dpi-sup-eye {
+    width: 3.2px;
+    height: 6px;
+  }
+  .dpi-sup-text {
+    font-size: 12px;
+  }
+}
+@media (max-width: 479px) {
+  .dpi-sup-label-wrap {
+    display: none;
+  }
+  .dpi-support-pill {
+    padding: 0 6px 0 6px;
+    gap: 4px;
+  }
+  .dpi-sup-grip {
+    padding-left: 2px;
+  }
+}
+@media print {
+  .dpi-support-dock {
+    display: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dpi-sup-eye {
+    animation: none !important;
+  }
+  .dpi-sup-eyes,
+  .dpi-sup-coffee,
+  .dpi-support-pill,
+  .dpi-sup-avatar {
+    transition: none !important;
+  }
 }
