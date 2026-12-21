@@ -2091,7 +2091,8 @@ function defencepostind_render_command_dashboard() {
 						</form>
 					</details>
 
-					<!-- Dropdown Card 2: Key Weapon Systems & Tags Manager -->
+					<!-- Dropdown Card 2: Key Weapon Systems & Tags Manager (shown only when Weapon Tags module is enabled) -->
+					<?php if ( ! empty( $toggles['dpi_show_tags'][1] ) ) : ?>
 					<?php
 					$wtag_cfg   = function_exists( 'defencepostind_weapon_tags_get_settings' )
 						? defencepostind_weapon_tags_get_settings()
@@ -2204,6 +2205,7 @@ function defencepostind_render_command_dashboard() {
 							<?php endif; ?>
 						</div>
 					</details>
+					<?php endif; ?>
 
 					<!-- Dropdown Card 3: Defense Stocks -->
 					<details class="dpi-cmd-acc-card" data-acc-group="site-controls">
