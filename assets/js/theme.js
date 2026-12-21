@@ -459,18 +459,21 @@
   var navRight = document.getElementById('dpi-nav-right');
   var updateNavArrows = function () {
     if (!navScroll || !navLeft || !navRight) return;
+    // Measure whether tabs fit completely when no scroll arrows are taking space.
     navLeft.classList.add('hidden');
     navLeft.classList.remove('flex');
     navRight.classList.add('hidden');
     navRight.classList.remove('flex');
-    if (navScroll.scrollWidth <= navScroll.clientWidth + 12) {
+    if (navScroll.scrollWidth <= navScroll.clientWidth + 6) {
       if (navScroll.scrollLeft !== 0) navScroll.scrollLeft = 0;
       return;
     }
+    // Apply left arrow FIRST so navScroll.clientWidth reflects its width before measuring right overflow.
     var canLeft = navScroll.scrollLeft > 4;
-    var canRight = navScroll.scrollLeft + navScroll.clientWidth < navScroll.scrollWidth - 4;
     navLeft.classList.toggle('hidden', !canLeft);
     navLeft.classList.toggle('flex', canLeft);
+
+    var canRight = (navScroll.scrollLeft + navScroll.clientWidth) < (navScroll.scrollWidth - 2);
     navRight.classList.toggle('hidden', !canRight);
     navRight.classList.toggle('flex', canRight);
   };
@@ -490,8 +493,23 @@
   }
 
   if (navScroll && navLeft && navRight) {
-    navLeft.addEventListener('click', function () { navScroll.scrollBy({ left: -220, behavior: 'smooth' }); });
-    navRight.addEventListener('click', function () { navScroll.scrollBy({ left: 220, behavior: 'smooth' }); });
+    navLeft.addEventListener('click', function () {
+      var target = Math.max(0, navScroll.scrollLeft - 260);
+      navScroll.scrollTo({ left: target, behavior: 'smooth' });
+      setTimeout(updateNavArrows, 350);
+    });
+    navRight.addEventListener('click', function () {
+      var remaining = navScroll.scrollWidth - (navScroll.scrollLeft + navScroll.clientWidth);
+      // If remaining content fits within one scroll step (plus space for left arrow appearing), scroll cleanly to the exact end.
+      var target = remaining <= 300 ? navScroll.scrollWidth : (navScroll.scrollLeft + 260);
+      navScroll.scrollTo({ left: target, behavior: 'smooth' });
+      setTimeout(function () {
+        if (remaining <= 300) {
+          navScroll.scrollLeft = navScroll.scrollWidth;
+        }
+        updateNavArrows();
+      }, 360);
+    });
     navScroll.addEventListener('scroll', updateNavArrows, { passive: true });
     window.addEventListener('resize', updateNavArrows);
     if (document.fonts && document.fonts.ready) {
