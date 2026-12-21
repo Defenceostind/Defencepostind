@@ -44,7 +44,7 @@ if ( $show_top_dossiers ) {
 	}
 }
 
-$tags = $show_tags ? get_tags( array( 'number' => 14, 'orderby' => 'count', 'order' => 'DESC' ) ) : array();
+$weapon_tags = ( $show_tags && function_exists( 'defencepostind_get_sidebar_weapon_tags' ) ) ? defencepostind_get_sidebar_weapon_tags() : array();
 ?>
 
 <aside id="defencepost-sidebar" class="flex flex-col gap-6">
@@ -213,19 +213,11 @@ $tags = $show_tags ? get_tags( array( 'number' => 14, 'orderby' => 'count', 'ord
 				</h3>
 			</div>
 			<div class="flex flex-wrap gap-1.5">
-				<?php if ( ! empty( $tags ) && ! is_wp_error( $tags ) ) : ?>
-					<?php foreach ( $tags as $t ) : ?>
-						<a href="<?php echo esc_url( get_tag_link( $t->term_id ) ); ?>" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-300 hover:bg-orange-600 hover:text-white dark:hover:bg-orange-600 transition-all border border-gray-200/60 dark:border-neutral-700/50">
-							#<?php echo esc_html( $t->name ); ?>
-						</a>
-					<?php endforeach; ?>
-				<?php else : ?>
-					<?php foreach ( array( 'AMCA', 'Stealth Fighter', 'P75I', 'Zorawar', 'Project Kusha', 'S-400', 'BrahMos', 'DRDO', 'ISRO', 'MARCOS' ) as $ftag ) : ?>
-						<a href="<?php echo esc_url( add_query_arg( 's', $ftag, home_url( '/' ) ) ); ?>" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-300 hover:bg-orange-600 hover:text-white dark:hover:bg-orange-600 transition-all border border-gray-200/60 dark:border-neutral-700/50">
-							#<?php echo esc_html( $ftag ); ?>
-						</a>
-					<?php endforeach; ?>
-				<?php endif; ?>
+				<?php foreach ( $weapon_tags as $wt ) : ?>
+					<a href="<?php echo esc_url( $wt['url'] ); ?>" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-neutral-800 text-gray-700 dark:text-neutral-300 hover:bg-orange-600 hover:text-white dark:hover:bg-orange-600 transition-all border border-gray-200/60 dark:border-neutral-700/50">
+						#<?php echo esc_html( $wt['name'] ); ?>
+					</a>
+				<?php endforeach; ?>
 			</div>
 		</div>
 	<?php endif; ?>

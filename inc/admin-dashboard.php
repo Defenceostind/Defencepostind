@@ -204,6 +204,29 @@ function defencepostind_handle_dashboard_controls_save() {
 			$lbl = sanitize_text_field( wp_unslash( $_POST['dpi_support_label'] ) );
 			set_theme_mod( 'dpi_support_label', '' !== $lbl ? mb_substr( $lbl, 0, 24 ) : 'Support' );
 		}
+	} elseif ( 'weapon_tags' === $section ) {
+		$mode  = isset( $_POST['dpi_wtag_mode'] ) && 'curated' === sanitize_key( wp_unslash( $_POST['dpi_wtag_mode'] ) ) ? 'curated' : 'auto';
+		$limit = isset( $_POST['dpi_wtag_limit'] ) ? max( 4, min( 30, absint( $_POST['dpi_wtag_limit'] ) ) ) : 14;
+		$raw   = isset( $_POST['dpi_wtag_curated'] ) ? (string) wp_unslash( $_POST['dpi_wtag_curated'] ) : '';
+		$parts = preg_split( '/[\r\n,]+/', $raw );
+		$clean = array();
+		if ( is_array( $parts ) ) {
+			foreach ( $parts as $p ) {
+				$tname = trim( ltrim( sanitize_text_field( $p ), '#' ) );
+				if ( '' !== $tname && ! in_array( $tname, $clean, true ) ) {
+					$clean[] = $tname;
+				}
+			}
+		}
+		update_option(
+			'dpi_weapon_tags_settings',
+			array(
+				'mode'    => $mode,
+				'limit'   => $limit,
+				'curated' => $clean,
+			),
+			false
+		);
 	}
 
 	do_action( 'litespeed_purge_all' );
@@ -211,6 +234,60 @@ function defencepostind_handle_dashboard_controls_save() {
 	exit;
 }
 add_action( 'admin_post_dpi_dashboard_controls_save', 'defencepostind_handle_dashboard_controls_save' );
+
+/**
+ * Handle inline Add / Rename / Delete WordPress Post Tags from the Dashboard.
+ */
+function defencepostind_handle_dashboard_tag_action() {
+	if ( ! current_user_can( 'manage_categories' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_dashboard_tag_action' );
+
+	$op  = isset( $_POST['dpi_tag_op'] ) ? sanitize_key( wp_unslash( $_POST['dpi_tag_op'] ) ) : '';
+	$msg = 'tag_error';
+
+	if ( 'create' === $op ) {
+		$name = isset( $_POST['dpi_tag_name'] ) ? trim( ltrim( sanitize_text_field( wp_unslash( $_POST['dpi_tag_name'] ) ), '#' ) ) : '';
+		if ( '' !== $name ) {
+			$res = wp_insert_term( $name, 'post_tag' );
+			if ( ! is_wp_error( $res ) ) {
+				$msg = 'tag_created';
+			} elseif ( 'term_exists' === $res->get_error_code() ) {
+				$msg = 'tag_exists';
+			}
+		}
+	} elseif ( 'rename' === $op ) {
+		$term_id = isset( $_POST['dpi_tag_id'] ) ? absint( $_POST['dpi_tag_id'] ) : 0;
+		$name    = isset( $_POST['dpi_tag_name'] ) ? trim( ltrim( sanitize_text_field( wp_unslash( $_POST['dpi_tag_name'] ) ), '#' ) ) : '';
+		if ( $term_id > 0 && '' !== $name ) {
+			$res = wp_update_term(
+				$term_id,
+				'post_tag',
+				array(
+					'name' => $name,
+					'slug' => sanitize_title( $name ),
+				)
+			);
+			if ( ! is_wp_error( $res ) ) {
+				$msg = 'tag_renamed';
+			}
+		}
+	} elseif ( 'delete' === $op ) {
+		$term_id = isset( $_POST['dpi_tag_id'] ) ? absint( $_POST['dpi_tag_id'] ) : 0;
+		if ( $term_id > 0 ) {
+			$res = wp_delete_term( $term_id, 'post_tag' );
+			if ( true === $res ) {
+				$msg = 'tag_deleted';
+			}
+		}
+	}
+
+	do_action( 'litespeed_purge_all' );
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=' . $msg . '&dpi_tab=weapon_tags' ) );
+	exit;
+}
+add_action( 'admin_post_dpi_dashboard_tag_action', 'defencepostind_handle_dashboard_tag_action' );
 
 /**
  * Handle 1-click Quick Draft creation.
@@ -867,6 +944,16 @@ function defencepostind_render_command_dashboard() {
 		$notice = __( 'Tactical Maintenance Mode DISABLED — public site is live & LiteSpeed Cache purged.', 'defencepostind' );
 	} elseif ( 'ads_saved' === $msg_key ) {
 		$notice = __( 'Ads & Placeholder settings updated & LiteSpeed Cache purged.', 'defencepostind' );
+	} elseif ( 'tag_created' === $msg_key ) {
+		$notice = __( 'Weapon System tag created & LiteSpeed Cache purged.', 'defencepostind' );
+	} elseif ( 'tag_exists' === $msg_key ) {
+		$notice = __( 'That tag already exists in WordPress Post Tags.', 'defencepostind' );
+	} elseif ( 'tag_renamed' === $msg_key ) {
+		$notice = __( 'Weapon System tag renamed & LiteSpeed Cache purged.', 'defencepostind' );
+	} elseif ( 'tag_deleted' === $msg_key ) {
+		$notice = __( 'Weapon System tag deleted & LiteSpeed Cache purged.', 'defencepostind' );
+	} elseif ( 'tag_error' === $msg_key ) {
+		$notice = __( 'Could not update tag — please enter a valid tag name.', 'defencepostind' );
 	} elseif ( 'draft_created' === $msg_key ) {
 		$did    = isset( $_GET['dpi_draft_id'] ) ? absint( $_GET['dpi_draft_id'] ) : 0;
 		$notice = __( 'Quick Draft saved!', 'defencepostind' ) . ( $did ? ' <a href="' . esc_url( get_edit_post_link( $did ) ) . '">' . esc_html__( 'Open in Editor →', 'defencepostind' ) . '</a>' : '' );
@@ -2417,6 +2504,120 @@ function defencepostind_render_command_dashboard() {
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Support Button', 'defencepostind' ); ?></button>
 							</div>
 						</form>
+					</details>
+
+					<!-- Dropdown Card 6: Key Weapon Systems & Tags Manager -->
+					<?php
+					$wtag_cfg   = function_exists( 'defencepostind_weapon_tags_get_settings' )
+						? defencepostind_weapon_tags_get_settings()
+						: array(
+							'mode'    => 'auto',
+							'limit'   => 14,
+							'curated' => array(),
+						);
+					$all_wtags  = get_tags(
+						array(
+							'hide_empty' => false,
+							'orderby'    => 'count',
+							'order'      => 'DESC',
+							'number'     => 60,
+						)
+					);
+					if ( is_wp_error( $all_wtags ) ) {
+						$all_wtags = array();
+					}
+					$wtag_open = isset( $_GET['dpi_tab'] ) && 'weapon_tags' === sanitize_key( wp_unslash( $_GET['dpi_tab'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+					$wtag_pill = 'curated' === $wtag_cfg['mode']
+						? sprintf( __( 'Curated (%d)', 'defencepostind' ), count( $wtag_cfg['curated'] ) )
+						: sprintf( __( 'Auto • %d tags', 'defencepostind' ), count( $all_wtags ) );
+					?>
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls"<?php echo $wtag_open ? ' open' : ''; ?>>
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-tag"></span>
+								<span><?php esc_html_e( 'Key Weapon Systems & Tags', 'defencepostind' ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<span class="dpi-cmd-acc-pill is-live-pill-soft"><?php echo esc_html( $wtag_pill ); ?></span>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<div class="dpi-cmd-acc-body">
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-field-stack">
+								<input type="hidden" name="action" value="dpi_dashboard_controls_save">
+								<input type="hidden" name="dpi_control_tab" value="weapon_tags">
+								<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
+
+								<div class="dpi-wtag-mode-grid">
+									<div>
+										<label class="dpi-cmd-label" for="dpi-wtag-mode"><?php esc_html_e( 'Sidebar Tag Source', 'defencepostind' ); ?></label>
+										<select id="dpi-wtag-mode" name="dpi_wtag_mode" class="dpi-cmd-input">
+											<option value="auto" <?php selected( $wtag_cfg['mode'], 'auto' ); ?>><?php esc_html_e( 'Auto — Top Used Post Tags', 'defencepostind' ); ?></option>
+											<option value="curated" <?php selected( $wtag_cfg['mode'], 'curated' ); ?>><?php esc_html_e( 'Curated — Hand-Picked Weapon Tags', 'defencepostind' ); ?></option>
+										</select>
+									</div>
+									<div>
+										<label class="dpi-cmd-label" for="dpi-wtag-limit"><?php esc_html_e( 'Auto Max Count', 'defencepostind' ); ?></label>
+										<input id="dpi-wtag-limit" type="number" name="dpi_wtag_limit" min="4" max="30" value="<?php echo (int) $wtag_cfg['limit']; ?>" class="dpi-cmd-input">
+									</div>
+								</div>
+
+								<div>
+									<label class="dpi-cmd-label" for="dpi-wtag-curated"><?php esc_html_e( 'Curated / Pinned Weapon Systems (comma-separated)', 'defencepostind' ); ?></label>
+									<textarea id="dpi-wtag-curated" name="dpi_wtag_curated" rows="2" class="dpi-cmd-input" placeholder="AMCA, BrahMos, Zorawar, Project Kusha, INS Vikrant, DRDO"><?php echo esc_textarea( implode( ', ', $wtag_cfg['curated'] ) ); ?></textarea>
+									<span class="dpi-cmd-muted" style="font-size:10.5px;display:block;margin-top:3px;">
+										<?php esc_html_e( 'Used when Sidebar Tag Source is set to Curated. Links to the tag archive if posts exist, or site search automatically.', 'defencepostind' ); ?>
+									</span>
+								</div>
+
+								<div class="dpi-cmd-form-foot" style="margin-top:2px;">
+									<a href="<?php echo esc_url( admin_url( 'edit-tags.php?taxonomy=post_tag' ) ); ?>" class="dpi-cmd-link"><?php esc_html_e( 'All WP Tags →', 'defencepostind' ); ?></a>
+									<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Tag Display', 'defencepostind' ); ?></button>
+								</div>
+							</form>
+
+							<div class="dpi-wtag-divider"></div>
+
+							<!-- Inline Add New WP Post Tag -->
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-wtag-add-form">
+								<input type="hidden" name="action" value="dpi_dashboard_tag_action">
+								<input type="hidden" name="dpi_tag_op" value="create">
+								<?php wp_nonce_field( 'dpi_dashboard_tag_action' ); ?>
+								<input type="text" name="dpi_tag_name" class="dpi-cmd-input" placeholder="<?php esc_attr_e( 'Add new WordPress tag (e.g. Tejas Mk2)...', 'defencepostind' ); ?>" required maxlength="60">
+								<button type="submit" class="button"><?php esc_html_e( '+ Add Tag', 'defencepostind' ); ?></button>
+							</form>
+
+							<!-- Existing WP Post Tags with Inline Rename & Delete -->
+							<?php if ( ! empty( $all_wtags ) ) : ?>
+								<div class="dpi-wtag-list">
+									<?php foreach ( $all_wtags as $wt_obj ) : ?>
+										<div class="dpi-wtag-row">
+											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-wtag-rename-form">
+												<input type="hidden" name="action" value="dpi_dashboard_tag_action">
+												<input type="hidden" name="dpi_tag_op" value="rename">
+												<input type="hidden" name="dpi_tag_id" value="<?php echo (int) $wt_obj->term_id; ?>">
+												<?php wp_nonce_field( 'dpi_dashboard_tag_action' ); ?>
+												<span class="dpi-wtag-hash">#</span>
+												<input type="text" name="dpi_tag_name" value="<?php echo esc_attr( $wt_obj->name ); ?>" class="dpi-wtag-inline-input" required maxlength="60" aria-label="<?php esc_attr_e( 'Rename tag', 'defencepostind' ); ?>">
+												<span class="dpi-wtag-cnt" title="<?php esc_attr_e( 'Published posts using this tag', 'defencepostind' ); ?>"><?php echo (int) $wt_obj->count; ?></span>
+												<button type="submit" class="button button-small"><?php esc_html_e( 'Rename', 'defencepostind' ); ?></button>
+											</form>
+											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('Delete tag #<?php echo esc_js( $wt_obj->name ); ?>?');">
+												<input type="hidden" name="action" value="dpi_dashboard_tag_action">
+												<input type="hidden" name="dpi_tag_op" value="delete">
+												<input type="hidden" name="dpi_tag_id" value="<?php echo (int) $wt_obj->term_id; ?>">
+												<?php wp_nonce_field( 'dpi_dashboard_tag_action' ); ?>
+												<button type="submit" class="dpi-wtag-del-btn" title="<?php esc_attr_e( 'Delete tag', 'defencepostind' ); ?>">&times;</button>
+											</form>
+										</div>
+									<?php endforeach; ?>
+								</div>
+							<?php else : ?>
+								<p class="dpi-cmd-muted" style="font-size:11.5px;margin:8px 0 0;">
+									<?php esc_html_e( 'No WordPress Post Tags created yet. Add one above or add tags while writing posts.', 'defencepostind' ); ?>
+								</p>
+							<?php endif; ?>
+						</div>
 					</details>
 				<?php endif; ?>
 

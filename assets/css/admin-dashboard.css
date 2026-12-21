@@ -1274,3 +1274,94 @@ button.dpi-cmd-dock-tile {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
 }
+
+/* Key Weapon Systems & Tags Manager */
+.dpi-wtag-mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 110px;
+  gap: 8px;
+  align-items: end;
+}
+.dpi-wtag-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 12px 0;
+}
+.dpi-wtag-add-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.dpi-wtag-add-form input[type="text"] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dpi-wtag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+.dpi-wtag-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.dpi-wtag-rename-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dpi-wtag-hash {
+  color: #c2410c;
+  font-weight: 800;
+  font-size: 12px;
+}
+.dpi-wtag-inline-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 7px !important;
+  font-size: 12px !important;
+  border-radius: 6px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+}
+.dpi-wtag-cnt {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #475569;
+  background: #e2e8f0;
+  padding: 2px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.dpi-wtag-del-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.dpi-wtag-del-btn:hover {
+  background: #dc2626;
+  color: #ffffff;
+}

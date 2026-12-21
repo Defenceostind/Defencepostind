@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.7.10' );
+define( 'DPI_THEME_VERSION', '2.8.0' );
 
 /**
  * Archive Page Query Filters: Category (?dpi_cat=), Sort (?dpi_sort=oldest|views), Keyword (?dpi_q=).
@@ -830,3 +830,103 @@ function defencepostind_render_support_dock() {
 	<?php
 }
 add_action( 'wp_footer', 'defencepostind_render_support_dock', 20 );
+
+/**
+ * Key Weapon Systems & Tags sidebar settings (Auto vs Curated mode).
+ *
+ * @return array{mode:string,limit:int,curated:string[]}
+ */
+function defencepostind_weapon_tags_get_settings() {
+	$defaults = array(
+		'mode'    => 'auto',
+		'limit'   => 14,
+		'curated' => array( 'AMCA', 'Stealth Fighter', 'P75I', 'Zorawar', 'Project Kusha', 'S-400', 'BrahMos', 'DRDO', 'ISRO', 'MARCOS' ),
+	);
+	$saved = get_option( 'dpi_weapon_tags_settings', array() );
+	if ( ! is_array( $saved ) ) {
+		$saved = array();
+	}
+
+	$mode = isset( $saved['mode'] ) && 'curated' === $saved['mode'] ? 'curated' : 'auto';
+	$limit = isset( $saved['limit'] ) ? max( 4, min( 30, absint( $saved['limit'] ) ) ) : $defaults['limit'];
+
+	$curated = $defaults['curated'];
+	if ( isset( $saved['curated'] ) && is_array( $saved['curated'] ) ) {
+		$clean = array();
+		foreach ( $saved['curated'] as $item ) {
+			$name = trim( ltrim( sanitize_text_field( (string) $item ), '#' ) );
+			if ( '' !== $name && ! in_array( $name, $clean, true ) ) {
+				$clean[] = $name;
+			}
+		}
+		$curated = $clean;
+	}
+
+	return array(
+		'mode'    => $mode,
+		'limit'   => $limit,
+		'curated' => $curated,
+	);
+}
+
+/**
+ * Resolve normalized sidebar Weapon System tags ready for rendering.
+ *
+ * @return array<int, array{name:string,url:string,count:int}>
+ */
+function defencepostind_get_sidebar_weapon_tags() {
+	$cfg   = defencepostind_weapon_tags_get_settings();
+	$items = array();
+
+	if ( 'curated' === $cfg['mode'] && ! empty( $cfg['curated'] ) ) {
+		foreach ( $cfg['curated'] as $label ) {
+			$term = get_term_by( 'name', $label, 'post_tag' );
+			if ( ! $term || is_wp_error( $term ) ) {
+				$term = get_term_by( 'slug', sanitize_title( $label ), 'post_tag' );
+			}
+			if ( $term && ! is_wp_error( $term ) && (int) $term->count > 0 ) {
+				$url   = get_tag_link( $term->term_id );
+				$count = (int) $term->count;
+			} else {
+				$url   = add_query_arg( 's', $label, home_url( '/' ) );
+				$count = 0;
+			}
+			$items[] = array(
+				'name'  => $label,
+				'url'   => is_string( $url ) ? $url : home_url( '/' ),
+				'count' => $count,
+			);
+		}
+		return $items;
+	}
+
+	$wp_tags = get_tags(
+		array(
+			'number'     => $cfg['limit'],
+			'orderby'    => 'count',
+			'order'      => 'DESC',
+			'hide_empty' => true,
+		)
+	);
+
+	if ( ! empty( $wp_tags ) && ! is_wp_error( $wp_tags ) ) {
+		foreach ( $wp_tags as $t ) {
+			$url = get_tag_link( $t->term_id );
+			$items[] = array(
+				'name'  => $t->name,
+				'url'   => is_string( $url ) ? $url : home_url( '/' ),
+				'count' => (int) $t->count,
+			);
+		}
+		return $items;
+	}
+
+	foreach ( array( 'AMCA', 'Stealth Fighter', 'P75I', 'Zorawar', 'Project Kusha', 'S-400', 'BrahMos', 'DRDO', 'ISRO', 'MARCOS' ) as $ftag ) {
+		$items[] = array(
+			'name'  => $ftag,
+			'url'   => add_query_arg( 's', $ftag, home_url( '/' ) ),
+			'count' => 0,
+		);
+	}
+	return $items;
+}
