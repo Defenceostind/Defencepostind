@@ -1253,13 +1253,30 @@
     });
   }
 
-  // 16. Interactive Right-Edge Support Button (Cursor-Tracking Eyes + Vertical Drag)
+  // 16. Interactive Right-Edge Support Button (Cursor/Scroll/Touch-Tracking Eyes + Popover + Vertical Drag)
   var supDock = document.getElementById('dpi-support-dock');
   var supPill = document.getElementById('dpi-support-pill');
   if (supDock && supPill) {
     var supAvatar = supDock.querySelector('.dpi-sup-avatar');
+    var supPopover = document.getElementById('dpi-support-popover');
+    var supCloseBtn = supDock.querySelector('.dpi-sup-pop-close');
     var supReduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var SUP_POS_KEY = 'dpi_support_top_pct_v1';
+
+    var isCompactTouchMode = function () {
+      return window.innerWidth < 640 || (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+    };
+
+    var setSupPopoverOpen = function (open) {
+      supDock.classList.toggle('is-open', !!open);
+      supPill.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (supPopover) supPopover.setAttribute('aria-hidden', open ? 'false' : 'true');
+    };
+
+    var setEyes = function (ex, ey) {
+      supDock.style.setProperty('--dpi-eye-x', ex.toFixed(2) + 'px');
+      supDock.style.setProperty('--dpi-eye-y', ey.toFixed(2) + 'px');
+    };
 
     var clampSupTop = function (px) {
       var minTop = 84;
@@ -1284,27 +1301,32 @@
       }
     }, { passive: true });
 
-    // Cursor-tracking eyes (60fps RAF throttled)
+    // Eye tracking: Desktop cursor (60fps + proximity) + Mobile touch/scroll/idle curiosity
     if (supAvatar && !supReduceMotion) {
       var eyeRaf = 0;
       var lastPtrX = 0;
       var lastPtrY = 0;
+      var resetEyeTimer = null;
 
-      var updateEyes = function () {
-        eyeRaf = 0;
+      var lookAtPoint = function (px, py, checkNear) {
         var rect = supAvatar.getBoundingClientRect();
         if (!rect.width) return;
         var cx = rect.left + rect.width / 2;
         var cy = rect.top + rect.height / 2;
-        var dx = lastPtrX - cx;
-        var dy = lastPtrY - cy;
+        var dx = px - cx;
+        var dy = py - cy;
         var dist = Math.hypot(dx, dy);
         var angle = Math.atan2(dy, dx);
-        var strength = Math.min(1, dist / 150);
-        var ex = Math.cos(angle) * 3.4 * strength;
-        var ey = Math.sin(angle) * 3.2 * strength;
-        supDock.style.setProperty('--dpi-eye-x', ex.toFixed(2) + 'px');
-        supDock.style.setProperty('--dpi-eye-y', ey.toFixed(2) + 'px');
+        var strength = Math.min(1, dist / 140);
+        setEyes(Math.cos(angle) * 3.5 * strength, Math.sin(angle) * 3.2 * strength);
+        if (checkNear) {
+          supDock.classList.toggle('is-near', dist < 165);
+        }
+      };
+
+      var updateEyes = function () {
+        eyeRaf = 0;
+        lookAtPoint(lastPtrX, lastPtrY, true);
       };
 
       window.addEventListener('pointermove', function (e) {
@@ -1317,12 +1339,56 @@
       }, { passive: true });
 
       document.addEventListener('mouseleave', function () {
-        supDock.style.setProperty('--dpi-eye-x', '0px');
-        supDock.style.setProperty('--dpi-eye-y', '0px');
+        supDock.classList.remove('is-near');
+        setEyes(0, 0);
       });
+
+      // Mobile / Touch interactivity: glance toward any tap on screen
+      window.addEventListener('touchstart', function (e) {
+        if (!e.touches || !e.touches.length) return;
+        var t = e.touches[0];
+        lookAtPoint(t.clientX, t.clientY, false);
+        clearTimeout(resetEyeTimer);
+        resetEyeTimer = setTimeout(function () {
+          if (!supDock.classList.contains('is-open')) setEyes(0, 0);
+        }, 1200);
+      }, { passive: true });
+
+      // Mobile / Touch interactivity: glance up/down smoothly as visitor scrolls
+      var lastScrollY = window.scrollY || 0;
+      var scrollEyeTimer = null;
+      window.addEventListener('scroll', function () {
+        if (!isCompactTouchMode()) return;
+        var curY = window.scrollY || 0;
+        var delta = curY - lastScrollY;
+        lastScrollY = curY;
+        if (Math.abs(delta) < 2) return;
+        setEyes(-1.2, delta > 0 ? 2.8 : -2.8);
+        clearTimeout(scrollEyeTimer);
+        scrollEyeTimer = setTimeout(function () {
+          setEyes(0, 0);
+        }, 420);
+      }, { passive: true });
+
+      // Playful idle glance on touch devices when resting
+      setInterval(function () {
+        if (!isCompactTouchMode() || supDock.classList.contains('is-open') || supDock.classList.contains('is-dragging')) return;
+        if (document.hidden) return;
+        var glances = [
+          [-2.6, -1.2],
+          [-2.8, 1.4],
+          [-1.5, -2.2],
+          [0, 0]
+        ];
+        var pick = glances[Math.floor(Math.random() * glances.length)];
+        setEyes(pick[0], pick[1]);
+        setTimeout(function () {
+          if (!supDock.classList.contains('is-open')) setEyes(0, 0);
+        }, 900);
+      }, 5200);
     }
 
-    // Smooth vertical dragging along right edge (preserves click navigation if not dragged)
+    // Smooth vertical dragging along right edge (preserves tap/click if not dragged)
     var dragging = false;
     var movedBeyondThreshold = false;
     var suppressClickUntil = 0;
@@ -1343,9 +1409,11 @@
     window.addEventListener('pointermove', function (e) {
       if (!dragging || e.pointerId !== activePointerId) return;
       var dy = e.clientY - dragStartY;
-      if (!movedBeyondThreshold && Math.abs(dy) > 5) {
+      var threshold = e.pointerType === 'touch' ? 9 : 5;
+      if (!movedBeyondThreshold && Math.abs(dy) > threshold) {
         movedBeyondThreshold = true;
         supDock.classList.add('is-dragging');
+        setSupPopoverOpen(false);
       }
       if (movedBeyondThreshold) {
         var nextTop = clampSupTop(dragStartTop + dy);
@@ -1373,10 +1441,36 @@
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
 
+    // Click behavior: Desktop opens Buy Me a Coffee directly; Mobile toggles interactive coffee card
     supPill.addEventListener('click', function (e) {
       if (Date.now() < suppressClickUntil) {
         e.preventDefault();
         e.stopPropagation();
+        return;
+      }
+      if (isCompactTouchMode()) {
+        e.preventDefault();
+        setSupPopoverOpen(!supDock.classList.contains('is-open'));
+      }
+    });
+
+    if (supCloseBtn) {
+      supCloseBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        setSupPopoverOpen(false);
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      if (supDock.classList.contains('is-open') && !supDock.contains(e.target)) {
+        setSupPopoverOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && supDock.classList.contains('is-open')) {
+        setSupPopoverOpen(false);
       }
     });
   }

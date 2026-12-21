@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.7.4
+Version: 2.7.5
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -1222,13 +1222,17 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 /* ==========================================================================
    Interactive Right-Edge Support Dock (Buy Me a Coffee + Cursor-Tracking Eyes)
    ========================================================================== */
+body.dpi-quiz-running .dpi-support-dock {
+  display: none !important;
+}
 .dpi-support-dock {
   position: fixed;
   right: 0;
   top: 68%;
   transform: translateY(-50%);
   z-index: 85;
-  touch-action: none;
+  display: inline-flex;
+  align-items: center;
   --dpi-eye-x: 0px;
   --dpi-eye-y: 0px;
 }
@@ -1251,22 +1255,169 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   color: #ffffff !important;
   text-decoration: none !important;
   box-shadow: -4px 6px 20px rgba(194, 65, 12, 0.34), 0 2px 6px rgba(15, 23, 42, 0.18);
-  transition: padding-right 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  transition: padding-right 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease, transform 0.2s ease;
   cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 .dark .dpi-support-pill {
   background: linear-gradient(135deg, #b43c12 0%, #ea580c 55%, #9a3412 100%);
   border-color: rgba(254, 215, 170, 0.24);
   box-shadow: -4px 8px 24px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(234, 88, 12, 0.25);
 }
-.dpi-support-pill:hover {
+.dpi-support-pill:hover,
+.dpi-support-dock.is-open .dpi-support-pill {
   padding-right: 14px;
-  box-shadow: -6px 10px 26px rgba(234, 88, 12, 0.44), 0 3px 10px rgba(15, 23, 42, 0.22);
-  filter: brightness(1.05);
+  box-shadow: -6px 10px 26px rgba(234, 88, 12, 0.46), 0 3px 10px rgba(15, 23, 42, 0.22);
+  filter: brightness(1.06);
 }
 .dpi-support-pill:focus-visible {
   outline: 2px solid #fdba74;
   outline-offset: 2px;
+}
+
+/* Interactive Popover Bubble (Desktop hover teaser + Mobile tap card) */
+.dpi-sup-popover {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(8px) scale(0.96);
+  width: 232px;
+  padding: 12px 13px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #fed7aa;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(234, 88, 12, 0.08);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s ease;
+  z-index: 86;
+}
+.dark .dpi-sup-popover {
+  background: #0f172a;
+  border-color: rgba(234, 88, 12, 0.4);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(249, 115, 22, 0.16);
+}
+.dpi-support-dock.is-open .dpi-sup-popover {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(-50%) translateX(0) scale(1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dpi-support-dock:hover:not(.is-dragging) .dpi-sup-popover {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(-50%) translateX(0) scale(1);
+  }
+}
+.dpi-sup-pop-close {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748b;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.dpi-sup-pop-close:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+.dark .dpi-sup-pop-close {
+  color: #94a3b8;
+}
+.dark .dpi-sup-pop-close:hover {
+  background: #1e293b;
+  color: #f8fafc;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dpi-sup-pop-close {
+    display: none;
+  }
+}
+.dpi-sup-pop-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-right: 16px;
+  margin-bottom: 10px;
+}
+.dpi-sup-pop-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex: 0 0 32px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #ea580c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.dark .dpi-sup-pop-ico {
+  background: rgba(234, 88, 12, 0.16);
+  border-color: rgba(249, 115, 22, 0.35);
+  color: #fb923c;
+}
+.dpi-sup-pop-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.dpi-sup-pop-title {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+}
+.dark .dpi-sup-pop-title {
+  color: #f8fafc;
+}
+.dpi-sup-pop-sub {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.25;
+}
+.dark .dpi-sup-pop-sub {
+  color: #94a3b8;
+}
+.dpi-sup-pop-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
+  color: #ffffff !important;
+  text-decoration: none !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.28);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.dpi-sup-pop-cta:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
 }
 
 /* Glowing Tactical Squircle Mascot Avatar with Cursor-Tracking Eyes */
@@ -1282,11 +1433,16 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
 }
-.dpi-support-pill:hover .dpi-sup-avatar {
-  transform: scale(1.06);
-  box-shadow: 0 0 14px rgba(253, 224, 71, 0.72), inset 0 0 5px rgba(255, 255, 255, 0.8);
+.dpi-support-dock.is-near .dpi-sup-avatar {
+  transform: scale(1.05);
+  box-shadow: 0 0 13px rgba(253, 224, 71, 0.65), inset 0 0 5px rgba(255, 255, 255, 0.78);
+}
+.dpi-support-pill:hover .dpi-sup-avatar,
+.dpi-support-dock.is-open .dpi-sup-avatar {
+  transform: scale(1.1) rotate(-4deg);
+  box-shadow: 0 0 16px rgba(253, 224, 71, 0.85), inset 0 0 5px rgba(255, 255, 255, 0.9);
 }
 .dpi-sup-face {
   width: 100%;
@@ -1305,7 +1461,7 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   justify-content: center;
   gap: 4.5px;
   transform: translate3d(var(--dpi-eye-x), var(--dpi-eye-y), 0);
-  transition: transform 55ms linear;
+  transition: transform 80ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 .dpi-sup-eye {
@@ -1315,12 +1471,24 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   background: #ffffff;
   box-shadow: 0 0 5px rgba(255, 255, 255, 0.85);
   transform-origin: center center;
-  animation: dpi-sup-blink 4.8s ease-in-out infinite;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease, height 0.2s ease;
+  animation: dpi-sup-blink 4.6s ease-in-out infinite;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease, height 0.18s ease, width 0.18s ease, border-radius 0.18s ease, border-width 0.18s ease;
 }
-.dpi-support-pill:hover .dpi-sup-eye {
-  background: #fef3c7;
-  box-shadow: 0 0 7px rgba(254, 243, 199, 0.95);
+/* Curious wide eyes when cursor approaches */
+.dpi-support-dock.is-near .dpi-sup-eye {
+  height: 8.2px;
+  box-shadow: 0 0 7px rgba(254, 243, 199, 0.92);
+}
+/* Happy arched smile eyes (^ ^) on hover or mobile tap-open */
+.dpi-support-pill:hover .dpi-sup-eye,
+.dpi-support-dock.is-open .dpi-sup-eye {
+  animation: none;
+  width: 6.2px;
+  height: 4px;
+  background: transparent;
+  border-top: 2.2px solid #fef3c7;
+  border-radius: 999px 999px 0 0;
+  box-shadow: 0 -1px 6px rgba(254, 243, 199, 0.9);
 }
 @keyframes dpi-sup-blink {
   0%, 92%, 100% { transform: scaleY(1); }
@@ -1348,6 +1516,19 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   margin-right: 5px;
   transform: scale(1) rotate(0deg);
 }
+.dpi-support-pill:hover .dpi-sup-steam {
+  animation: dpi-sup-steam-rise 1.2s ease-in-out infinite;
+}
+.dpi-support-pill:hover .dpi-sup-steam:nth-of-type(2) {
+  animation-delay: 0.2s;
+}
+.dpi-support-pill:hover .dpi-sup-steam:nth-of-type(3) {
+  animation-delay: 0.4s;
+}
+@keyframes dpi-sup-steam-rise {
+  0%, 100% { opacity: 0.45; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-1.5px); }
+}
 .dpi-sup-text {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 13px;
@@ -1357,7 +1538,7 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   color: #ffffff;
 }
 
-/* 6-Dot Vertical Drag Handle (exact 2x3 grip) */
+/* 6-Dot Vertical Drag Handle (Desktop only) */
 .dpi-sup-grip {
   display: grid;
   grid-template-columns: repeat(2, 3.5px);
@@ -1384,12 +1565,18 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   background: rgba(255, 255, 255, 0.88);
 }
 
-/* Compact Mobile Mode so it never blocks article text */
+/* Mobile: Compact Face-Only Dock (no label, no drag dots) */
 @media (max-width: 639px) {
-  .dpi-support-pill {
-    height: 38px;
-    padding: 0 7px 0 6px;
-    gap: 6px;
+  .dpi-sup-label-wrap,
+  .dpi-sup-grip {
+    display: none !important;
+  }
+  .dpi-support-pill,
+  .dpi-support-pill:hover,
+  .dpi-support-dock.is-open .dpi-support-pill {
+    height: 36px;
+    padding: 0 5px 0 5px;
+    gap: 0;
   }
   .dpi-sup-avatar {
     width: 26px;
@@ -1398,23 +1585,17 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
     border-radius: 8px;
   }
   .dpi-sup-eye {
-    width: 3.2px;
-    height: 6px;
+    width: 3.4px;
+    height: 6.2px;
   }
-  .dpi-sup-text {
-    font-size: 12px;
+  .dpi-support-pill:hover .dpi-sup-eye,
+  .dpi-support-dock.is-open .dpi-sup-eye {
+    width: 5.2px;
+    height: 3.4px;
   }
-}
-@media (max-width: 479px) {
-  .dpi-sup-label-wrap {
-    display: none;
-  }
-  .dpi-support-pill {
-    padding: 0 6px 0 6px;
-    gap: 4px;
-  }
-  .dpi-sup-grip {
-    padding-left: 2px;
+  .dpi-sup-popover {
+    width: 218px;
+    right: calc(100% + 8px);
   }
 }
 @media print {
@@ -1423,13 +1604,15 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dpi-sup-eye {
+  .dpi-sup-eye,
+  .dpi-sup-steam {
     animation: none !important;
   }
   .dpi-sup-eyes,
   .dpi-sup-coffee,
   .dpi-support-pill,
-  .dpi-sup-avatar {
+  .dpi-sup-avatar,
+  .dpi-sup-popover {
     transition: none !important;
   }
 }

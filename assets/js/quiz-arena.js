@@ -1011,6 +1011,7 @@
     }
 
     function render() {
+      document.body.classList.toggle('dpi-quiz-running', state.view === 'running');
       if (state.view === 'running') renderRunner();
       else if (state.view === 'results') renderResults();
       else renderLobby();
