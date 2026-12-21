@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.7.7
+Version: 2.7.8
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -1297,7 +1297,7 @@ body.dpi-quiz-running .dpi-support-dock {
   align-items: center;
   gap: 8px;
   height: 44px;
-  padding: 0 10px 0 7px;
+  padding: 0 13px 0 7px;
   border-radius: 9999px 0 0 9999px;
   background: linear-gradient(135deg, #c2410c 0%, #ea580c 52%, #b43c12 100%);
   border: 1px solid rgba(255, 255, 255, 0.24);
@@ -1317,7 +1317,7 @@ body.dpi-quiz-running .dpi-support-dock {
 }
 .dpi-support-pill:hover,
 .dpi-support-dock.is-open .dpi-support-pill {
-  padding-right: 14px;
+  padding-right: 17px;
   box-shadow: -6px 10px 26px rgba(234, 88, 12, 0.46), 0 3px 10px rgba(15, 23, 42, 0.22);
   filter: brightness(1.06);
 }
@@ -1587,38 +1587,13 @@ body.dpi-quiz-running .dpi-support-dock {
   line-height: 1;
   color: #ffffff;
 }
-
-/* 6-Dot Vertical Drag Handle (Desktop only) */
-.dpi-sup-grip {
-  display: grid;
-  grid-template-columns: repeat(2, 3.5px);
-  grid-auto-rows: 3.5px;
-  gap: 3px;
-  padding: 5px 2px 5px 4px;
-  margin-left: 1px;
-  cursor: grab;
-  opacity: 0.78;
-  transition: opacity 0.15s ease;
-}
-.dpi-support-pill:hover .dpi-sup-grip {
-  opacity: 1;
-}
-.dpi-support-dock.is-dragging .dpi-sup-grip,
 .dpi-support-dock.is-dragging .dpi-support-pill {
   cursor: grabbing;
 }
-.dpi-sup-grip i {
-  display: block;
-  width: 3.5px;
-  height: 3.5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
-}
 
-/* Mobile: Compact Face-Only Dock (no label, no drag dots) */
+/* Mobile: Compact Face-Only Dock */
 @media (max-width: 639px) {
-  .dpi-sup-label-wrap,
-  .dpi-sup-grip {
+  .dpi-sup-label-wrap {
     display: none !important;
   }
   .dpi-support-pill,

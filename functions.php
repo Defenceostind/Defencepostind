@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.7.7' );
+define( 'DPI_THEME_VERSION', '2.7.8' );
 
 /**
  * Archive Page Query Filters: Category (?dpi_cat=), Sort (?dpi_sort=oldest|views), Keyword (?dpi_q=).
@@ -821,9 +821,6 @@ function defencepostind_render_support_dock() {
 					<line class="dpi-sup-steam" x1="14" x2="14" y1="2" y2="4"/>
 				</svg>
 				<span class="dpi-sup-text"><?php echo esc_html( $cfg['label'] ); ?></span>
-			</span>
-			<span class="dpi-sup-grip" title="<?php esc_attr_e( 'Drag up or down to reposition', 'defencepostind' ); ?>" aria-hidden="true">
-				<i></i><i></i><i></i><i></i><i></i><i></i>
 			</span>
 		</a>
 	</div>
