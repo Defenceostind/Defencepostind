@@ -29,7 +29,7 @@ $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
 	<!-- Focused Distraction-Free Quiz Arena Header -->
 	<header id="defencepost-primary-navbar" class="dpi-qa-header w-full sticky top-0 z-40 bg-white/95 dark:bg-[#0A0E17]/95 backdrop-blur-md border-b border-gray-200 dark:border-neutral-800 shadow-xs transition-colors duration-200">
 		<div class="dpi-qa-header-inner">
-			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-qa-header-brand hover:scale-105 transition-transform" aria-label="<?php esc_attr_e( 'DefencePostInd Home', 'defencepostind' ); ?>">
+			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-qa-header-brand" aria-label="<?php esc_attr_e( 'DefencePostInd Home', 'defencepostind' ); ?>">
 				<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-shield.svg?ver=' . DPI_THEME_VERSION ); ?>" alt="DPI" width="32" height="32" class="w-8 h-8 object-contain shrink-0">
 			</a>
 			<div class="dpi-qa-header-actions">

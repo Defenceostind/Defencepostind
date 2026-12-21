@@ -18,9 +18,7 @@
 .dpi-qa-header-brand {
   display: inline-flex;
   align-items: center;
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
+  flex: 0 0 auto;
 }
 .dpi-qa-header-logo {
   display: block;
