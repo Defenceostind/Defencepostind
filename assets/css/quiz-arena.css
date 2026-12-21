@@ -19,6 +19,10 @@
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  transform: none !important;
+  transition: none !important;
 }
 .dpi-qa-header-logo {
   display: block;
