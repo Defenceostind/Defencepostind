@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $dpi_uri          = get_template_directory_uri();
 $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
+$dpi_quiz_rails   = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'quiz_left', 'quiz_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
 ?>
 <!doctype html>
 <html <?php language_attributes(); ?>>
@@ -28,7 +29,7 @@ $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
 
 	<!-- Focused Distraction-Free Quiz Arena Header -->
 	<header id="defencepost-primary-navbar" class="dpi-qa-header w-full sticky top-0 z-40 bg-white/95 dark:bg-[#0A0E17]/95 backdrop-blur-md border-b border-gray-200 dark:border-neutral-800 shadow-xs transition-colors duration-200">
-		<div class="dpi-qa-header-inner">
+		<div class="dpi-qa-header-inner<?php echo $dpi_quiz_rails['has_rails'] ? ' has-ad-rails' : ''; ?>">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-qa-header-brand" aria-label="<?php esc_attr_e( 'DefencePostInd Home', 'defencepostind' ); ?>">
 				<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-shield.svg?ver=' . DPI_THEME_VERSION ); ?>" alt="DPI" width="32" height="32" class="w-8 h-8 object-contain shrink-0">
 			</a>
@@ -59,9 +60,6 @@ $dpi_quiz_payload = defencepostind_get_quizzes_payload( 0 );
 		</div>
 	</header>
 
-	<?php
-	$dpi_quiz_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'quiz_left', 'quiz_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
-	?>
 	<main class="dpi-qa-page-layout<?php echo $dpi_quiz_rails['has_rails'] ? ' has-ad-rails' : ''; ?> flex-1 w-full">
 		<?php if ( $dpi_quiz_rails['has_rails'] ) : ?>
 			<aside class="dpi-qa-ad-rail dpi-qa-ad-rail-left" aria-label="<?php esc_attr_e( 'Left Advertisement Rail', 'defencepostind' ); ?>">
