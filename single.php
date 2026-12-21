@@ -19,6 +19,8 @@ get_header();
 </div>
 
 <main class="dpi-single-layout flex-1 w-full">
+	<!-- Sleek Top Reading Progress Bar -->
+	<div id="dpi-read-progress" class="dpi-read-progress" aria-hidden="true"><div id="dpi-read-progress-fill" class="dpi-read-progress-fill"></div></div>
 	<?php
 	while ( have_posts() ) :
 		the_post();
@@ -170,6 +172,19 @@ get_header();
 							</a>
 						</div>
 
+						<!-- Collapsible Auto Table of Contents (shown automatically by JS when article has 3+ headings) -->
+						<details id="dpi-article-toc" class="dpi-article-toc hidden">
+							<summary class="dpi-toc-summary">
+								<span class="dpi-toc-title">
+									<?php echo defencepostind_icon( 'list', 'w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0' ); ?>
+									<span><?php esc_html_e( 'In This Dossier', 'defencepostind' ); ?></span>
+									<span id="dpi-toc-count" class="dpi-toc-count"></span>
+								</span>
+								<?php echo defencepostind_icon( 'chev-right', 'w-4 h-4 dpi-toc-chev' ); ?>
+							</summary>
+							<ol id="dpi-toc-list" class="dpi-toc-list"></ol>
+						</details>
+
 						<!-- Main WordPress Content (supports Gutenberg, Quizzes, Shortcodes, Embeds) -->
 						<div id="dpi-article-body" data-font-size="base" class="dpi-prose text-neutral-800 dark:text-neutral-200 font-sans">
 							<?php
@@ -218,6 +233,31 @@ get_header();
 								</p>
 							</div>
 						</div>
+
+						<!-- Previous / Next Dispatch Navigation -->
+						<?php
+						$dpi_prev_post = get_previous_post();
+						$dpi_next_post = get_next_post();
+						if ( $dpi_prev_post || $dpi_next_post ) :
+							?>
+							<nav class="dpi-post-nav" aria-label="<?php esc_attr_e( 'Dispatch Navigation', 'defencepostind' ); ?>">
+								<?php if ( $dpi_prev_post ) : ?>
+									<a href="<?php echo esc_url( get_permalink( $dpi_prev_post->ID ) ); ?>" class="dpi-post-nav-card is-prev">
+										<span class="dpi-post-nav-kicker">&larr; <?php esc_html_e( 'Previous Dispatch', 'defencepostind' ); ?></span>
+										<span class="dpi-post-nav-title"><?php echo esc_html( get_the_title( $dpi_prev_post->ID ) ); ?></span>
+									</a>
+								<?php else : ?>
+									<div class="dpi-post-nav-spacer" aria-hidden="true"></div>
+								<?php endif; ?>
+
+								<?php if ( $dpi_next_post ) : ?>
+									<a href="<?php echo esc_url( get_permalink( $dpi_next_post->ID ) ); ?>" class="dpi-post-nav-card is-next">
+										<span class="dpi-post-nav-kicker"><?php esc_html_e( 'Next Dispatch', 'defencepostind' ); ?> &rarr;</span>
+										<span class="dpi-post-nav-title"><?php echo esc_html( get_the_title( $dpi_next_post->ID ) ); ?></span>
+									</a>
+								<?php endif; ?>
+							</nav>
+						<?php endif; ?>
 
 						<!-- Native WordPress Comments -->
 						<?php

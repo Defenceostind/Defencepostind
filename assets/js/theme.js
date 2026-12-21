@@ -1782,4 +1782,54 @@
         });
     });
   }
+
+  // 18. Single Article Reading Progress Bar & Auto Table of Contents ("In This Dossier")
+  var progFill = document.getElementById('dpi-read-progress-fill');
+  var artBodyForRead = document.getElementById('dpi-article-body');
+  if (progFill && artBodyForRead) {
+    var progRaf = 0;
+    var updateReadProgress = function () {
+      progRaf = 0;
+      var rect = artBodyForRead.getBoundingClientRect();
+      var total = Math.max(1, rect.height - window.innerHeight * 0.45);
+      var scrolled = Math.max(0, (window.innerHeight * 0.25) - rect.top);
+      var pct = Math.max(0, Math.min(1, scrolled / total));
+      progFill.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+    };
+    window.addEventListener('scroll', function () {
+      if (!progRaf) progRaf = window.requestAnimationFrame(updateReadProgress);
+    }, { passive: true });
+    window.addEventListener('resize', updateReadProgress, { passive: true });
+    updateReadProgress();
+  }
+
+  var tocBox = document.getElementById('dpi-article-toc');
+  var tocList = document.getElementById('dpi-toc-list');
+  var tocCount = document.getElementById('dpi-toc-count');
+  if (tocBox && tocList && artBodyForRead) {
+    var headings = artBodyForRead.querySelectorAll('h2, h3');
+    if (headings.length >= 3) {
+      var usedIds = {};
+      var itemsHtml = '';
+      var validCount = 0;
+      headings.forEach(function (h, i) {
+        var text = (h.textContent || '').trim();
+        if (!text) return;
+        var slug = h.id || ('sec-' + text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('heading-' + (i + 1)));
+        if (usedIds[slug]) {
+          slug += '-' + (i + 1);
+        }
+        usedIds[slug] = true;
+        h.id = slug;
+        var cls = h.tagName === 'H3' ? ' class="is-sub"' : '';
+        itemsHtml += '<li' + cls + '><a href="#' + escHtml(slug) + '">' + escHtml(text) + '</a></li>';
+        validCount++;
+      });
+      if (validCount >= 3) {
+        tocList.innerHTML = itemsHtml;
+        if (tocCount) tocCount.textContent = validCount + ' sections';
+        tocBox.classList.remove('hidden');
+      }
+    }
+  }
 })();

@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.9.5
+Version: 2.10.0
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -2302,4 +2302,306 @@ body.dpi-quiz-running .dpi-support-dock {
   background-color: #0ea5e9 !important;
   border-color: #0ea5e9 !important;
   color: #ffffff !important;
+}
+
+/* ==========================================================================
+   Single Article Reading Enhancements: Progress Bar, Auto TOC & Prev/Next
+   ========================================================================== */
+.dpi-read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(234, 88, 12, 0.12);
+  z-index: 65;
+  pointer-events: none;
+}
+.admin-bar .dpi-read-progress {
+  top: 32px;
+}
+@media (max-width: 782px) {
+  .admin-bar .dpi-read-progress {
+    top: 46px;
+  }
+}
+@media (max-width: 600px) {
+  .admin-bar .dpi-read-progress {
+    top: 0;
+  }
+}
+.dpi-read-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #c2410c 0%, #f97316 65%, #fbbf24 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+  box-shadow: 0 0 8px rgba(249, 115, 22, 0.55);
+}
+
+/* Collapsible Auto Table of Contents */
+.dpi-article-toc {
+  margin: 0 0 1.4rem;
+  border-radius: 0.95rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+}
+.dark .dpi-article-toc {
+  background: #0d131f;
+  border-color: #1e293b;
+}
+.dpi-toc-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.72rem 1rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.dpi-toc-summary::-webkit-details-marker {
+  display: none;
+}
+.dpi-toc-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: 0.01em;
+}
+.dark .dpi-toc-title {
+  color: #f8fafc;
+}
+.dpi-toc-count {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #c2410c;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+}
+.dark .dpi-toc-count {
+  color: #fb923c;
+  background: rgba(234, 88, 12, 0.15);
+  border-color: rgba(249, 115, 22, 0.34);
+}
+.dpi-toc-chev {
+  color: #64748b;
+  transition: transform 0.2s ease;
+}
+.dpi-article-toc[open] .dpi-toc-chev {
+  transform: rotate(90deg);
+}
+.dpi-toc-list {
+  margin: 0;
+  padding: 0.25rem 1rem 0.9rem 1.35rem;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  list-style: decimal;
+}
+.dark .dpi-toc-list {
+  border-top-color: #1e293b;
+}
+.dpi-toc-list li {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #64748b;
+}
+.dpi-toc-list li.is-sub {
+  margin-left: 1rem;
+  list-style: disc;
+  font-size: 0.76rem;
+}
+.dpi-toc-list a {
+  color: #334155;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+.dpi-toc-list a:hover {
+  color: #ea580c;
+}
+.dark .dpi-toc-list a {
+  color: #cbd5e1;
+}
+.dark .dpi-toc-list a:hover {
+  color: #fb923c;
+}
+#dpi-article-body h2,
+#dpi-article-body h3 {
+  scroll-margin-top: 84px;
+}
+
+/* Previous / Next Dispatch Navigation */
+.dpi-post-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 1.75rem 0;
+}
+@media (max-width: 639px) {
+  .dpi-post-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dpi-post-nav-spacer {
+    display: none;
+  }
+}
+.dpi-post-nav-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: 0.95rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  text-decoration: none !important;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+.dpi-post-nav-card.is-next {
+  text-align: right;
+}
+.dpi-post-nav-card:hover {
+  border-color: #ea580c;
+  background: #fff7ed;
+  transform: translateY(-1px);
+}
+.dark .dpi-post-nav-card {
+  background: #0d131f;
+  border-color: #1e293b;
+}
+.dark .dpi-post-nav-card:hover {
+  border-color: #f97316;
+  background: rgba(234, 88, 12, 0.1);
+}
+.dpi-post-nav-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ea580c;
+}
+.dark .dpi-post-nav-kicker {
+  color: #fb923c;
+}
+.dpi-post-nav-title {
+  font-family: 'Merriweather', Georgia, serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.38;
+  color: #0f172a;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dark .dpi-post-nav-title {
+  color: #f8fafc;
+}
+
+/* Compact Search Results Header Bar & 404 Desk Pills */
+.dpi-search-bar-card {
+  border-radius: 0.875rem;
+  padding: 0.7rem 0.95rem;
+}
+.dpi-search-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+.dpi-search-inline-form {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 0 1 320px;
+  min-width: 220px;
+}
+@media (max-width: 639px) {
+  .dpi-search-inline-form {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+.dpi-search-inline-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  padding: 0 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 0.8rem;
+}
+.dpi-search-inline-input:focus {
+  outline: none;
+  border-color: #ea580c;
+}
+.dark .dpi-search-inline-input {
+  background: #111827;
+  border-color: #334155;
+  color: #f8fafc;
+}
+.dpi-search-inline-btn {
+  height: 36px;
+  padding: 0 0.95rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: #ea580c;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+.dpi-search-inline-btn:hover {
+  background: #c2410c;
+}
+.dpi-404-desks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  max-width: 580px;
+  margin: 0 auto;
+}
+.dpi-404-desk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.72rem;
+  border-radius: 0.65rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155 !important;
+  text-decoration: none !important;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.dpi-404-desk-pill:hover {
+  border-color: #ea580c;
+  color: #c2410c !important;
+  background: #fff7ed;
+}
+.dark .dpi-404-desk-pill {
+  background: #111827;
+  border-color: #1e293b;
+  color: #cbd5e1 !important;
+}
+.dark .dpi-404-desk-pill:hover {
+  border-color: #f97316;
+  color: #fb923c !important;
+  background: rgba(234, 88, 12, 0.12);
 }
