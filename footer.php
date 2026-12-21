@@ -22,8 +22,8 @@ $dpi_recent    = get_posts(
 		'posts_per_page' => 3,
 	)
 );
-$about_page   = get_page_by_path( 'about' );
-$contact_page = get_page_by_path( 'contact' );
+$about_page   = get_page_by_path( 'about' ) ?: get_page_by_path( 'about-us' );
+$contact_page = get_page_by_path( 'contact' ) ?: get_page_by_path( 'contact-us' );
 ?>
 
 	<!-- 4-Column Rich Footer (exact Footer.tsx) -->
@@ -110,9 +110,9 @@ $contact_page = get_page_by_path( 'contact' );
 								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'info', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'About DefencePostInd', 'defencepostind' ); ?></span></span>
 								<?php echo defencepostind_icon( 'chev-right', 'w-3.5 h-3.5 text-neutral-400' ); ?>
 							</a>
-							<a href="<?php echo esc_url( $contact_page ? get_permalink( $contact_page ) : home_url( '/' ) ); ?>" class="group flex items-center justify-between py-2 px-2.5 rounded-lg text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-neutral-900 transition-all">
-								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'send', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Confidential Strategic Tips', 'defencepostind' ); ?></span></span>
-								<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60">Encrypted</span>
+							<a href="<?php echo esc_url( $contact_page ? get_permalink( $contact_page ) : home_url( '/contact/' ) ); ?>" class="group flex items-center justify-between py-2 px-2.5 rounded-lg text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-neutral-900 transition-all">
+								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'send', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Contact Us', 'defencepostind' ); ?></span></span>
+								<?php echo defencepostind_icon( 'chev-right', 'w-3.5 h-3.5 text-neutral-400' ); ?>
 							</a>
 							<a href="#dpi-newsletter-card" class="group flex items-center justify-between py-2 px-2.5 rounded-lg text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-neutral-900 transition-all">
 								<span class="flex items-center gap-2.5"><?php echo defencepostind_icon( 'mail', 'w-3.5 h-3.5 text-neutral-500 group-hover:text-orange-600' ); ?><span class="font-medium"><?php esc_html_e( 'Morning 06:00 Dispatch', 'defencepostind' ); ?></span></span>
