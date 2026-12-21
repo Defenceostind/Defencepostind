@@ -97,11 +97,37 @@ function defencepostind_rank_math_json_ld_enhance( $data ) {
 add_filter( 'rank_math/json_ld', 'defencepostind_rank_math_json_ld_enhance', 99 );
 
 /**
+ * Check whether Rank Math SEO's frontend & modules are actually initialized and active.
+ * (Rank Math defines the RankMath class even before the user finishes its setup wizard.)
+ *
+ * @return bool
+ */
+function defencepostind_rank_math_is_active_on_frontend() {
+	return class_exists( '\RankMath\Helper' ) && method_exists( '\RankMath\Helper', 'is_plugin_ready' ) && \RankMath\Helper::is_plugin_ready();
+}
+
+/**
+ * Ensure /sitemap_index.xml never returns 404 when Rank Math's sitemap module is not yet active:
+ * redirect cleanly to WordPress core's native /wp-sitemap.xml (HTTP 302 so Rank Math can take over seamlessly).
+ */
+function defencepostind_sitemap_index_fallback() {
+	if ( is_admin() || defencepostind_rank_math_is_active_on_frontend() ) {
+		return;
+	}
+	$req = isset( $_SERVER['REQUEST_URI'] ) ? strtok( (string) wp_unslash( $_SERVER['REQUEST_URI'] ), '?' ) : '';
+	if ( '/sitemap_index.xml' === $req ) {
+		wp_safe_redirect( home_url( '/wp-sitemap.xml' ), 302 );
+		exit;
+	}
+}
+add_action( 'template_redirect', 'defencepostind_sitemap_index_fallback', 1 );
+
+/**
  * Clean theme fallback OpenGraph, Twitter Card & NewsArticle JSON-LD
- * ONLY runs if Rank Math SEO is not active (zero duplicate tags).
+ * ONLY runs when Rank Math SEO frontend is not active (zero duplicate tags).
  */
 function defencepostind_fallback_seo_meta_tags() {
-	if ( class_exists( 'RankMath' ) || is_admin() || is_feed() ) {
+	if ( defencepostind_rank_math_is_active_on_frontend() || is_admin() || is_feed() ) {
 		return;
 	}
 
