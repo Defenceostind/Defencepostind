@@ -125,7 +125,7 @@ $dpi_has_active_filters = ( '' !== $dpi_active_q || 'newest' !== $dpi_active_sor
 
 	<!-- Focused Distraction-Free Archive Header (matches main sticky navbar 56px height) -->
 	<header id="defencepost-primary-navbar" class="dpi-focus-header w-full sticky top-0 z-40 bg-white/95 dark:bg-[#0A0E17]/95 backdrop-blur-md border-b border-gray-200 dark:border-neutral-800 shadow-xs transition-colors duration-200">
-		<div class="dpi-focus-header-inner<?php echo $dpi_rails['has_rails'] ? ' has-ad-rails' : ''; ?>">
+		<div class="dpi-focus-header-inner">
 			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="dpi-focus-header-brand" aria-label="<?php esc_attr_e( 'DefencePostInd Home', 'defencepostind' ); ?>">
 				<img src="<?php echo esc_url( $dpi_uri . '/assets/images/logos/defencepost-logo-shield.svg?ver=' . DPI_THEME_VERSION ); ?>" alt="DPI" width="32" height="32" class="w-8 h-8 object-contain shrink-0">
 			</a>

@@ -68,7 +68,7 @@ function defencepostind_ads_registry() {
 		),
 		'article_left'       => array(
 			'label'      => __( 'Articles & Inner Pages — Left Skyscraper', 'defencepostind' ),
-			'size'       => '220 × 600',
+			'size'       => '160 × 600',
 			'location'   => __( 'Posts, Archives, Search & Pages Left Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'article-left-ad',
 			'default_ph' => 1,
@@ -77,7 +77,7 @@ function defencepostind_ads_registry() {
 		),
 		'article_right'      => array(
 			'label'      => __( 'Articles & Inner Pages — Right Skyscraper', 'defencepostind' ),
-			'size'       => '220 × 600',
+			'size'       => '160 × 600',
 			'location'   => __( 'Posts, Archives, Search & Pages Right Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'article-right-ad',
 			'default_ph' => 1,
@@ -86,7 +86,7 @@ function defencepostind_ads_registry() {
 		),
 		'quiz_left'          => array(
 			'label'      => __( 'Quiz Arena — Left Skyscraper', 'defencepostind' ),
-			'size'       => '220 × 600',
+			'size'       => '160 × 600',
 			'location'   => __( '/quizzes/ Left Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'quiz-left-ad',
 			'default_ph' => 0,
@@ -95,7 +95,7 @@ function defencepostind_ads_registry() {
 		),
 		'quiz_right'         => array(
 			'label'      => __( 'Quiz Arena — Right Skyscraper', 'defencepostind' ),
-			'size'       => '220 × 600',
+			'size'       => '160 × 600',
 			'location'   => __( '/quizzes/ Right Sticky Rail (Desktop)', 'defencepostind' ),
 			'sidebar_id' => 'quiz-right-ad',
 			'default_ph' => 0,

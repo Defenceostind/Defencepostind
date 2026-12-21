@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.10.2
+Version: 2.11.0
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -655,10 +655,10 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   text-align: center;
 }
 
-/* Centered Inner Page Layout — aligns pixel-for-pixel (1216px) with Header/Navbar when no rails, or flanks with 220px Sticky Ad Rails */
+/* Centered Inner Page Layout — unified 1280px (1216px inner) container matching Header & Footer pixel-for-pixel */
 .dpi-single-layout {
   width: 100%;
-  max-width: 1580px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 1.5rem 1rem 0.5rem;
   box-sizing: border-box;
@@ -687,9 +687,8 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 @media (min-width: 1120px) {
   .dpi-single-grid.has-ad-rails {
     display: grid;
-    grid-template-columns: 185px minmax(0, 1020px) 185px;
-    justify-content: center;
-    gap: 1.25rem;
+    grid-template-columns: 180px minmax(0, 1fr) 180px;
+    gap: 1rem;
     align-items: start;
   }
   .dpi-single-grid.has-ad-rails .dpi-single-center {
@@ -701,12 +700,6 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
     position: sticky;
     top: 5.5rem;
     min-height: 1px;
-  }
-}
-@media (min-width: 1360px) {
-  .dpi-single-grid.has-ad-rails {
-    grid-template-columns: 220px minmax(0, 1020px) 220px;
-    gap: 1.5rem;
   }
 }
 
@@ -944,16 +937,6 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 @media (min-width: 1024px) {
   .dpi-focus-header-inner {
     padding: 0 32px;
-  }
-}
-@media (min-width: 1120px) {
-  .dpi-focus-header-inner.has-ad-rails {
-    max-width: 1494px;
-  }
-}
-@media (min-width: 1360px) {
-  .dpi-focus-header-inner.has-ad-rails {
-    max-width: 1572px;
   }
 }
 
@@ -1296,8 +1279,8 @@ body.dpi-quiz-running .dpi-support-dock {
   --dpi-eye-x: 0px;
   --dpi-eye-y: 0px;
 }
-/* AdSense-safe parking: when a Right Skyscraper Ad Rail is visible on desktop, keep mascot cleanly below it */
-@media (min-width: 1120px) {
+/* AdSense-safe parking on narrower desktop viewports (1120px-1380px) where 1216px rails sit near browser edge */
+@media (min-width: 1120px) and (max-width: 1380px) {
   .dpi-support-dock.dpi-dock-rail-safe {
     top: auto !important;
     bottom: 18px;
