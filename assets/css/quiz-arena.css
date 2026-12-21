@@ -185,12 +185,18 @@
   display: none;
 }
 @media (min-width: 1120px) {
+  .dpi-qa-header-inner.has-ad-rails {
+    max-width: 1494px;
+  }
   .dpi-qa-page-layout.has-ad-rails {
     display: grid;
     grid-template-columns: 185px minmax(0, 1020px) 185px;
     justify-content: center;
     gap: 1.25rem;
     align-items: start;
+  }
+  body.dpi-quiz-running .dpi-qa-page-layout.has-ad-rails {
+    grid-template-columns: 230px minmax(0, 930px) 230px;
   }
   .dpi-qa-page-layout.has-ad-rails .dpi-qa-center-col {
     max-width: 100%;
@@ -204,8 +210,15 @@
   }
 }
 @media (min-width: 1360px) {
+  .dpi-qa-header-inner.has-ad-rails {
+    max-width: 1572px;
+  }
   .dpi-qa-page-layout.has-ad-rails {
     grid-template-columns: 220px minmax(0, 1020px) 220px;
+    gap: 1.5rem;
+  }
+  body.dpi-quiz-running .dpi-qa-page-layout.has-ad-rails {
+    grid-template-columns: 280px minmax(0, 900px) 280px;
     gap: 1.5rem;
   }
 }
@@ -871,6 +884,9 @@
 .dpi-qa-runner {
   max-width: 1020px;
   margin: 0 auto;
+}
+.dpi-qa-page-layout.has-ad-rails .dpi-qa-runner {
+  max-width: 100%;
 }
 .dpi-qa-hud {
   background: var(--qa-bg);

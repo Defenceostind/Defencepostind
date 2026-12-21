@@ -1285,8 +1285,8 @@
     };
 
     var syncSupRailSafe = function () {
-      var rightRail = document.querySelector('.has-ad-rails .dpi-single-ad-rail:last-child, .has-ad-rails .dpi-qa-ad-rail-right');
-      var railVisible = !!(rightRail && window.innerWidth >= 1340 && rightRail.offsetParent !== null);
+      var railContainer = document.querySelector('.dpi-single-grid.has-ad-rails, .dpi-qa-page-layout.has-ad-rails');
+      var railVisible = !!(railContainer && window.innerWidth >= 1120);
       supDock.classList.toggle('dpi-dock-rail-safe', railVisible);
       return railVisible;
     };
