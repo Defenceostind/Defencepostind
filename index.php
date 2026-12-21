@@ -61,15 +61,15 @@ if ( get_theme_mod( 'dpi_hero_show', 1 ) && ( is_home() || is_front_page() ) && 
 							</div>
 
 							<!-- Top Bar Header inside Bento Hero -->
-							<div class="relative z-20 p-3.5 sm:p-5 pr-28 sm:pr-36 flex items-center justify-between gap-2">
+							<div class="dpi-hero-top-bar relative z-20 p-3.5 sm:p-5 flex items-center justify-between gap-2">
 								<div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
 									<span class="bg-orange-600 text-white px-2 sm:px-2.5 py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest rounded-md shadow-sm flex items-center gap-1">
 										<?php echo defencepostind_icon( 'shield', 'w-3 h-3' ); ?>
-										<span class="hidden xs:inline"><?php echo esc_html( $dpi_hero_badge ); ?></span>
-										<span class="xs:hidden"><?php esc_html_e( 'Featured', 'defencepostind' ); ?></span>
+										<span class="hidden sm:inline"><?php echo esc_html( $dpi_hero_badge ); ?></span>
+										<span class="sm:hidden"><?php esc_html_e( 'Featured', 'defencepostind' ); ?></span>
 									</span>
 									<?php if ( 0 === $idx || has_tag( 'breaking', $hpost->ID ) ) : ?>
-										<span class="bg-amber-400 text-neutral-950 px-2 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest rounded-md flex items-center gap-1 shadow-sm animate-pulse">
+										<span class="bg-amber-400 text-neutral-950 px-2 py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest rounded-md flex items-center gap-1 shadow-sm animate-pulse">
 											<?php echo defencepostind_icon( 'flame', 'w-3 h-3' ); ?>
 											<span><?php esc_html_e( 'Breaking', 'defencepostind' ); ?></span>
 										</span>
@@ -132,10 +132,10 @@ if ( get_theme_mod( 'dpi_hero_show', 1 ) && ( is_home() || is_front_page() ) && 
 					<?php endforeach; ?>
 
 					<?php if ( count( $hero_posts ) > 1 ) : ?>
-						<div class="absolute top-3 sm:top-4 right-3 sm:right-5 z-30 flex items-center gap-1 sm:gap-1.5">
-							<div class="flex items-center gap-0.5 mr-0.5">
+						<div class="dpi-hero-controls absolute top-3 sm:top-4 right-3 sm:right-5 z-30 flex items-center gap-1 sm:gap-1.5">
+							<div class="dpi-hero-dots flex items-center gap-0.5 mr-0.5">
 								<?php foreach ( $hero_posts as $dot_i => $_ ) : ?>
-									<button type="button" data-hero-dot="<?php echo esc_attr( (string) $dot_i ); ?>" aria-label="<?php echo esc_attr( 'Go to slide ' . ( $dot_i + 1 ) ); ?>" class="dpi-hero-dot min-w-[24px] min-h-[24px] flex items-center justify-center cursor-pointer">
+									<button type="button" data-hero-dot="<?php echo esc_attr( (string) $dot_i ); ?>" aria-label="<?php echo esc_attr( 'Go to slide ' . ( $dot_i + 1 ) ); ?>" class="dpi-hero-dot flex items-center justify-center cursor-pointer">
 										<span class="dpi-hero-dot-pill h-1.5 rounded-full transition-all duration-300 <?php echo 0 === $dot_i ? 'w-4 sm:w-5 bg-orange-500' : 'w-1.5 sm:w-2 bg-white/50 hover:bg-white/80'; ?>"></span>
 									</button>
 								<?php endforeach; ?>
