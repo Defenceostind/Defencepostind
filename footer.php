@@ -26,14 +26,15 @@ $about_page   = get_page_by_path( 'about' ) ?: get_page_by_path( 'about-us' );
 $contact_page = get_page_by_path( 'contact' ) ?: get_page_by_path( 'contact-us' );
 $privacy_page = get_page_by_path( 'privacy-policy' );
 $privacy_url  = function_exists( 'get_privacy_policy_url' ) && get_privacy_policy_url() ? get_privacy_policy_url() : ( $privacy_page ? get_permalink( $privacy_page ) : home_url( '/privacy-policy/' ) );
-$terms_page   = get_page_by_path( 'terms-and-conditions' ) ?: get_page_by_path( 'terms' );
-$terms_url    = $terms_page ? get_permalink( $terms_page ) : home_url( '/terms-and-conditions/' );
+$terms_page             = get_page_by_path( 'terms-and-conditions' ) ?: get_page_by_path( 'terms' );
+$terms_url              = $terms_page ? get_permalink( $terms_page ) : home_url( '/terms-and-conditions/' );
+$dpi_footer_focus_rails = ! empty( $GLOBALS['dpi_focus_has_rails'] );
 ?>
 
 	<!-- 4-Column Rich Footer (exact Footer.tsx) -->
-	<footer id="defencepost-footer" class="bg-slate-50 dark:bg-[#0A0E17] text-neutral-700 dark:text-neutral-300 border-t border-gray-200 dark:border-neutral-800 transition-colors duration-200 mt-2">
-		<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-5">
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8">
+	<footer id="defencepost-footer" class="<?php echo $dpi_footer_focus_rails ? 'dpi-footer-focus-rails ' : ''; ?>bg-slate-50 dark:bg-[#0A0E17] text-neutral-700 dark:text-neutral-300 border-t border-gray-200 dark:border-neutral-800 transition-colors duration-200 mt-2">
+		<div class="dpi-footer-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-5">
+			<div class="dpi-footer-cols grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8">
 
 				<!-- Column 1: Brand & Mission -->
 				<div class="lg:col-span-3 flex flex-col gap-4">
@@ -166,7 +167,7 @@ $terms_url    = $terms_page ? get_permalink( $terms_page ) : home_url( '/terms-a
 
 		<!-- Bottom Legal Bar -->
 		<div class="border-t border-gray-200 dark:border-neutral-900 bg-slate-100 dark:bg-black/60 py-4 sm:py-5 text-[11px] sm:text-xs text-neutral-600 dark:text-neutral-400">
-			<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 text-center md:text-left">
+			<div class="dpi-footer-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 text-center md:text-left">
 				<div class="flex flex-col sm:flex-row flex-wrap items-center justify-center md:justify-start gap-x-1.5 gap-y-0.5 leading-relaxed">
 					<span class="font-semibold text-neutral-700 dark:text-neutral-300">&copy; <?php echo esc_html( wp_date( 'Y' ) ); ?> <?php bloginfo( 'name' ); ?> (DPI).</span>
 				</div>
