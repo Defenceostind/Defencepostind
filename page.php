@@ -12,9 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$dpi_uri                        = get_template_directory_uri();
-$dpi_rails                      = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'page_left', 'page_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
-$GLOBALS['dpi_focus_has_rails'] = ! empty( $dpi_rails['has_rails'] );
+$dpi_uri   = get_template_directory_uri();
+$dpi_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_get_rail_ads( 'page_left', 'page_right' ) : array( 'left' => '', 'right' => '', 'has_rails' => false );
 ?>
 <!doctype html>
 <html <?php language_attributes(); ?>>
