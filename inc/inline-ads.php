@@ -167,7 +167,7 @@ function defencepostind_register_inline_ad_block() {
 			'attributes'      => array(
 				'mode'         => array(
 					'type'    => 'string',
-					'default' => 'shared',
+					'default' => 'dedicated',
 				),
 				'slotId'       => array(
 					'type'    => 'string',
@@ -482,6 +482,44 @@ function defencepostind_sync_post_inline_ads( $post_id, $post ) {
 	}
 }
 add_action( 'save_post', 'defencepostind_sync_post_inline_ads', 20, 2 );
+
+/**
+ * Also run sync on Gutenberg REST API saves/updates for posts & pages.
+ *
+ * @param WP_Post $post Post object.
+ */
+function defencepostind_rest_sync_inline_ads( $post ) {
+	if ( $post instanceof WP_Post ) {
+		defencepostind_sync_post_inline_ads( $post->ID, $post );
+	}
+}
+add_action( 'rest_after_insert_post', 'defencepostind_rest_sync_inline_ads', 20, 1 );
+add_action( 'rest_after_insert_page', 'defencepostind_rest_sync_inline_ads', 20, 1 );
+
+/**
+ * On-demand rescan of all posts & pages from Dashboard ("Rescan Posts Now").
+ */
+function defencepostind_handle_rescan_inline_ads() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_rescan_inline_ads' );
+
+	$posts = get_posts(
+		array(
+			'post_type'      => array( 'post', 'page' ),
+			'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+			'posts_per_page' => 500,
+		)
+	);
+	foreach ( $posts as $p ) {
+		defencepostind_sync_post_inline_ads( $p->ID, $p );
+	}
+	do_action( 'litespeed_purge_all' );
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=ads_saved#dpi-ops-ads' ) );
+	exit;
+}
+add_action( 'admin_post_dpi_rescan_inline_ads', 'defencepostind_handle_rescan_inline_ads' );
 
 /**
  * Remove dedicated inline ad slots when a post is trashed or permanently deleted.

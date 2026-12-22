@@ -78,7 +78,7 @@
       reusable: true
     },
     attributes: {
-      mode: { type: 'string', default: 'shared' },
+      mode: { type: 'string', default: 'dedicated' },
       slotId: { type: 'string', default: '' },
       label: { type: 'string', default: '' },
       preset: { type: 'string', default: 'fluid' },
@@ -337,8 +337,8 @@
           'span',
           { style: { fontSize: '10.5px', color: '#64748b' } },
           isDedicated
-            ? __('Auto-syncs to Dashboard → Ads & Monetization (ID: ', 'defencepostind') + (attrs.slotId || 'auto') + ')'
-            : __('Drag right/bottom edges to resize • Adapts to phones, tablets & foldables.', 'defencepostind')
+            ? __('Click Save Draft / Update to show in Dashboard → Ads & Monetization (ID: ', 'defencepostind') + (attrs.slotId || 'auto') + ')'
+            : __('Uses Shared “Mid-Article Inline Banner” in Dashboard • Drag edges to resize.', 'defencepostind')
         )
       );
 

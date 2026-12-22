@@ -2872,7 +2872,10 @@ function defencepostind_render_command_dashboard() {
 										<strong style="font-size:13px;color:#0f172a;"><?php esc_html_e( 'Post-Embedded Dedicated Ad Slots (Auto-Synced)', 'defencepostind' ); ?></strong>
 										<p style="margin:2px 0 0;font-size:11.5px;color:#64748b;"><?php esc_html_e( 'Automatically populated whenever an author inserts a “DPI Ad Space” block (Dedicated mode) or [dpi_ad mode="dedicated"] shortcode in any post. Removing it from the post removes it here.', 'defencepostind' ); ?></p>
 									</div>
-									<span class="dpi-qa-flag <?php echo ! empty( $inline_ads_all ) ? 'is-amber' : 'is-slate'; ?>"><?php echo esc_html( sprintf( __( '%d Slot(s)', 'defencepostind' ), count( $inline_ads_all ) ) ); ?></span>
+									<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+										<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=dpi_rescan_inline_ads' ), 'dpi_rescan_inline_ads' ) ); ?>" class="button button-small"><?php esc_html_e( 'Rescan Posts', 'defencepostind' ); ?></a>
+										<span class="dpi-qa-flag <?php echo ! empty( $inline_ads_all ) ? 'is-amber' : 'is-slate'; ?>"><?php echo esc_html( sprintf( __( '%d Slot(s)', 'defencepostind' ), count( $inline_ads_all ) ) ); ?></span>
+									</div>
 								</div>
 
 								<?php if ( empty( $inline_ads_all ) ) : ?>
