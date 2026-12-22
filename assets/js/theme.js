@@ -1774,24 +1774,42 @@
       }
     });
 
-    // Subtle deep-read cheer once per session when visitor finishes reading an article (>85% scroll)
+    // End-of-article reading cheer (fires once PER article, even if mascot took a reading nap)
     var articleBodyEl = document.getElementById('dpi-article-body');
-    if (articleBodyEl && getSess(CHEER_KEY) !== '1') {
-      var readCheerFired = false;
-      window.addEventListener('scroll', function () {
-        if (readCheerFired || isSleeping) return;
-        var rect = articleBodyEl.getBoundingClientRect();
-        if (rect.height > 260 && rect.bottom <= window.innerHeight + 120) {
-          readCheerFired = true;
-          setSess(CHEER_KEY, '1');
-          supDock.classList.add('is-greeting');
-          showSpeech('Great read! Fuel the desk? \u2615', 4400);
-          clearTimeout(greetAnimTimer);
-          greetAnimTimer = setTimeout(function () {
-            supDock.classList.remove('is-greeting');
-          }, 1500);
-        }
-      }, { passive: true });
+    if (articleBodyEl) {
+      var cheerPageKey = CHEER_KEY + '_' + window.location.pathname;
+      if (getSess(cheerPageKey) !== '1') {
+        var readCheerFired = false;
+        var cheerLines = [
+          'Great read! Fuel the desk? \u2615',
+          'Dossier complete! Coffee? \u2615',
+          'Finished reading! Enjoyed it? \u2615'
+        ];
+        var checkReadCheer = function () {
+          if (readCheerFired) return;
+          var rect = articleBodyEl.getBoundingClientRect();
+          if (rect.height > 180 && (window.scrollY || 0) > 120 && rect.bottom <= window.innerHeight + 160) {
+            readCheerFired = true;
+            setSess(cheerPageKey, '1');
+            // Gently wake from reading nap if needed so reader always sees the end-of-article cheer
+            if (isSleeping) {
+              isSleeping = false;
+              supDock.classList.remove('is-sleeping');
+              delSess(SLEEP_KEY);
+            }
+            supDock.classList.add('is-greeting');
+            var pickCheer = cheerLines[Math.floor(Math.random() * cheerLines.length)];
+            showSpeech(pickCheer, 5000);
+            clearTimeout(greetAnimTimer);
+            greetAnimTimer = setTimeout(function () {
+              supDock.classList.remove('is-greeting');
+            }, 1600);
+            scheduleIdleSleep();
+            scheduleStayNap();
+          }
+        };
+        window.addEventListener('scroll', checkReadCheer, { passive: true });
+      }
     }
   }
 
