@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.12.16' );
+define( 'DPI_THEME_VERSION', '2.12.17' );
 
 /**
  * Send hardened HTTP security headers (safe for Google OAuth, AdSense, embeds & WP Customizer).

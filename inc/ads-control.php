@@ -285,14 +285,19 @@ function defencepostind_render_ad_slot( $slot_key ) {
 		ob_start();
 		?>
 		<div class="dpi-ad-ph dpi-ad-ph-rail" data-ad-slot="<?php echo esc_attr( $slot_key ); ?>">
-			<div class="dpi-ad-ph-rail-body">
-				<div class="dpi-ad-ph-rail-meta">
-					<span class="dpi-ad-ph-tag"><?php esc_html_e( 'Ad Space', 'defencepostind' ); ?></span>
-					<span class="dpi-ad-ph-size dpi-ad-size-desktop"><?php echo esc_html( $meta['size'] ); ?></span>
-					<span class="dpi-ad-ph-size dpi-ad-size-mobile">320 &times; 100</span>
+			<div class="dpi-ad-ph-rail-row">
+				<div class="dpi-ad-ph-rail-ico" aria-hidden="true">
+					<?php echo defencepostind_icon( 'megaphone', 'w-5 h-5 text-orange-600 dark:text-orange-400' ); ?>
 				</div>
-				<strong class="dpi-ad-ph-title"><?php echo esc_html( $meta['label'] ); ?></strong>
-				<p class="dpi-ad-ph-desc"><?php echo esc_html( $meta['pitch'] ); ?></p>
+				<div class="dpi-ad-ph-rail-body">
+					<div class="dpi-ad-ph-rail-meta">
+						<span class="dpi-ad-ph-tag"><?php esc_html_e( 'Advertisement', 'defencepostind' ); ?></span>
+						<span class="dpi-ad-ph-size dpi-ad-size-desktop"><?php echo esc_html( $meta['size'] ); ?></span>
+						<span class="dpi-ad-ph-size dpi-ad-size-mobile">320 &times; 100 Banner</span>
+					</div>
+					<strong class="dpi-ad-ph-title"><?php echo esc_html( $meta['label'] ); ?></strong>
+					<p class="dpi-ad-ph-desc"><?php echo esc_html( $meta['pitch'] ); ?></p>
+				</div>
 			</div>
 			<a href="<?php echo esc_url( $cta_url ); ?>" class="dpi-ad-ph-cta"><?php esc_html_e( 'Book Ad Slot', 'defencepostind' ); ?> &nearr;</a>
 		</div>
