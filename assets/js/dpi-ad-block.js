@@ -99,15 +99,16 @@
 
       var dims = resolveDims(attrs);
       var isDedicated = attrs.mode === 'dedicated';
-      var alignJustify = attrs.align === 'left' ? 'flex-start' : (attrs.align === 'right' ? 'flex-end' : 'center');
+      var marginAlign = attrs.align === 'left' ? '0 auto 0 0' : (attrs.align === 'right' ? '0 0 0 auto' : '0 auto');
       var previewTitle = (attrs.label || '').trim() || (isDedicated ? __('Dedicated Post Ad Slot', 'defencepostind') : __('Shared Mid-Article Ad Slot', 'defencepostind'));
 
       var blockProps = useBlockProps({
         style: {
-          display: 'flex',
-          justifyContent: alignJustify,
+          display: 'block',
           margin: '1.25rem 0',
-          width: '100%'
+          width: '100%',
+          maxWidth: '100%',
+          boxSizing: 'border-box'
         }
       });
 
@@ -308,7 +309,7 @@
 
       var innerPreview = el(
         'div',
-        { style: Object.assign({}, boxStyle, { width: '100%', minHeight: '100%' }) },
+        { style: Object.assign({}, boxStyle, { width: '100%', minHeight: '100%', overflow: 'hidden' }) },
         el(
           'div',
           { style: { display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', justifyContent: 'center' } },
@@ -350,22 +351,25 @@
                 height: Math.max(118, dims.height)
               },
               minWidth: 240,
+              maxWidth: '100%',
               minHeight: 118,
               maxHeight: 600,
               enable: {
                 top: false,
                 right: true,
                 bottom: true,
-                left: false,
+                left: true,
                 topRight: false,
                 bottomRight: true,
-                bottomLeft: false,
+                bottomLeft: true,
                 topLeft: false
               },
               showHandle: isSelected,
-              style: { maxWidth: '100%' },
+              style: { maxWidth: '100%', margin: marginAlign, boxSizing: 'border-box' },
               onResizeStop: function (event, direction, elt) {
-                var newW = clamp(Math.round(elt.offsetWidth / 10) * 10, 180, 1200, 728);
+                var parentMax = (elt && elt.parentElement && elt.parentElement.clientWidth) ? elt.parentElement.clientWidth : 1200;
+                var clampedW = Math.min(parentMax, elt.offsetWidth);
+                var newW = clamp(Math.round(clampedW / 10) * 10, 180, 1200, 728);
                 var newH = clamp(Math.round(elt.offsetHeight / 10) * 10, 50, 600, 90);
                 setAttributes({
                   preset: 'custom',
@@ -376,7 +380,7 @@
             },
             innerPreview
           )
-        : el('div', { style: { width: dims.width === 0 ? '100%' : dims.width + 'px', maxWidth: '100%' } }, innerPreview);
+        : el('div', { style: { width: dims.width === 0 ? '100%' : dims.width + 'px', maxWidth: '100%', margin: marginAlign } }, innerPreview);
 
       return el(
         element.Fragment,
