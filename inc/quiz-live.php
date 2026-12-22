@@ -144,8 +144,49 @@ function defencepostind_register_live_quiz_routes() {
 			'permission_callback' => '__return_true',
 		)
 	);
+
+	register_rest_route(
+		'dpi-quiz/v1',
+		'/counts',
+		array(
+			'methods'             => 'GET',
+			'callback'            => 'defencepostind_rest_get_quiz_counts',
+			'permission_callback' => '__return_true',
+		)
+	);
 }
 add_action( 'rest_api_init', 'defencepostind_register_live_quiz_routes' );
+
+/**
+ * Helper: fetch total attempt counts grouped by quiz_id from wp_dpi_quiz_attempts.
+ *
+ * @return array<int,int>
+ */
+function defencepostind_get_quiz_attempt_counts() {
+	global $wpdb;
+	$table = $wpdb->prefix . 'dpi_quiz_attempts';
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	$rows = $wpdb->get_results( "SELECT quiz_id, COUNT(*) AS cnt FROM {$table} GROUP BY quiz_id", ARRAY_A );
+	$map  = array();
+	if ( is_array( $rows ) ) {
+		foreach ( $rows as $row ) {
+			$map[ (int) $row['quiz_id'] ] = (int) $row['cnt'];
+		}
+	}
+	return $map;
+}
+
+/**
+ * REST: GET /dpi-quiz/v1/counts (LiteSpeed-Cache-safe live attempt counts per quiz)
+ */
+function defencepostind_rest_get_quiz_counts() {
+	return defencepostind_live_nocache_response(
+		array(
+			'serverTime' => time(),
+			'counts'     => (object) defencepostind_get_quiz_attempt_counts(),
+		)
+	);
+}
 
 /**
  * Helper: fetch top leaderboard rows for a quiz.

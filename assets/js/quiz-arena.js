@@ -82,7 +82,8 @@
       flag: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
       play: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
       shield: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
-      trophy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>'
+      trophy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+      users: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
     };
     return svgs[name] || '';
   }
@@ -114,6 +115,11 @@
       return perLbl + ' (' + formatTime(getQuizSumSec(q)) + ')';
     }
     return q.timerMinutes + ' min';
+  }
+
+  function attemptsLabel(count) {
+    var n = Math.max(0, parseInt(count, 10) || 0);
+    return n + (n === 1 ? ' Attempt' : ' Attempts');
   }
 
   function mountArena(root) {
@@ -431,6 +437,9 @@
         state.liveSubmitRes = res;
         state.liveSubmitRes.posted = !res.error;
         state.liveSubmitRes.canPost = Boolean(res.error && !res.alreadySent);
+        if (res && res.leaderboard && typeof res.leaderboard.totalParticipants === 'number' && state.activeQuiz) {
+          state.activeQuiz.attemptsCount = res.leaderboard.totalParticipants;
+        }
         render();
         stopLbPoll();
         state.lbPollId = setInterval(function () {
@@ -459,8 +468,14 @@
         api('/leaderboard/' + quiz.id).then(function (res) {
           if (!state.lbModal || state.lbModal.quizId !== quiz.id) return;
           state.lbModal.loading = false;
-          if (res.error) state.lbModal.error = res.error;
-          else state.lbModal.data = res;
+          if (res.error) {
+            state.lbModal.error = res.error;
+          } else {
+            state.lbModal.data = res;
+            if (typeof res.totalParticipants === 'number') {
+              quiz.attemptsCount = res.totalParticipants;
+            }
+          }
           render();
         });
       }
@@ -765,6 +780,7 @@
             '<span class="dpi-qa-meta-item">' + iconSvg('list') + ' ' + q.questions.length + ' Qs</span>' +
             '<span class="dpi-qa-meta-item">' + iconSvg('clock') + ' ' + esc(timerLabel(q)) + '</span>' +
             '<span class="dpi-qa-meta-item">' + iconSvg('shield') + ' ' + (q.revealMode === 'exam' ? 'Exam Mode' : 'Instant Mode') + '</span>' +
+            '<span class="dpi-qa-meta-item dpi-qa-meta-attempts">' + iconSvg('users') + ' ' + esc(attemptsLabel(q.attemptsCount)) + '</span>' +
             '</div>' +
             '<div class="dpi-qa-card-foot">' +
             '<span class="dpi-qa-best">' + (best ? 'Best: ' + best.bestPct + '% (' + best.correct + '/' + best.total + ')' : 'Pass: ' + q.passPercent + '%') + '</span>' +
@@ -1229,6 +1245,27 @@
     });
 
     render();
+
+    // Hydrate live attempt counts (cache-safe behind LiteSpeed Cache).
+    if (restUrl && quizzes.length) {
+      api('/counts').then(function (res) {
+        if (!res || !res.counts || typeof res.counts !== 'object') return;
+        var changed = false;
+        for (var i = 0; i < quizzes.length; i++) {
+          var key = String(quizzes[i].id);
+          if (Object.prototype.hasOwnProperty.call(res.counts, key)) {
+            var nextCnt = Math.max(0, parseInt(res.counts[key], 10) || 0);
+            if (quizzes[i].attemptsCount !== nextCnt) {
+              quizzes[i].attemptsCount = nextCnt;
+              changed = true;
+            }
+          }
+        }
+        if (changed && state.view === 'lobby') {
+          render();
+        }
+      });
+    }
   }
 
   function initAll() {

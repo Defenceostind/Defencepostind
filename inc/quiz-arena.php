@@ -768,9 +768,10 @@ function defencepostind_get_quizzes_payload( $single_id = 0 ) {
 		$args['p'] = absint( $single_id );
 	}
 
-	$posts      = get_posts( $args );
-	$quizzes    = array();
-	$categories = array();
+	$posts          = get_posts( $args );
+	$quizzes        = array();
+	$categories     = array();
+	$attempt_counts = function_exists( 'defencepostind_get_quiz_attempt_counts' ) ? defencepostind_get_quiz_attempt_counts() : array();
 
 	foreach ( $posts as $p ) {
 		$questions = get_post_meta( $p->ID, '_dpi_quiz_questions', true );
@@ -842,6 +843,7 @@ function defencepostind_get_quizzes_payload( $single_id = 0 ) {
 			'shuffleQ'      => '1' === get_post_meta( $p->ID, '_dpi_quiz_shuffle_q', true ),
 			'shuffleOpts'   => '1' === get_post_meta( $p->ID, '_dpi_quiz_shuffle_opts', true ),
 			'requireLogin'  => '1' === get_post_meta( $p->ID, '_dpi_quiz_require_login', true ),
+			'attemptsCount' => isset( $attempt_counts[ (int) $p->ID ] ) ? (int) $attempt_counts[ (int) $p->ID ] : 0,
 			'createdTs'     => (int) get_post_timestamp( $p ),
 			'live'          => $live_info,
 			'questions'     => $norm_qs,
