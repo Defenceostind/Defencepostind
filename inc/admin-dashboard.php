@@ -2762,6 +2762,7 @@ function defencepostind_render_command_dashboard() {
 			<?php
 			$ads_reg          = function_exists( 'defencepostind_ads_registry' ) ? defencepostind_ads_registry() : array();
 			$ads_cfg          = function_exists( 'defencepostind_ads_get_settings' ) ? defencepostind_ads_get_settings() : array( 'cta_url' => '', 'slots' => array() );
+			$inline_ads_all   = function_exists( 'defencepostind_inline_ads_get_all' ) ? defencepostind_inline_ads_get_all() : array();
 			$ads_active_count = 0;
 			$ads_ph_count     = 0;
 			foreach ( $ads_reg as $ak => $am ) {
@@ -2772,9 +2773,17 @@ function defencepostind_render_command_dashboard() {
 					++$ads_ph_count;
 				}
 			}
-			$ads_pill_text = $ads_active_count > 0
+			foreach ( $inline_ads_all as $ik => $iv ) {
+				if ( '' !== trim( isset( $iv['code'] ) ? (string) $iv['code'] : '' ) ) {
+					++$ads_active_count;
+				} elseif ( ! empty( $iv['placeholder'] ) ) {
+					++$ads_ph_count;
+				}
+			}
+			$ads_total_slots = count( $ads_reg ) + count( $inline_ads_all );
+			$ads_pill_text   = $ads_active_count > 0
 				? sprintf( __( '%d Live • %d Placeholders', 'defencepostind' ), $ads_active_count, $ads_ph_count )
-				: sprintf( __( '%d / %d Placeholders ON', 'defencepostind' ), $ads_ph_count, count( $ads_reg ) );
+				: sprintf( __( '%d / %d Placeholders ON', 'defencepostind' ), $ads_ph_count, $ads_total_slots );
 			?>
 			<details class="dpi-cmd-acc-card" id="dpi-ops-ads">
 				<summary class="dpi-cmd-acc-head">
@@ -2789,10 +2798,10 @@ function defencepostind_render_command_dashboard() {
 				</summary>
 				<div class="dpi-cmd-acc-body">
 					<div class="dpi-cmd-drawer-grid">
-						<div class="dpi-cmd-mini-stat"><span>Ad Inserter</span><strong><?php echo defined( 'AD_INSERTER_VERSION' ) ? 'v' . esc_html( AD_INSERTER_VERSION ) : 'Inactive'; ?></strong></div>
-						<div class="dpi-cmd-mini-stat"><span>Total Ad Slots</span><strong><?php echo count( $ads_reg ); ?> placements</strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Post-Embedded Slots</span><strong><?php echo count( $inline_ads_all ); ?> auto-synced</strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Total Ad Slots</span><strong><?php echo (int) $ads_total_slots; ?> placements</strong></div>
 						<div class="dpi-cmd-mini-stat"><span>Live Ads Active</span><strong><?php echo (int) $ads_active_count; ?> slot(s)</strong></div>
-						<div class="dpi-cmd-mini-stat"><span>Placeholders Enabled</span><strong><?php echo (int) $ads_ph_count; ?> / <?php echo count( $ads_reg ); ?></strong></div>
+						<div class="dpi-cmd-mini-stat"><span>Placeholders Enabled</span><strong><?php echo (int) $ads_ph_count; ?> / <?php echo (int) $ads_total_slots; ?></strong></div>
 					</div>
 
 					<?php if ( $can_manage ) : ?>
@@ -2856,9 +2865,68 @@ function defencepostind_render_command_dashboard() {
 								<?php endforeach; ?>
 							</div>
 
+							<!-- Auto-Synced Post-Embedded Dedicated Ad Slots -->
+							<div style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;">
+								<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+									<div>
+										<strong style="font-size:13px;color:#0f172a;"><?php esc_html_e( 'Post-Embedded Dedicated Ad Slots (Auto-Synced)', 'defencepostind' ); ?></strong>
+										<p style="margin:2px 0 0;font-size:11.5px;color:#64748b;"><?php esc_html_e( 'Automatically populated whenever an author inserts a “DPI Ad Space” block (Dedicated mode) or [dpi_ad mode="dedicated"] shortcode in any post. Removing it from the post removes it here.', 'defencepostind' ); ?></p>
+									</div>
+									<span class="dpi-qa-flag <?php echo ! empty( $inline_ads_all ) ? 'is-amber' : 'is-slate'; ?>"><?php echo esc_html( sprintf( __( '%d Slot(s)', 'defencepostind' ), count( $inline_ads_all ) ) ); ?></span>
+								</div>
+
+								<?php if ( empty( $inline_ads_all ) ) : ?>
+									<div style="padding:12px 14px;border-radius:8px;background:#f8fafc;border:1px dashed #cbd5e1;font-size:12px;color:#475569;">
+										<?php esc_html_e( 'No dedicated post-embedded ad slots yet. In the Block Editor, click + → search “DPI Ad Space” → choose Dedicated mode, pick any size (or Custom W × H px), and save your draft or post.', 'defencepostind' ); ?>
+									</div>
+								<?php else : ?>
+									<div class="dpi-ads-grid">
+										<?php foreach ( $inline_ads_all as $ik => $iv ) : ?>
+											<?php
+											$in_pid   = isset( $iv['post_id'] ) ? absint( $iv['post_id'] ) : 0;
+											$in_code  = isset( $iv['code'] ) ? (string) $iv['code'] : '';
+											$in_ph    = ! empty( $iv['placeholder'] );
+											$in_size  = isset( $iv['size_label'] ) ? (string) $iv['size_label'] : 'Responsive';
+											$in_title = $in_pid ? get_the_title( $in_pid ) : '';
+											$in_badge = '' !== trim( $in_code ) ? array( 'is-green', __( 'Live Code', 'defencepostind' ) ) : ( $in_ph ? array( 'is-amber', __( 'Placeholder ON', 'defencepostind' ) ) : array( 'is-slate', __( 'Hidden', 'defencepostind' ) ) );
+											?>
+											<div class="dpi-ads-slot-card">
+												<div class="dpi-ads-slot-top">
+													<div style="min-width:0;">
+														<strong class="dpi-ads-slot-title"><?php echo esc_html( isset( $iv['label'] ) ? (string) $iv['label'] : $ik ); ?></strong>
+														<div class="dpi-ads-slot-meta">
+															<?php if ( $in_pid ) : ?>
+																<span><?php echo esc_html( wp_trim_words( $in_title ? $in_title : ( 'Post #' . $in_pid ), 6, '…' ) ); ?></span>
+																<span>&bull;</span>
+																<a href="<?php echo esc_url( get_edit_post_link( $in_pid ) ); ?>"><?php esc_html_e( 'Edit', 'defencepostind' ); ?></a>
+																<span>/</span>
+																<a href="<?php echo esc_url( get_permalink( $in_pid ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'View', 'defencepostind' ); ?></a>
+																<span>&bull;</span>
+															<?php endif; ?>
+															<code><?php echo esc_html( $in_size ); ?></code>
+														</div>
+													</div>
+													<span class="dpi-qa-flag <?php echo esc_attr( $in_badge[0] ); ?>"><?php echo esc_html( $in_badge[1] ); ?></span>
+												</div>
+
+												<label class="dpi-cmd-toggle" style="margin-top:8px;">
+													<input type="checkbox" name="dpi_inline_ph_<?php echo esc_attr( $ik ); ?>" value="1" <?php checked( $in_ph ); ?>>
+													<span class="dpi-cmd-switch"></span>
+													<span><?php esc_html_e( 'Show Ad Placeholder (when no live ad is placed)', 'defencepostind' ); ?></span>
+												</label>
+
+												<details class="dpi-ads-code-details">
+													<summary><?php echo '' !== trim( $in_code ) ? esc_html__( '✓ Edit Custom AdSense / Sponsor HTML', 'defencepostind' ) : esc_html__( '+ Paste AdSense / Sponsor HTML Code (Optional)', 'defencepostind' ); ?></summary>
+													<textarea name="dpi_inline_code_<?php echo esc_attr( $ik ); ?>" rows="3" placeholder="<?php esc_attr_e( 'Paste AdSense unit or sponsor banner HTML here (overrides placeholder automatically)...', 'defencepostind' ); ?>"><?php echo esc_textarea( $in_code ); ?></textarea>
+												</details>
+											</div>
+										<?php endforeach; ?>
+									</div>
+								<?php endif; ?>
+							</div>
+
 							<div class="dpi-cmd-form-foot" style="flex-wrap:wrap;gap:8px;">
 								<div style="display:flex;gap:6px;flex-wrap:wrap;">
-									<a href="<?php echo esc_url( admin_url( 'options-general.php?page=ad-inserter.php' ) ); ?>" class="button button-small"><?php esc_html_e( 'Ad Inserter Blocks →', 'defencepostind' ); ?></a>
 									<a href="<?php echo esc_url( admin_url( 'widgets.php' ) ); ?>" class="button button-small"><?php esc_html_e( 'WP Widgets →', 'defencepostind' ); ?></a>
 								</div>
 								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Ads & Placeholders', 'defencepostind' ); ?></button>

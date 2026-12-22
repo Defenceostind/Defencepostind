@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.12.17' );
+define( 'DPI_THEME_VERSION', '2.13.0' );
 
 /**
  * Send hardened HTTP security headers (safe for Google OAuth, AdSense, embeds & WP Customizer).
@@ -753,6 +753,7 @@ function defencepostind_icon( $name, $class = 'w-4 h-4' ) {
  */
 require_once get_template_directory() . '/inc/google-auth.php';
 require_once get_template_directory() . '/inc/ads-control.php';
+require_once get_template_directory() . '/inc/inline-ads.php';
 require_once get_template_directory() . '/inc/quiz-arena.php';
 require_once get_template_directory() . '/inc/quiz-live.php';
 require_once get_template_directory() . '/inc/polls.php';

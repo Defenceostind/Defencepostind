@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.12.17
+Version: 2.13.0
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -680,6 +680,178 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
   width: 100%;
   overflow: hidden;
   text-align: center;
+}
+
+/* Inline Author-Placed Ad Spaces (`DPI Ad Space` block & `[dpi_ad]` shortcode)
+ * Uses CSS Container Queries so desktop-authored ads adapt fluidly to
+ * foldable cover screens (<= 359px), phones (360-520px), tablets & unfolded foldables. */
+.dpi-inline-ad-wrap {
+  container-type: inline-size;
+  container-name: dpi-inline-ad;
+  width: 100%;
+  max-width: 100%;
+  margin: 1.5rem 0;
+  display: flex;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.dpi-inline-ad-align-center {
+  justify-content: center;
+}
+.dpi-inline-ad-align-left {
+  justify-content: flex-start;
+}
+.dpi-inline-ad-align-right {
+  justify-content: flex-end;
+}
+.dpi-inline-ad-live {
+  width: 100%;
+  max-width: var(--dpi-ad-w, 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+.dpi-inline-ad-live iframe,
+.dpi-inline-ad-live img,
+.dpi-inline-ad-live ins,
+.dpi-inline-ad-live video,
+.dpi-inline-ad-live svg {
+  max-width: 100% !important;
+  height: auto;
+}
+.dpi-ad-ph-inline {
+  width: 100%;
+  max-width: var(--dpi-ad-w, 100%);
+  min-height: clamp(88px, var(--dpi-ad-h, 110px), 600px);
+  padding: 0.9rem 1.05rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  text-align: left;
+  border-radius: 0.95rem;
+}
+.dpi-ad-ph-inline-rect {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1.1rem;
+  gap: 0.65rem;
+}
+.dpi-inline-ad-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dpi-ad-ph-inline-rect .dpi-inline-ad-row {
+  flex-direction: column;
+  align-items: center;
+  flex: 0 0 auto;
+}
+.dpi-inline-ad-ico {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 0.7rem;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dark .dpi-inline-ad-ico {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: #334155;
+}
+.dpi-inline-ad-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dpi-ad-ph-inline-rect .dpi-inline-ad-body {
+  align-items: center;
+}
+.dpi-inline-ad-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+}
+.dpi-ad-ph-inline-rect .dpi-inline-ad-meta {
+  justify-content: center;
+}
+.dpi-inline-size-compact {
+  display: none;
+}
+.dpi-inline-ad-cta {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Container Query: standard phones & mid-size narrow containers (<= 520px) */
+@container dpi-inline-ad (max-width: 520px) {
+  .dpi-ad-ph-inline {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.78rem 0.85rem;
+    gap: 0.65rem;
+    min-height: 98px;
+  }
+  .dpi-ad-ph-inline-rect {
+    align-items: center;
+    text-align: center;
+  }
+  .dpi-inline-ad-ico {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+  }
+  .dpi-inline-size-full {
+    display: none;
+  }
+  .dpi-inline-size-compact {
+    display: inline;
+  }
+  .dpi-inline-ad-cta {
+    align-self: flex-end;
+    padding: 0.38rem 0.74rem;
+    font-size: 0.7rem;
+  }
+  .dpi-ad-ph-inline-rect .dpi-inline-ad-cta {
+    align-self: center;
+  }
+}
+
+/* Container Query: ultra-narrow foldable cover screens & split windows (<= 359px) */
+@container dpi-inline-ad (max-width: 359px) {
+  .dpi-ad-ph-inline {
+    padding: 0.65rem 0.72rem;
+    gap: 0.55rem;
+    border-radius: 0.8rem;
+  }
+  .dpi-inline-ad-ico {
+    display: none;
+  }
+  .dpi-ad-ph-inline .dpi-ad-ph-title {
+    font-size: 0.78rem;
+    line-height: 1.25;
+  }
+  .dpi-ad-ph-inline .dpi-ad-ph-desc {
+    font-size: 0.69rem;
+    line-height: 1.35;
+  }
+  .dpi-inline-ad-cta {
+    align-self: stretch;
+    text-align: center;
+  }
 }
 .dpi-single-ad-rail:empty {
   display: none;

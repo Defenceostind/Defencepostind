@@ -66,6 +66,15 @@ function defencepostind_ads_registry() {
 			'layout'     => 'banner',
 			'pitch'      => __( 'High-engagement placement right where readers finish each dossier.', 'defencepostind' ),
 		),
+		'mid_article'        => array(
+			'label'      => __( 'Shared Mid-Article Inline Banner', 'defencepostind' ),
+			'size'       => 'Fluid / Custom',
+			'location'   => __( 'All Posts using DPI Ad Space block (Shared mode)', 'defencepostind' ),
+			'sidebar_id' => '',
+			'default_ph' => 1,
+			'layout'     => 'banner',
+			'pitch'      => __( 'Reusable in-content placement authors can drop anywhere inside any article.', 'defencepostind' ),
+		),
 		'article_left'       => array(
 			'label'      => __( 'Single Articles — Left Skyscraper', 'defencepostind' ),
 			'size'       => '220 × 600',
@@ -353,8 +362,9 @@ function defencepostind_handle_dashboard_ads_save() {
 	$current  = defencepostind_ads_get_settings();
 	$new_data = array( 'slots' => array() );
 
-	// Quick action: Enable All or Disable All placeholders.
-	$bulk_op = isset( $_POST['dpi_ads_bulk'] ) ? sanitize_key( wp_unslash( $_POST['dpi_ads_bulk'] ) ) : '';
+	// Quick action: Enable All or Disable All placeholders (site-wide + post-embedded dedicated slots).
+	$bulk_op      = isset( $_POST['dpi_ads_bulk'] ) ? sanitize_key( wp_unslash( $_POST['dpi_ads_bulk'] ) ) : '';
+	$inline_slots = function_exists( 'defencepostind_inline_ads_get_all' ) ? defencepostind_inline_ads_get_all() : array();
 	if ( 'enable_all' === $bulk_op || 'disable_all' === $bulk_op ) {
 		$flag = 'enable_all' === $bulk_op ? 1 : 0;
 		foreach ( $registry as $key => $meta ) {
@@ -364,6 +374,12 @@ function defencepostind_handle_dashboard_ads_save() {
 			);
 		}
 		update_option( 'dpi_ads_settings_v1', $new_data, false );
+		if ( ! empty( $inline_slots ) && defined( 'DPI_INLINE_ADS_OPTION' ) ) {
+			foreach ( $inline_slots as $ik => $iv ) {
+				$inline_slots[ $ik ]['placeholder'] = $flag;
+			}
+			update_option( DPI_INLINE_ADS_OPTION, $inline_slots, false );
+		}
 		do_action( 'litespeed_purge_all' );
 		wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=ads_saved' ) );
 		exit;
@@ -388,6 +404,18 @@ function defencepostind_handle_dashboard_ads_save() {
 	}
 
 	update_option( 'dpi_ads_settings_v1', $new_data, false );
+
+	// Save dedicated post-embedded inline ad slots discovered from authors' posts.
+	if ( ! empty( $inline_slots ) && defined( 'DPI_INLINE_ADS_OPTION' ) ) {
+		foreach ( $inline_slots as $ik => $iv ) {
+			$inline_slots[ $ik ]['placeholder'] = ! empty( $_POST[ 'dpi_inline_ph_' . $ik ] ) ? 1 : 0;
+			if ( isset( $_POST[ 'dpi_inline_code_' . $ik ] ) ) {
+				$raw_in                       = (string) wp_unslash( $_POST[ 'dpi_inline_code_' . $ik ] );
+				$inline_slots[ $ik ]['code']  = $can_raw_html ? trim( $raw_in ) : trim( wp_kses_post( $raw_in ) );
+			}
+		}
+		update_option( DPI_INLINE_ADS_OPTION, $inline_slots, false );
+	}
 	do_action( 'litespeed_purge_all' );
 	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=ads_saved' ) );
 	exit;
