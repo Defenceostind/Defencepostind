@@ -49,7 +49,7 @@ $dpi_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_g
 		</div>
 	</header>
 
-	<main class="dpi-single-layout flex-1 w-full">
+	<main class="dpi-single-layout dpi-ed-page-layout flex-1 w-full">
 		<div class="dpi-single-grid<?php echo $dpi_rails['has_rails'] ? ' has-ad-rails' : ''; ?>">
 
 			<?php if ( $dpi_rails['has_rails'] ) : ?>
@@ -63,9 +63,9 @@ $dpi_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_g
 				while ( have_posts() ) :
 					the_post();
 					?>
-					<article <?php post_class( 'bg-white dark:bg-[#0A0E17] rounded-2xl border border-gray-200 dark:border-neutral-800 shadow-sm p-5 sm:p-8 lg:p-10' ); ?>>
-						<header class="pb-5 mb-6 border-b border-gray-200 dark:border-neutral-800">
-							<h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-serif text-neutral-950 dark:text-white leading-tight">
+					<article <?php post_class( 'dpi-ed-page-card bg-white dark:bg-[#0A0E17] rounded-2xl border border-gray-200 dark:border-neutral-800 shadow-sm p-5 sm:p-8 lg:p-10' ); ?>>
+						<header class="dpi-ed-page-header pb-5 mb-6 border-b border-gray-200 dark:border-neutral-800">
+							<h1 class="dpi-ed-page-title text-2xl sm:text-3xl lg:text-4xl font-extrabold font-serif text-neutral-950 dark:text-white leading-tight">
 								<?php the_title(); ?>
 							</h1>
 						</header>
@@ -76,7 +76,7 @@ $dpi_rails = function_exists( 'defencepostind_get_rail_ads' ) ? defencepostind_g
 							</div>
 						<?php endif; ?>
 
-						<div class="dpi-prose text-neutral-800 dark:text-neutral-200 font-sans">
+						<div class="dpi-prose dpi-ed-page-prose text-neutral-800 dark:text-neutral-200 font-sans">
 							<?php
 							the_content();
 							wp_link_pages();

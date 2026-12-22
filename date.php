@@ -156,7 +156,7 @@ $dpi_has_active_filters = ( '' !== $dpi_active_q || 'newest' !== $dpi_active_sor
 		</div>
 	</header>
 
-	<main class="dpi-single-layout flex-1 w-full">
+	<main class="dpi-single-layout dpi-ed-page-layout flex-1 w-full">
 		<div class="dpi-single-grid<?php echo $dpi_rails['has_rails'] ? ' has-ad-rails' : ''; ?>">
 
 			<?php if ( $dpi_rails['has_rails'] ) : ?>
