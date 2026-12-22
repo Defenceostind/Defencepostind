@@ -165,8 +165,8 @@ $dpi_has_active_filters = ( '' !== $dpi_active_q || 'newest' !== $dpi_active_sor
 				</aside>
 			<?php endif; ?>
 
-			<div class="dpi-single-center flex flex-col gap-5 min-w-0">
-				<header class="bg-white dark:bg-[#0D131F] rounded-2xl border border-gray-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6">
+			<div class="dpi-single-center dpi-archive-center flex flex-col gap-5 min-w-0">
+				<header class="dpi-archive-cmd-card bg-white dark:bg-[#0D131F] rounded-2xl border border-gray-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6">
 					<div class="dpi-archive-top-meta">
 						<div class="min-w-0">
 							<h1 class="dpi-archive-title text-neutral-950 dark:text-white tracking-tight">

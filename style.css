@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.12.10
+Version: 2.12.11
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -1217,6 +1217,89 @@ Tags: news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured
 }
 .dpi-archive-search-btn:hover {
   background: #c2410c;
+}
+
+/* Compact Mobile Archives Filter Bar (< 640px): 2×2 grid & tight card padding so dispatches appear above the fold */
+@media (max-width: 639px) {
+  .dpi-archive-center {
+    gap: 0.75rem;
+  }
+  .dpi-archive-cmd-card {
+    padding: 0.75rem 0.8rem;
+    border-radius: 0.9rem;
+  }
+  .dpi-archive-title {
+    font-size: 1.2rem;
+    line-height: 1.15;
+  }
+  .dpi-archive-top-meta {
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .dpi-archive-reset-btn {
+    padding: 0.25rem 0.55rem;
+    font-size: 0.68rem;
+    border-radius: 0.55rem;
+  }
+  .dpi-archive-filters-bar {
+    margin-top: 0.6rem;
+    padding-top: 0.6rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.48rem 0.5rem;
+  }
+  .dpi-archive-filter-col {
+    gap: 0.22rem;
+  }
+  .dpi-archive-filter-label {
+    font-size: 0.58rem;
+    gap: 0.25rem;
+    letter-spacing: 0.06em;
+  }
+  .dpi-archive-filter-label svg {
+    width: 10px;
+    height: 10px;
+  }
+  .dpi-archive-dd-btn {
+    height: 34px;
+    padding: 0 0.55rem;
+    border-radius: 0.62rem;
+    font-size: 0.74rem;
+    gap: 0.3rem;
+  }
+  .dpi-archive-dd-chev {
+    width: 12px;
+    height: 12px;
+  }
+  .dpi-archive-dd-menu {
+    max-width: calc(100vw - 2rem);
+    max-height: 240px;
+    padding: 0.3rem;
+    border-radius: 0.75rem;
+  }
+  .dpi-archive-filter-col:nth-child(2) .dpi-archive-dd-menu {
+    left: auto;
+    right: 0;
+  }
+  .dpi-archive-dd-item {
+    padding: 0.4rem 0.55rem;
+    font-size: 0.75rem;
+    gap: 0.45rem;
+  }
+  .dpi-archive-dd-cnt {
+    font-size: 0.68rem;
+  }
+  .dpi-archive-search-input {
+    height: 34px;
+    padding: 0 2.05rem 0 0.55rem;
+    border-radius: 0.62rem;
+    font-size: 0.74rem;
+  }
+  .dpi-archive-search-btn {
+    right: 3px;
+    width: 27px;
+    height: 27px;
+    border-radius: 0.48rem;
+  }
 }
 
 /* Compact Single-Row Category / Tag / Author Desk Header Bar */
