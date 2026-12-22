@@ -263,17 +263,17 @@ if ( ! $dpi_quiz_page ) {
 						}
 						?>
 						<div role="tabpanel" data-slot-panel="expo" class="w-full hidden">
-							<div class="w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-								<div class="flex items-center gap-3 min-w-0 flex-1">
-									<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-600 via-amber-600 to-slate-900 flex items-center justify-center text-white shrink-0 shadow-sm">
-										<?php echo defencepostind_icon( 'shield', 'w-6 h-6' ); ?>
+							<div class="w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3 min-w-0">
+								<div class="w-full flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+									<div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-orange-600 via-amber-600 to-slate-900 flex items-center justify-center text-white shrink-0 shadow-sm">
+										<?php echo defencepostind_icon( 'shield', 'w-5 h-5 sm:w-6 sm:h-6' ); ?>
 									</div>
 									<div class="min-w-0 flex-1">
-										<div class="flex items-center gap-2 flex-wrap">
-											<span class="text-[9px] uppercase font-black text-orange-600 dark:text-orange-400 tracking-wider bg-orange-100 dark:bg-orange-950/80 px-1.5 py-0.5 rounded"><?php echo esc_html( get_theme_mod( 'dpi_expo_badge', 'Strategic Partner' ) ); ?></span>
-											<span class="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white truncate"><?php echo esc_html( get_theme_mod( 'dpi_expo_title', 'DefExpo & Aero India Strategic Industry Summit 2026' ) ); ?></span>
+										<div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+											<span class="text-[9px] uppercase font-black text-orange-600 dark:text-orange-400 tracking-wider bg-orange-100 dark:bg-orange-950/80 px-1.5 py-0.5 rounded shrink-0"><?php echo esc_html( get_theme_mod( 'dpi_expo_badge', 'Strategic Partner' ) ); ?></span>
+											<span class="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white leading-snug break-words"><?php echo esc_html( get_theme_mod( 'dpi_expo_title', 'DefExpo & Aero India Strategic Industry Summit 2026' ) ); ?></span>
 										</div>
-										<p class="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5"><?php echo esc_html( get_theme_mod( 'dpi_expo_desc', 'Showcasing next-generation indigenous aerospace platforms, unmanned systems, and naval technologies.' ) ); ?></p>
+										<p class="text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 leading-snug break-words mt-0.5"><?php echo esc_html( get_theme_mod( 'dpi_expo_desc', 'Showcasing next-generation indigenous aerospace platforms, unmanned systems, and naval technologies.' ) ); ?></p>
 										<div class="hidden md:flex items-center gap-3 mt-1 text-[10px] text-neutral-500 dark:text-neutral-400 font-medium">
 											<span class="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
 												<?php echo defencepostind_icon( 'check', 'w-3 h-3' ); ?> Over 800 Global Defense Exhibitors
@@ -283,7 +283,7 @@ if ( ! $dpi_quiz_page ) {
 										</div>
 									</div>
 								</div>
-								<a href="<?php echo esc_url( $dpi_expo_cta_url ); ?>" class="shrink-0 self-end sm:self-center bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition-colors shadow-xs">
+								<a href="<?php echo esc_url( $dpi_expo_cta_url ); ?>" class="shrink-0 self-end sm:self-center bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] sm:text-xs px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg flex items-center gap-1.5 transition-colors shadow-xs">
 									<span><?php echo esc_html( get_theme_mod( 'dpi_expo_cta_label', 'Read Special Dossier' ) ); ?></span>
 									<?php echo defencepostind_icon( 'ext', 'w-3 h-3' ); ?>
 								</a>
