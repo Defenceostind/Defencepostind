@@ -189,7 +189,6 @@ $terms_url  = $terms_page ? get_permalink( $terms_page ) : home_url( '/terms-and
 					<span class="text-[11px] text-neutral-500 dark:text-neutral-400">
 						<?php esc_html_e( 'Designed, developed & maintained by', 'defencepostind' ); ?>
 						<strong class="font-semibold text-neutral-700 dark:text-neutral-300">Vivekananda.N</strong>
-						&bull; <?php bloginfo( 'name' ); ?>
 					</span>
 				</div>
 				<button type="button" id="dpi-back-to-top" class="inline-flex items-center gap-1.5 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white font-semibold bg-white dark:bg-neutral-900 hover:bg-gray-100 dark:hover:bg-neutral-800 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-neutral-800 shadow-xs cursor-pointer text-xs">
