@@ -184,6 +184,25 @@
 .dpi-qa-ad-rail {
   display: none;
 }
+.dpi-qa-ad-rail:empty {
+  display: none;
+}
+@media (max-width: 1119px) {
+  .dpi-qa-page-layout.has-ad-rails {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .dpi-qa-page-layout.has-ad-rails .dpi-qa-ad-rail {
+    display: block;
+    width: 100%;
+    max-width: 1216px;
+    margin: 0 auto;
+  }
+  body.dpi-quiz-running .dpi-qa-page-layout.has-ad-rails .dpi-qa-ad-rail {
+    display: none;
+  }
+}
 @media (min-width: 1120px) {
   .dpi-qa-page-layout.has-ad-rails {
     display: grid;
