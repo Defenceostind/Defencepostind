@@ -185,9 +185,6 @@
   display: none;
 }
 @media (min-width: 1120px) {
-  .dpi-qa-header-inner.has-ad-rails {
-    max-width: min(1084px, calc(100% - 410px));
-  }
   .dpi-qa-page-layout.has-ad-rails {
     display: grid;
     grid-template-columns: 185px minmax(0, 1020px) 185px;
@@ -207,9 +204,6 @@
   }
 }
 @media (min-width: 1360px) {
-  .dpi-qa-header-inner.has-ad-rails {
-    max-width: min(1084px, calc(100% - 488px));
-  }
   .dpi-qa-page-layout.has-ad-rails {
     grid-template-columns: 220px minmax(0, 1020px) 220px;
     gap: 1.5rem;
