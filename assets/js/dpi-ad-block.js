@@ -9,6 +9,7 @@
   var SelectControl = components.SelectControl;
   var TextControl = components.TextControl;
   var RangeControl = components.RangeControl;
+  var ResizableBox = components.ResizableBox;
   var ExternalLink = components.ExternalLink;
 
   var cfg = window.dpiAdBlockConfig || {};
@@ -29,11 +30,17 @@
     return 'ad_' + Math.random().toString(36).slice(2, 8);
   }
 
+  function clamp(val, min, max, fallback) {
+    var n = parseInt(val, 10);
+    if (isNaN(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  }
+
   function resolveDims(attrs) {
     var pKey = attrs.preset && presets[attrs.preset] ? attrs.preset : 'fluid';
     if (pKey === 'custom') {
-      var cw = Math.max(180, Math.min(1200, parseInt(attrs.customWidth, 10) || 728));
-      var ch = Math.max(50, Math.min(600, parseInt(attrs.customHeight, 10) || 90));
+      var cw = clamp(attrs.customWidth, 180, 1200, 728);
+      var ch = clamp(attrs.customHeight, 50, 600, 90);
       return {
         width: cw,
         height: ch,
@@ -48,9 +55,20 @@
     };
   }
 
+  var miniInputStyle = {
+    height: '28px',
+    padding: '2px 7px',
+    fontSize: '11.5px',
+    borderRadius: '6px',
+    border: '1px solid #cbd5e1',
+    background: '#ffffff',
+    color: '#0f172a',
+    boxSizing: 'border-box'
+  };
+
   blocks.registerBlockType('defencepostind/ad-space', {
     title: __('DPI Ad Space', 'defencepostind'),
-    description: __('Insert a responsive ad slot anywhere in this article. Dedicated slots auto-appear in your WP Admin Dashboard.', 'defencepostind'),
+    description: __('Insert a resizable, responsive ad slot anywhere in this article. Dedicated slots auto-appear in your WP Admin Dashboard.', 'defencepostind'),
     icon: 'megaphone',
     category: 'widgets',
     keywords: ['ad', 'adsense', 'banner', 'sponsor', 'monetize', 'dpi'],
@@ -71,6 +89,7 @@
     edit: function (props) {
       var attrs = props.attributes;
       var setAttributes = props.setAttributes;
+      var isSelected = props.isSelected;
 
       element.useEffect(function () {
         if (attrs.mode === 'dedicated' && !attrs.slotId) {
@@ -92,21 +111,19 @@
         }
       });
 
-      var cardStyle = {
-        width: '100%',
-        maxWidth: dims.width === 0 ? '100%' : dims.width + 'px',
-        minHeight: Math.min(260, Math.max(82, dims.height)) + 'px',
-        border: '1.5px dashed #ea580c',
+      var boxStyle = {
+        border: isSelected ? '2px dashed #ea580c' : '1.5px dashed #ea580c',
         borderRadius: '12px',
-        background: 'rgba(255, 247, 237, 0.72)',
-        padding: '14px 18px',
+        background: 'rgba(255, 247, 237, 0.8)',
+        padding: '12px 14px',
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         textAlign: 'center',
-        gap: '4px',
+        gap: '6px',
+        maxWidth: '100%',
         fontFamily: 'system-ui, -apple-system, sans-serif'
       };
 
@@ -147,7 +164,7 @@
             label: __('Ad Size Preset', 'defencepostind'),
             value: attrs.preset,
             options: presetOptions,
-            help: __('Automatically adapts on mobile, tablets & foldable screens.', 'defencepostind'),
+            help: __('Drag the right/bottom handles on the ad box or pick Custom below.', 'defencepostind'),
             onChange: function (val) {
               setAttributes({ preset: val });
             }
@@ -196,9 +213,102 @@
         )
       );
 
-      var preview = el(
+      // Compact inline controls directly inside the block (no sidebar hunting needed!)
+      var inlineBar = el(
         'div',
-        { style: cardStyle },
+        {
+          onMouseDown: function (e) { e.stopPropagation(); },
+          onClick: function (e) { e.stopPropagation(); },
+          style: {
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '6px',
+            marginTop: '4px',
+            maxWidth: '100%'
+          }
+        },
+        el(
+          'select',
+          {
+            value: attrs.mode,
+            'aria-label': __('Slot Mode', 'defencepostind'),
+            style: miniInputStyle,
+            onChange: function (e) {
+              var val = e.target.value;
+              var next = { mode: val };
+              if (val === 'dedicated' && !attrs.slotId) {
+                next.slotId = genSlotId();
+              }
+              setAttributes(next);
+            }
+          },
+          el('option', { value: 'shared' }, __('Shared Slot', 'defencepostind')),
+          el('option', { value: 'dedicated' }, __('Dedicated (This Post)', 'defencepostind'))
+        ),
+        el('input', {
+          type: 'text',
+          value: attrs.label || '',
+          placeholder: __('Slot label (optional)…', 'defencepostind'),
+          'aria-label': __('Slot Label', 'defencepostind'),
+          style: Object.assign({}, miniInputStyle, { width: '165px', maxWidth: '100%' }),
+          onChange: function (e) {
+            setAttributes({ label: e.target.value });
+          }
+        }),
+        el(
+          'select',
+          {
+            value: attrs.preset,
+            'aria-label': __('Ad Size Preset', 'defencepostind'),
+            style: miniInputStyle,
+            onChange: function (e) {
+              setAttributes({ preset: e.target.value });
+            }
+          },
+          el('option', { value: 'fluid' }, __('Fluid / Auto', 'defencepostind')),
+          el('option', { value: '728x90' }, '728 × 90'),
+          el('option', { value: '336x280' }, '336 × 280'),
+          el('option', { value: '300x250' }, '300 × 250'),
+          el('option', { value: '300x400' }, '300 × 400'),
+          el('option', { value: 'custom' }, __('Custom W×H', 'defencepostind'))
+        ),
+        attrs.preset === 'custom' && el(
+          'span',
+          { style: { display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#475569' } },
+          el('input', {
+            type: 'number',
+            min: 180,
+            max: 1200,
+            step: 10,
+            value: attrs.customWidth || 728,
+            'aria-label': __('Custom Width (px)', 'defencepostind'),
+            style: Object.assign({}, miniInputStyle, { width: '64px', textAlign: 'center' }),
+            onChange: function (e) {
+              setAttributes({ customWidth: clamp(e.target.value, 180, 1200, 728) });
+            }
+          }),
+          el('span', null, '×'),
+          el('input', {
+            type: 'number',
+            min: 50,
+            max: 600,
+            step: 10,
+            value: attrs.customHeight || 90,
+            'aria-label': __('Custom Height (px)', 'defencepostind'),
+            style: Object.assign({}, miniInputStyle, { width: '58px', textAlign: 'center' }),
+            onChange: function (e) {
+              setAttributes({ customHeight: clamp(e.target.value, 50, 600, 90) });
+            }
+          }),
+          el('span', null, 'px')
+        )
+      );
+
+      var innerPreview = el(
+        'div',
+        { style: Object.assign({}, boxStyle, { width: '100%', minHeight: '100%' }) },
         el(
           'div',
           { style: { display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', justifyContent: 'center' } },
@@ -218,23 +328,61 @@
             },
             isDedicated ? __('Dedicated Slot', 'defencepostind') : __('Shared Slot', 'defencepostind')
           ),
-          el('span', { style: { fontSize: '11px', fontFamily: 'monospace', color: '#64748b' } }, dims.label)
+          el('span', { style: { fontSize: '11px', fontFamily: 'monospace', color: '#475569', fontWeight: 700 } }, dims.label)
         ),
-        el('strong', { style: { fontSize: '14px', color: '#0f172a' } }, previewTitle),
+        el('strong', { style: { fontSize: '13.5px', color: '#0f172a' } }, previewTitle),
+        inlineBar,
         el(
           'span',
-          { style: { fontSize: '11.5px', color: '#64748b' } },
+          { style: { fontSize: '10.5px', color: '#64748b' } },
           isDedicated
-            ? __('Saves automatically to WP Admin Dashboard → Ads & Monetization (ID: ', 'defencepostind') + (attrs.slotId || 'auto') + ')'
-            : __('Adapts across desktop, tablet, phone & foldable screens.', 'defencepostind')
+            ? __('Auto-syncs to Dashboard → Ads & Monetization (ID: ', 'defencepostind') + (attrs.slotId || 'auto') + ')'
+            : __('Drag right/bottom edges to resize • Adapts to phones, tablets & foldables.', 'defencepostind')
         )
       );
+
+      var resizableWrap = ResizableBox
+        ? el(
+            ResizableBox,
+            {
+              size: {
+                width: dims.width === 0 ? '100%' : dims.width,
+                height: Math.max(118, dims.height)
+              },
+              minWidth: 240,
+              minHeight: 118,
+              maxHeight: 600,
+              enable: {
+                top: false,
+                right: true,
+                bottom: true,
+                left: false,
+                topRight: false,
+                bottomRight: true,
+                bottomLeft: false,
+                topLeft: false
+              },
+              showHandle: isSelected,
+              style: { maxWidth: '100%' },
+              onResizeStop: function (event, direction, elt) {
+                var newW = clamp(Math.round(elt.offsetWidth / 10) * 10, 180, 1200, 728);
+                var newH = clamp(Math.round(elt.offsetHeight / 10) * 10, 50, 600, 90);
+                setAttributes({
+                  preset: 'custom',
+                  customWidth: newW,
+                  customHeight: newH
+                });
+              }
+            },
+            innerPreview
+          )
+        : el('div', { style: { width: dims.width === 0 ? '100%' : dims.width + 'px', maxWidth: '100%' } }, innerPreview);
 
       return el(
         element.Fragment,
         null,
         inspector,
-        el('div', blockProps, preview)
+        el('div', blockProps, resizableWrap)
       );
     },
     save: function () {
