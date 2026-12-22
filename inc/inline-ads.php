@@ -263,7 +263,7 @@ add_shortcode( 'dpi_ad', 'defencepostind_inline_ad_shortcode' );
  * @return string
  */
 function defencepostind_render_inline_ad( $attrs, $post_id = 0 ) {
-	$mode   = ( isset( $attrs['mode'] ) && 'dedicated' === $attrs['mode'] ) ? 'dedicated' : 'shared';
+	$mode   = ( isset( $attrs['mode'] ) && 'shared' === $attrs['mode'] ) ? 'shared' : 'dedicated';
 	$align  = isset( $attrs['align'] ) && in_array( $attrs['align'], array( 'left', 'center', 'right' ), true ) ? $attrs['align'] : 'center';
 	$preset = isset( $attrs['preset'] ) ? (string) $attrs['preset'] : 'fluid';
 	$cw     = isset( $attrs['customWidth'] ) ? (int) $attrs['customWidth'] : 728;
@@ -430,7 +430,8 @@ function defencepostind_sync_post_inline_ads( $post_id, $post ) {
 	$seq          = 0;
 
 	foreach ( $raw_ads as $attrs ) {
-		$mode = isset( $attrs['mode'] ) ? sanitize_key( (string) $attrs['mode'] ) : 'shared';
+		// Gutenberg omits attributes that equal the schema default (`mode` defaults to 'dedicated').
+		$mode = ( isset( $attrs['mode'] ) && 'shared' === sanitize_key( (string) $attrs['mode'] ) ) ? 'shared' : 'dedicated';
 		if ( 'dedicated' !== $mode ) {
 			continue;
 		}
