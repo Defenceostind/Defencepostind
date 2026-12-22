@@ -1280,7 +1280,7 @@
     var supPopover = document.getElementById('dpi-support-popover');
     var supCloseBtn = supDock.querySelector('.dpi-sup-pop-close');
     var supReduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var SUP_POS_KEY = 'dpi_support_top_pct_v1';
+    var SUP_POS_KEY = 'dpi_support_top_px_v2';
 
     var isCompactTouchMode = function () {
       return window.innerWidth < 640 || (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
@@ -1297,30 +1297,33 @@
       supDock.style.setProperty('--dpi-eye-y', ey.toFixed(2) + 'px');
     };
 
+    var getSupMinTop = function () {
+      var bar = document.getElementById('wpadminbar');
+      var barH = 0;
+      if (bar) {
+        var bRect = bar.getBoundingClientRect();
+        if (bRect.bottom > 0 && window.innerWidth > 600) {
+          barH = Math.round(bRect.bottom);
+        }
+      }
+      return Math.max(66, barH + 66);
+    };
+
     var clampSupTop = function (px) {
-      var minTop = 84;
-      var maxTop = Math.max(minTop + 20, window.innerHeight - 56);
+      var minTop = getSupMinTop();
+      var maxTop = Math.max(minTop + 20, window.innerHeight - 54);
       return Math.max(minTop, Math.min(maxTop, px));
     };
 
-    var syncSupRailSafe = function () {
-      var railContainer = document.querySelector('.dpi-single-grid.has-ad-rails, .dpi-qa-page-layout.has-ad-rails');
-      var railVisible = !!(railContainer && window.innerWidth >= 1120);
-      supDock.classList.toggle('dpi-dock-rail-safe', railVisible);
-      return railVisible;
-    };
-    syncSupRailSafe();
-
-    // Restore saved vertical position (only applies when not parked in AdSense rail-safe mode)
+    // Restore saved vertical position (defaults to top-right corner on all pages & devices)
     try {
-      var savedPct = parseFloat(localStorage.getItem(SUP_POS_KEY));
-      if (!isNaN(savedPct) && savedPct >= 10 && savedPct <= 92) {
-        supDock.style.top = clampSupTop((savedPct / 100) * window.innerHeight) + 'px';
+      var savedTop = parseFloat(localStorage.getItem(SUP_POS_KEY));
+      if (!isNaN(savedTop) && savedTop >= 60) {
+        supDock.style.top = clampSupTop(savedTop) + 'px';
       }
     } catch (e) {}
 
     window.addEventListener('resize', function () {
-      syncSupRailSafe();
       if (supDock.style.top) {
         var curTop = parseFloat(supDock.style.top);
         if (!isNaN(curTop)) {
@@ -1440,13 +1443,11 @@
 
     supPill.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if (supDock.classList.contains('dpi-dock-rail-safe')) return;
       dragging = true;
       movedBeyondThreshold = false;
       activePointerId = e.pointerId;
       dragStartY = e.clientY;
-      var rect = supDock.getBoundingClientRect();
-      dragStartTop = rect.top + rect.height / 2;
+      dragStartTop = supDock.getBoundingClientRect().top;
     });
 
     window.addEventListener('pointermove', function (e) {
@@ -1472,10 +1473,8 @@
       if (movedBeyondThreshold) {
         suppressClickUntil = Date.now() + 280;
         var rect = supDock.getBoundingClientRect();
-        var centerY = rect.top + rect.height / 2;
-        var pct = (centerY / Math.max(1, window.innerHeight)) * 100;
         try {
-          localStorage.setItem(SUP_POS_KEY, pct.toFixed(2));
+          localStorage.setItem(SUP_POS_KEY, String(Math.round(rect.top)));
         } catch (err) {}
       }
       movedBeyondThreshold = false;

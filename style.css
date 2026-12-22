@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.12.3
+Version: 2.12.4
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -1297,20 +1297,25 @@ body.dpi-quiz-running .dpi-support-dock {
 .dpi-support-dock {
   position: fixed;
   right: 0;
-  top: 68%;
-  transform: translateY(-50%);
+  top: 66px;
+  transform: none;
   z-index: 85;
   display: inline-flex;
   align-items: center;
   --dpi-eye-x: 0px;
   --dpi-eye-y: 0px;
 }
-/* AdSense-safe parking: when a Right Skyscraper Ad Rail is visible on desktop, keep mascot cleanly below it */
-@media (min-width: 1120px) {
-  .dpi-support-dock.dpi-dock-rail-safe {
-    top: auto !important;
-    bottom: 18px;
-    transform: none;
+.admin-bar .dpi-support-dock {
+  top: 98px;
+}
+@media (max-width: 782px) {
+  .admin-bar .dpi-support-dock {
+    top: 112px;
+  }
+}
+@media (max-width: 600px) {
+  .admin-bar .dpi-support-dock {
+    top: 66px;
   }
 }
 .dpi-support-dock.is-dragging,
@@ -1363,8 +1368,8 @@ body.dpi-quiz-running .dpi-support-dock {
 .dpi-sup-popover {
   position: absolute;
   right: calc(100% + 10px);
-  top: 50%;
-  transform: translateY(-50%) translateX(8px) scale(0.96);
+  top: 0;
+  transform: translateX(8px) scale(0.96);
   width: 232px;
   padding: 12px 13px;
   border-radius: 16px;
@@ -1394,14 +1399,14 @@ body.dpi-quiz-running .dpi-support-dock {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: translateY(-50%) translateX(0) scale(1);
+  transform: translateX(0) scale(1);
 }
 @media (hover: hover) and (pointer: fine) {
   .dpi-support-dock:hover:not(.is-dragging) .dpi-sup-popover {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transform: translateY(-50%) translateX(0) scale(1);
+    transform: translateX(0) scale(1);
   }
 }
 .dpi-sup-pop-close {
@@ -1782,7 +1787,8 @@ body.dpi-quiz-running .dpi-support-dock {
   right: calc(100% + 10px);
   top: 50%;
   transform: translateY(-50%) translateX(8px) scale(0.95);
-  max-width: 235px;
+  width: max-content;
+  max-width: 245px;
   padding: 7px 11px;
   border-radius: 12px;
   background: #ffffff;
@@ -1932,9 +1938,10 @@ body.dpi-quiz-running .dpi-support-dock {
   }
   .dpi-sup-speech {
     right: calc(100% + 8px);
-    max-width: 196px;
+    width: max-content;
+    max-width: min(215px, calc(100vw - 56px));
     font-size: 11px;
-    padding: 6px 9px;
+    padding: 6px 10px;
     white-space: normal;
   }
   .dpi-support-dock.is-greeting .dpi-sup-eye {
