@@ -14,30 +14,11 @@ get_header();
 $dpi_desks = defencepostind_default_desks();
 
 // Hero Slider posts on front/home page 1: sticky posts first, else latest N.
-$hero_posts       = array();
-$dpi_hero_badge   = get_theme_mod( 'dpi_hero_badge', 'Featured Strategic Report' );
-$dpi_hero_author  = get_theme_mod( 'dpi_hero_author_subtitle', 'DefencePostInd Editorial Desk' );
-if ( get_theme_mod( 'dpi_hero_show', 1 ) && ( is_home() || is_front_page() ) && ! is_paged() ) {
-	$hero_max = max( 1, min( 6, absint( get_theme_mod( 'dpi_hero_count', 4 ) ) ) );
-	$sticky   = get_option( 'sticky_posts' );
-	if ( ! empty( $sticky ) && is_array( $sticky ) ) {
-		$hero_posts = get_posts(
-			array(
-				'post__in'            => $sticky,
-				'posts_per_page'      => $hero_max,
-				'ignore_sticky_posts' => 1,
-				'post_status'         => 'publish',
-			)
-		);
-	}
-	if ( empty( $hero_posts ) ) {
-		$hero_posts = get_posts(
-			array(
-				'posts_per_page' => $hero_max,
-				'post_status'    => 'publish',
-			)
-		);
-	}
+$hero_posts      = array();
+$dpi_hero_badge  = get_theme_mod( 'dpi_hero_badge', 'Featured Strategic Report' );
+$dpi_hero_author = get_theme_mod( 'dpi_hero_author_subtitle', 'DefencePostInd Editorial Desk' );
+if ( ( is_home() || is_front_page() ) && ! is_paged() && function_exists( 'defencepostind_get_hero_posts' ) ) {
+	$hero_posts = defencepostind_get_hero_posts();
 }
 ?>
 

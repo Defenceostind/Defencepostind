@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.13.11' );
+define( 'DPI_THEME_VERSION', '2.14.0' );
 
 /**
  * Send hardened HTTP security headers (safe for Google OAuth, AdSense, embeds & WP Customizer).
@@ -1217,8 +1217,109 @@ function defencepostind_enqueue_category_guard_editor() {
 		'dpi-category-guard',
 		'dpiCatGuardConfig',
 		array(
-			'uncatId' => (int) get_option( 'default_category', 1 ),
+			'uncatId'        => (int) get_option( 'default_category', 1 ),
+			'canFeatureHero' => current_user_can( 'edit_others_posts' ),
+			'heroMax'        => max( 1, min( 6, absint( get_theme_mod( 'dpi_hero_count', 4 ) ) ) ),
 		)
 	);
 }
 add_action( 'enqueue_block_editor_assets', 'defencepostind_enqueue_category_guard_editor' );
+
+/**
+ * Fetch the exact posts shown in the Homepage Hero Slider (sticky first up to dpi_hero_count, else latest N).
+ *
+ * @return WP_Post[]
+ */
+function defencepostind_get_hero_posts() {
+	if ( ! get_theme_mod( 'dpi_hero_show', 1 ) ) {
+		return array();
+	}
+	$hero_max   = max( 1, min( 6, absint( get_theme_mod( 'dpi_hero_count', 4 ) ) ) );
+	$sticky     = get_option( 'sticky_posts' );
+	$hero_posts = array();
+
+	if ( ! empty( $sticky ) && is_array( $sticky ) ) {
+		$hero_posts = get_posts(
+			array(
+				'post__in'            => $sticky,
+				'posts_per_page'      => $hero_max,
+				'ignore_sticky_posts' => 1,
+				'post_status'         => 'publish',
+			)
+		);
+	}
+	if ( empty( $hero_posts ) ) {
+		$hero_posts = get_posts(
+			array(
+				'posts_per_page'      => $hero_max,
+				'ignore_sticky_posts' => 1,
+				'post_status'         => 'publish',
+			)
+		);
+	}
+	return is_array( $hero_posts ) ? $hero_posts : array();
+}
+
+/**
+ * Keep Homepage main feed clean: ignore sticky pinning & avoid duplicating Hero Slider posts on Page 1.
+ *
+ * @param WP_Query $query Main WP_Query instance.
+ */
+function defencepostind_home_dedupe_hero_query( $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! $query->is_home() ) {
+		return;
+	}
+	$query->set( 'ignore_sticky_posts', 1 );
+
+	if ( ! $query->is_paged() ) {
+		$hero_posts = defencepostind_get_hero_posts();
+		if ( ! empty( $hero_posts ) ) {
+			$hero_ids = wp_list_pluck( $hero_posts, 'ID' );
+			$counts   = wp_count_posts( 'post' );
+			$pub_cnt  = isset( $counts->publish ) ? (int) $counts->publish : 0;
+			if ( $pub_cnt > count( $hero_ids ) ) {
+				$query->set( 'post__not_in', $hero_ids );
+			}
+		}
+	}
+}
+add_action( 'pre_get_posts', 'defencepostind_home_dedupe_hero_query', 20 );
+
+/**
+ * Automatically cap sticky_posts to the newest dpi_hero_count (default 4) so old sticky posts never pile up.
+ *
+ * @param mixed $old_val Old sticky_posts option.
+ * @param mixed $new_val New sticky_posts option.
+ */
+function defencepostind_cap_sticky_posts( $old_val, $new_val ) {
+	static $running = false;
+	if ( $running || ! is_array( $new_val ) ) {
+		return;
+	}
+	$hero_max = max( 1, min( 6, absint( get_theme_mod( 'dpi_hero_count', 4 ) ) ) );
+	$ids      = array_values( array_unique( array_filter( array_map( 'absint', $new_val ) ) ) );
+	if ( count( $ids ) <= $hero_max ) {
+		return;
+	}
+
+	// Keep the most recently added IDs + newest published dates up to $hero_max.
+	$added      = array_diff( $ids, is_array( $old_val ) ? array_map( 'absint', $old_val ) : array() );
+	$ordered    = get_posts(
+		array(
+			'post__in'            => $ids,
+			'posts_per_page'      => count( $ids ),
+			'orderby'             => 'date',
+			'order'               => 'DESC',
+			'post_status'         => 'any',
+			'ignore_sticky_posts' => 1,
+			'fields'              => 'ids',
+		)
+	);
+	$kept = array_values( array_unique( array_merge( $added, is_array( $ordered ) ? $ordered : $ids ) ) );
+	$kept = array_slice( $kept, 0, $hero_max );
+
+	$running = true;
+	update_option( 'sticky_posts', $kept );
+	$running = false;
+}
+add_action( 'update_option_sticky_posts', 'defencepostind_cap_sticky_posts', 10, 2 );

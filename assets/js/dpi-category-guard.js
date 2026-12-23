@@ -10,10 +10,14 @@
   var useSelect = wp.data.useSelect;
   var registerPlugin = wp.plugins.registerPlugin;
   var Button = wp.components.Button;
+  var ToggleControl = wp.components.ToggleControl;
   var PluginPrePublishPanel = (wp.editor && wp.editor.PluginPrePublishPanel) || (wp.editPost && wp.editPost.PluginPrePublishPanel);
+  var PluginDocumentSettingPanel = (wp.editor && wp.editor.PluginDocumentSettingPanel) || (wp.editPost && wp.editPost.PluginDocumentSettingPanel);
 
   var cfg = window.dpiCatGuardConfig || {};
   var uncatId = parseInt(cfg.uncatId, 10) || 1;
+  var canFeatureHero = Boolean(cfg.canFeatureHero);
+  var heroMax = parseInt(cfg.heroMax, 10) || 4;
 
   function isUncategorizedOnly(cats) {
     if (!Array.isArray(cats) || cats.length === 0) {
@@ -126,5 +130,42 @@
     };
     guardedSavePost._dpiGuarded = true;
     editorDispatch.savePost = guardedSavePost;
+  }
+
+  // 3. One-click "Pin to Hero Slider" panel in Post Settings sidebar (Admins & Editors)
+  if (PluginDocumentSettingPanel && ToggleControl && canFeatureHero) {
+    registerPlugin('dpi-hero-slider-toggle', {
+      render: function () {
+        var heroState = useSelect(function (select) {
+          var ed = select('core/editor');
+          if (!ed) return { isPost: false, sticky: false };
+          return {
+            isPost: ed.getCurrentPostType() === 'post',
+            sticky: Boolean(ed.getEditedPostAttribute('sticky'))
+          };
+        }, []);
+
+        if (!heroState.isPost) {
+          return null;
+        }
+
+        return el(
+          PluginDocumentSettingPanel,
+          {
+            name: 'dpi-hero-slider-panel',
+            title: __('Hero Slider (Featured)', 'defencepostind'),
+            icon: 'star-filled'
+          },
+          el(ToggleControl, {
+            label: __('Pin to Hero Slider (Main Featured)', 'defencepostind'),
+            checked: heroState.sticky,
+            help: __('Shows this post in the top Hero Slider (max ' + heroMax + ' pinned — older pins auto-unpin). Excluded from duplicating right below the slider.', 'defencepostind'),
+            onChange: function (val) {
+              wp.data.dispatch('core/editor').editPost({ sticky: Boolean(val) });
+            }
+          })
+        );
+      }
+    });
   }
 })(window.wp);
