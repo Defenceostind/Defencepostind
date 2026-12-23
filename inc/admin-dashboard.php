@@ -2885,6 +2885,81 @@ function defencepostind_render_command_dashboard() {
 		<!-- 5. Separate Collapsible Operations Dropdown Cards (All Collapsed by Default) -->
 		<div class="dpi-cmd-ops-stack">
 
+			<!-- Operations Dropdown 0: Contact Inquiries Inbox (Last 50 Logged Messages) -->
+			<?php
+			$contact_logs = get_option( 'dpi_contact_messages_log', array() );
+			$contact_logs = is_array( $contact_logs ) ? $contact_logs : array();
+			$contact_cnt  = count( $contact_logs );
+			?>
+			<details class="dpi-cmd-acc-card" id="dpi-ops-contact">
+				<summary class="dpi-cmd-acc-head">
+					<div class="dpi-cmd-acc-title">
+						<span class="dashicons dashicons-email"></span>
+						<span><?php esc_html_e( 'Contact Inquiries', 'defencepostind' ); ?></span>
+					</div>
+					<div class="dpi-cmd-acc-right">
+						<span class="dpi-cmd-acc-pill <?php echo $contact_cnt > 0 ? 'is-live-pill-soft' : ''; ?>">
+							<?php echo (int) $contact_cnt; ?> <?php echo 1 === $contact_cnt ? esc_html__( 'Message', 'defencepostind' ) : esc_html__( 'Messages', 'defencepostind' ); ?>
+						</span>
+						<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+					</div>
+				</summary>
+				<div class="dpi-cmd-acc-body">
+					<div class="dpi-cmd-list dpi-cmd-list-vscroll">
+						<?php if ( empty( $contact_logs ) ) : ?>
+							<p class="dpi-cmd-muted"><?php esc_html_e( 'No Contact Us inquiries logged yet. Submissions are also emailed straight to your admin email.', 'defencepostind' ); ?></p>
+						<?php else : ?>
+							<?php foreach ( $contact_logs as $clog ) : ?>
+								<?php
+								$c_topic  = isset( $clog['topic'] ) ? (string) $clog['topic'] : 'General Inquiry';
+								$c_name   = isset( $clog['name'] ) ? (string) $clog['name'] : '';
+								$c_email  = isset( $clog['email'] ) ? (string) $clog['email'] : '';
+								$c_subj   = isset( $clog['subject'] ) ? (string) $clog['subject'] : '(No subject)';
+								$c_time   = isset( $clog['time'] ) ? (string) $clog['time'] : '';
+								$c_body   = isset( $clog['excerpt'] ) ? (string) $clog['excerpt'] : '';
+								$c_mailed = ! empty( $clog['mailed'] );
+								$mailto   = is_email( $c_email ) ? 'mailto:' . rawurlencode( $c_email ) . '?subject=' . rawurlencode( 'Re: ' . $c_subj ) : '';
+								?>
+								<div class="dpi-cmd-row" style="align-items:flex-start;">
+									<div class="dpi-cmd-row-main">
+										<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+											<span class="dpi-qa-flag is-amber"><?php echo esc_html( $c_topic ); ?></span>
+											<strong style="font-size:12.5px;color:#0f172a;"><?php echo esc_html( $c_subj ); ?></strong>
+											<span class="dpi-qa-flag <?php echo $c_mailed ? 'is-green' : 'is-slate'; ?>"><?php echo $c_mailed ? esc_html__( 'Emailed ✓', 'defencepostind' ) : esc_html__( 'Logged Only', 'defencepostind' ); ?></span>
+										</div>
+										<div class="dpi-cmd-row-meta" style="margin-bottom:4px;">
+											<strong><?php echo esc_html( $c_name ); ?></strong>
+											<?php if ( '' !== $c_email ) : ?>
+												<span>&bull;</span>
+												<span><?php echo esc_html( $c_email ); ?></span>
+											<?php endif; ?>
+											<?php if ( '' !== $c_time ) : ?>
+												<span>&bull;</span>
+												<span><?php echo esc_html( $c_time ); ?></span>
+											<?php endif; ?>
+										</div>
+										<?php if ( '' !== $c_body ) : ?>
+											<p style="margin:0;font-size:12px;color:#334155;line-height:1.45;white-space:pre-line;"><?php echo esc_html( $c_body ); ?></p>
+										<?php endif; ?>
+									</div>
+									<?php if ( '' !== $mailto ) : ?>
+										<div class="dpi-cmd-row-actions">
+											<a href="<?php echo esc_url( $mailto ); ?>" class="button button-small"><?php esc_html_e( 'Reply ↗', 'defencepostind' ); ?></a>
+										</div>
+									<?php endif; ?>
+								</div>
+							<?php endforeach; ?>
+						<?php endif; ?>
+					</div>
+					<div class="dpi-cmd-form-foot" style="flex-wrap:wrap;gap:6px;">
+						<a href="<?php echo esc_url( home_url( '/contact/' ) ); ?>" target="_blank" rel="noopener" class="button button-small"><?php esc_html_e( 'View Contact Page →', 'defencepostind' ); ?></a>
+						<?php if ( $can_manage && ! empty( $contact_logs ) ) : ?>
+							<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=dpi_clear_contact_log' ), 'dpi_clear_contact_log' ) ); ?>" class="button button-small" onclick="return confirm('Clear all logged contact inquiries?');"><?php esc_html_e( 'Clear Log', 'defencepostind' ); ?></a>
+						<?php endif; ?>
+					</div>
+				</div>
+			</details>
+
 			<!-- Operations Dropdown 1: G23 Unified Ads & Placeholders Control Center -->
 			<?php
 			$ads_reg          = function_exists( 'defencepostind_ads_registry' ) ? defencepostind_ads_registry() : array();

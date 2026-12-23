@@ -169,7 +169,7 @@ function defencepostind_handle_contact_rest_send( WP_REST_Request $request ) {
 			'name'    => $name,
 			'email'   => $email,
 			'subject' => $subject,
-			'excerpt' => mb_substr( $message, 0, 220 ),
+			'excerpt' => mb_substr( $message, 0, 800 ),
 			'mailed'  => $sent ? 1 : 0,
 		)
 	);
@@ -193,6 +193,20 @@ function defencepostind_handle_contact_rest_send( WP_REST_Request $request ) {
 		200
 	);
 }
+
+/**
+ * WP Admin handler to clear stored Contact Inquiries backup log.
+ */
+function defencepostind_handle_clear_contact_log() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_clear_contact_log' );
+	delete_option( 'dpi_contact_messages_log' );
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=contact_cleared#dpi-ops-contact' ) );
+	exit;
+}
+add_action( 'admin_post_dpi_clear_contact_log', 'defencepostind_handle_clear_contact_log' );
 
 /**
  * Render the DefencePostInd Contact Us shortcode: [dpi_contact_form]
