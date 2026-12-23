@@ -179,6 +179,10 @@ if ( ! $dpi_quiz_page ) {
 				<?php
 				$dpi_header_ad_html = function_exists( 'defencepostind_render_ad_slot' ) ? defencepostind_render_ad_slot( 'header_leaderboard' ) : '';
 				$dpi_show_ad_tab    = '' !== trim( $dpi_header_ad_html );
+				$dpi_show_expo      = 1 === (int) get_theme_mod( 'dpi_expo_enabled', 1 );
+				$dpi_expo_tab_label = trim( (string) get_theme_mod( 'dpi_expo_tab_label', 'Defense Expo' ) ) ?: __( 'Defense Expo', 'defencepostind' );
+				$dpi_show_spot2     = 1 === (int) get_theme_mod( 'dpi_spot2_enabled', 1 );
+				$dpi_spot2_label    = trim( (string) get_theme_mod( 'dpi_spot2_tab_label', 'Strategic Spotlight' ) ) ?: __( 'Strategic Spotlight', 'defencepostind' );
 				?>
 				<div id="dpi-header-desk-wrap" class="w-full flex-1 max-w-full lg:max-w-2xl xl:max-w-3xl min-w-0 flex flex-col gap-1.5">
 					<div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar py-0.5">
@@ -193,10 +197,18 @@ if ( ! $dpi_quiz_page ) {
 								<?php echo defencepostind_icon( 'trending', 'w-3 h-3 shrink-0 text-emerald-600 dark:text-emerald-400' ); ?>
 								<span><?php esc_html_e( 'Defense Stocks', 'defencepostind' ); ?></span>
 							</button>
-							<button type="button" role="tab" data-slot-tab="expo" aria-selected="false" class="dpi-slot-tab px-2 xl:px-2.5 py-1 rounded-md text-[11px] xl:text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap bg-gray-100 dark:bg-[#121824] text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white">
-								<?php echo defencepostind_icon( 'sparkles', 'w-3 h-3 shrink-0 text-amber-600 dark:text-amber-400' ); ?>
-								<span><?php esc_html_e( 'Defense Expo', 'defencepostind' ); ?></span>
-							</button>
+							<?php if ( $dpi_show_expo ) : ?>
+								<button type="button" role="tab" data-slot-tab="expo" aria-selected="false" class="dpi-slot-tab px-2 xl:px-2.5 py-1 rounded-md text-[11px] xl:text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap bg-gray-100 dark:bg-[#121824] text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white">
+									<?php echo defencepostind_icon( 'sparkles', 'w-3 h-3 shrink-0 text-amber-600 dark:text-amber-400' ); ?>
+									<span><?php echo esc_html( $dpi_expo_tab_label ); ?></span>
+								</button>
+							<?php endif; ?>
+							<?php if ( $dpi_show_spot2 ) : ?>
+								<button type="button" role="tab" data-slot-tab="spot2" aria-selected="false" class="dpi-slot-tab px-2 xl:px-2.5 py-1 rounded-md text-[11px] xl:text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap bg-gray-100 dark:bg-[#121824] text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white">
+									<?php echo defencepostind_icon( 'award', 'w-3 h-3 shrink-0 text-orange-600 dark:text-orange-400' ); ?>
+									<span><?php echo esc_html( $dpi_spot2_label ); ?></span>
+								</button>
+							<?php endif; ?>
 						</div>
 					</div>
 
@@ -254,41 +266,74 @@ if ( ! $dpi_quiz_page ) {
 							</div>
 						</div>
 
-						<!-- Panel 3: Defense Expo -->
+						<!-- Panels 3 & 4: Customizable Header Spotlights (Defense Expo + Spotlight #2) -->
 						<?php
-						$dpi_expo_cta_url = trim( (string) get_theme_mod( 'dpi_expo_cta_url', '' ) );
-						if ( '' === $dpi_expo_cta_url ) {
-							$dpi_latest_expo  = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids' ) );
-							$dpi_expo_cta_url = ! empty( $dpi_latest_expo[0] ) ? get_permalink( $dpi_latest_expo[0] ) : home_url( '/' );
+						$dpi_fallback_post_url = '';
+						$dpi_spotlights        = array();
+						if ( $dpi_show_expo ) {
+							$dpi_spotlights['expo'] = array(
+								'icon'      => 'shield',
+								'grad'      => 'from-orange-600 via-amber-600 to-slate-900',
+								'badge'     => get_theme_mod( 'dpi_expo_badge', 'Strategic Partner' ),
+								'title'     => get_theme_mod( 'dpi_expo_title', 'DefExpo & Aero India Strategic Industry Summit 2026' ),
+								'desc'      => get_theme_mod( 'dpi_expo_desc', 'Showcasing next-generation indigenous aerospace platforms, unmanned systems, and naval technologies.' ),
+								'cta_label' => get_theme_mod( 'dpi_expo_cta_label', 'Read Special Dossier' ),
+								'cta_url'   => trim( (string) get_theme_mod( 'dpi_expo_cta_url', '' ) ),
+								'sub_1'     => __( 'Over 800 Global Defense Exhibitors', 'defencepostind' ),
+								'sub_2'     => __( 'Make in India Defense Pavilion', 'defencepostind' ),
+							);
 						}
-						?>
-						<div role="tabpanel" data-slot-panel="expo" class="w-full hidden">
-							<div class="w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3 min-w-0">
-								<div class="w-full flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-									<div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-orange-600 via-amber-600 to-slate-900 flex items-center justify-center text-white shrink-0 shadow-sm">
-										<?php echo defencepostind_icon( 'shield', 'w-5 h-5 sm:w-6 sm:h-6' ); ?>
-									</div>
-									<div class="min-w-0 flex-1">
-										<div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-											<span class="text-[9px] uppercase font-black text-orange-600 dark:text-orange-400 tracking-wider bg-orange-100 dark:bg-orange-950/80 px-1.5 py-0.5 rounded shrink-0"><?php echo esc_html( get_theme_mod( 'dpi_expo_badge', 'Strategic Partner' ) ); ?></span>
-											<span class="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white leading-snug break-words"><?php echo esc_html( get_theme_mod( 'dpi_expo_title', 'DefExpo & Aero India Strategic Industry Summit 2026' ) ); ?></span>
+						if ( $dpi_show_spot2 ) {
+							$dpi_spotlights['spot2'] = array(
+								'icon'      => 'award',
+								'grad'      => 'from-sky-600 via-indigo-700 to-slate-900',
+								'badge'     => get_theme_mod( 'dpi_spot2_badge', 'Featured Briefing' ),
+								'title'     => get_theme_mod( 'dpi_spot2_title', 'Indian Defence & Aerospace Capabilities 2026' ),
+								'desc'      => get_theme_mod( 'dpi_spot2_desc', 'Explore interactive defence quizzes, tactical fleet analyses, and verified OSINT dispatches.' ),
+								'cta_label' => get_theme_mod( 'dpi_spot2_cta_label', 'Explore Quizzes' ),
+								'cta_url'   => trim( (string) get_theme_mod( 'dpi_spot2_cta_url', '' ) ) ?: home_url( '/quizzes/' ),
+								'sub_1'     => __( 'Verified Open-Source Intelligence', 'defencepostind' ),
+								'sub_2'     => __( 'Daily Strategic Updates', 'defencepostind' ),
+							);
+						}
+
+						foreach ( $dpi_spotlights as $sp_key => $sp ) :
+							if ( '' === $sp['cta_url'] ) {
+								if ( '' === $dpi_fallback_post_url ) {
+									$dpi_latest_expo       = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids' ) );
+									$dpi_fallback_post_url = ! empty( $dpi_latest_expo[0] ) ? get_permalink( $dpi_latest_expo[0] ) : home_url( '/' );
+								}
+								$sp['cta_url'] = $dpi_fallback_post_url;
+							}
+							?>
+							<div role="tabpanel" data-slot-panel="<?php echo esc_attr( $sp_key ); ?>" class="w-full hidden">
+								<div class="w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3 min-w-0">
+									<div class="w-full flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+										<div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br <?php echo esc_attr( $sp['grad'] ); ?> flex items-center justify-center text-white shrink-0 shadow-sm">
+											<?php echo defencepostind_icon( $sp['icon'], 'w-5 h-5 sm:w-6 sm:h-6' ); ?>
 										</div>
-										<p class="text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 leading-snug break-words mt-0.5"><?php echo esc_html( get_theme_mod( 'dpi_expo_desc', 'Showcasing next-generation indigenous aerospace platforms, unmanned systems, and naval technologies.' ) ); ?></p>
-										<div class="hidden md:flex items-center gap-3 mt-1 text-[10px] text-neutral-500 dark:text-neutral-400 font-medium">
-											<span class="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-												<?php echo defencepostind_icon( 'check', 'w-3 h-3' ); ?> Over 800 Global Defense Exhibitors
-											</span>
-											<span>&bull;</span>
-											<span>Make in India Defense Pavilion</span>
+										<div class="min-w-0 flex-1">
+											<div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+												<span class="text-[9px] uppercase font-black text-orange-600 dark:text-orange-400 tracking-wider bg-orange-100 dark:bg-orange-950/80 px-1.5 py-0.5 rounded shrink-0"><?php echo esc_html( $sp['badge'] ); ?></span>
+												<span class="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white leading-snug break-words"><?php echo esc_html( $sp['title'] ); ?></span>
+											</div>
+											<p class="text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 leading-snug break-words mt-0.5"><?php echo esc_html( $sp['desc'] ); ?></p>
+											<div class="hidden md:flex items-center gap-3 mt-1 text-[10px] text-neutral-500 dark:text-neutral-400 font-medium">
+												<span class="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+													<?php echo defencepostind_icon( 'check', 'w-3 h-3' ); ?> <?php echo esc_html( $sp['sub_1'] ); ?>
+												</span>
+												<span>&bull;</span>
+												<span><?php echo esc_html( $sp['sub_2'] ); ?></span>
+											</div>
 										</div>
 									</div>
+									<a href="<?php echo esc_url( $sp['cta_url'] ); ?>" class="shrink-0 self-end sm:self-center bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] sm:text-xs px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg flex items-center gap-1.5 transition-colors shadow-xs">
+										<span><?php echo esc_html( $sp['cta_label'] ); ?></span>
+										<?php echo defencepostind_icon( 'ext', 'w-3 h-3' ); ?>
+									</a>
 								</div>
-								<a href="<?php echo esc_url( $dpi_expo_cta_url ); ?>" class="shrink-0 self-end sm:self-center bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] sm:text-xs px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg flex items-center gap-1.5 transition-colors shadow-xs">
-									<span><?php echo esc_html( get_theme_mod( 'dpi_expo_cta_label', 'Read Special Dossier' ) ); ?></span>
-									<?php echo defencepostind_icon( 'ext', 'w-3 h-3' ); ?>
-								</a>
 							</div>
-						</div>
+						<?php endforeach; ?>
 					</div>
 				</div>
 

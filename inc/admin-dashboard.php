@@ -114,7 +114,8 @@ function defencepostind_handle_dashboard_controls_save() {
 			defencepostind_stocks_clear_cache( 'ALL' );
 		}
 	} elseif ( 'expo' === $section ) {
-		foreach ( array( 'dpi_expo_badge', 'dpi_expo_title', 'dpi_expo_cta_label' ) as $key ) {
+		set_theme_mod( 'dpi_expo_enabled', ! empty( $_POST['dpi_expo_enabled'] ) ? 1 : 0 );
+		foreach ( array( 'dpi_expo_tab_label', 'dpi_expo_badge', 'dpi_expo_title', 'dpi_expo_cta_label' ) as $key ) {
 			if ( isset( $_POST[ $key ] ) ) {
 				set_theme_mod( $key, sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) );
 			}
@@ -124,6 +125,19 @@ function defencepostind_handle_dashboard_controls_save() {
 		}
 		if ( isset( $_POST['dpi_expo_cta_url'] ) ) {
 			set_theme_mod( 'dpi_expo_cta_url', esc_url_raw( wp_unslash( $_POST['dpi_expo_cta_url'] ) ) );
+		}
+	} elseif ( 'spot2' === $section ) {
+		set_theme_mod( 'dpi_spot2_enabled', ! empty( $_POST['dpi_spot2_enabled'] ) ? 1 : 0 );
+		foreach ( array( 'dpi_spot2_tab_label', 'dpi_spot2_badge', 'dpi_spot2_title', 'dpi_spot2_cta_label' ) as $key ) {
+			if ( isset( $_POST[ $key ] ) ) {
+				set_theme_mod( $key, sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) );
+			}
+		}
+		if ( isset( $_POST['dpi_spot2_desc'] ) ) {
+			set_theme_mod( 'dpi_spot2_desc', sanitize_textarea_field( wp_unslash( $_POST['dpi_spot2_desc'] ) ) );
+		}
+		if ( isset( $_POST['dpi_spot2_cta_url'] ) ) {
+			set_theme_mod( 'dpi_spot2_cta_url', esc_url_raw( wp_unslash( $_POST['dpi_spot2_cta_url'] ) ) );
 		}
 	} elseif ( 'poll' === $section ) {
 		if ( isset( $_POST['dpi_poll_question'] ) ) {
@@ -1025,11 +1039,21 @@ function defencepostind_render_command_dashboard() {
 		? defencepostind_stocks_get_quotes( $preview_reg, false )
 		: null;
 	$stocks_refresh_url = wp_nonce_url( admin_url( 'admin-post.php?action=dpi_stocks_refresh&region=' . $preview_reg ), 'dpi_stocks_refresh' );
-	$expo_badge         = get_theme_mod( 'dpi_expo_badge', 'Strategic Partner' );
+	$expo_on        = 1 === (int) get_theme_mod( 'dpi_expo_enabled', 1 );
+	$expo_tab_lbl   = get_theme_mod( 'dpi_expo_tab_label', 'Defense Expo' );
+	$expo_badge     = get_theme_mod( 'dpi_expo_badge', 'Strategic Partner' );
 	$expo_title     = get_theme_mod( 'dpi_expo_title', 'DefExpo & Aero India Strategic Industry Summit 2026' );
 	$expo_desc      = get_theme_mod( 'dpi_expo_desc', 'Showcasing next-generation indigenous aerospace platforms, unmanned systems, and naval technologies.' );
 	$expo_cta_lbl   = get_theme_mod( 'dpi_expo_cta_label', 'Read Special Dossier' );
 	$expo_cta_url   = get_theme_mod( 'dpi_expo_cta_url', '' );
+
+	$spot2_on       = 1 === (int) get_theme_mod( 'dpi_spot2_enabled', 1 );
+	$spot2_tab_lbl  = get_theme_mod( 'dpi_spot2_tab_label', 'Strategic Spotlight' );
+	$spot2_badge    = get_theme_mod( 'dpi_spot2_badge', 'Featured Briefing' );
+	$spot2_title    = get_theme_mod( 'dpi_spot2_title', 'Indian Defence & Aerospace Capabilities 2026' );
+	$spot2_desc     = get_theme_mod( 'dpi_spot2_desc', 'Explore interactive defence quizzes, tactical fleet analyses, and verified OSINT dispatches.' );
+	$spot2_cta_lbl  = get_theme_mod( 'dpi_spot2_cta_label', 'Explore Quizzes' );
+	$spot2_cta_url  = get_theme_mod( 'dpi_spot2_cta_url', '' );
 
 	$nl_heading   = get_theme_mod( 'dpi_nl_heading', 'Receive the daily 06:00 Military & Aerospace intelligence briefing.' );
 	$nl_subtext   = get_theme_mod( 'dpi_nl_subtext', 'Join 85,000+ defense officials, strategists, aerospace engineers, and industry leaders worldwide.' );
@@ -2403,10 +2427,10 @@ function defencepostind_render_command_dashboard() {
 						<summary class="dpi-cmd-acc-head">
 							<div class="dpi-cmd-acc-title">
 								<span class="dashicons dashicons-star-filled"></span>
-								<span><?php esc_html_e( 'Defense Expo', 'defencepostind' ); ?></span>
+								<span><?php echo esc_html( $expo_tab_lbl ? $expo_tab_lbl : __( 'Defense Expo', 'defencepostind' ) ); ?></span>
 							</div>
 							<div class="dpi-cmd-acc-right">
-								<span class="dpi-cmd-acc-pill"><?php esc_html_e( 'Header Spotlight', 'defencepostind' ); ?></span>
+								<span class="dpi-cmd-acc-pill <?php echo $expo_on ? 'is-live-pill-soft' : ''; ?>"><?php echo $expo_on ? esc_html__( 'ON • Spotlight 1', 'defencepostind' ) : esc_html__( 'OFF', 'defencepostind' ); ?></span>
 								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
 							</div>
 						</summary>
@@ -2416,17 +2440,66 @@ function defencepostind_render_command_dashboard() {
 							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
 
 							<div class="dpi-cmd-field-stack">
+								<label class="dpi-cmd-toggle">
+									<input type="checkbox" name="dpi_expo_enabled" value="1" <?php checked( $expo_on ); ?>>
+									<span class="dpi-cmd-switch"></span>
+									<span><?php esc_html_e( 'Enable Spotlight Tab #1 on Header', 'defencepostind' ); ?></span>
+								</label>
 								<div class="dpi-cmd-inputs-2">
-									<div><label><?php esc_html_e( 'Defense Expo Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_badge" value="<?php echo esc_attr( $expo_badge ); ?>"></div>
-									<div><label><?php esc_html_e( 'Expo CTA Label', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_cta_label" value="<?php echo esc_attr( $expo_cta_lbl ); ?>"></div>
+									<div><label><?php esc_html_e( 'Header Tab Name', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_tab_label" value="<?php echo esc_attr( $expo_tab_lbl ); ?>"></div>
+									<div><label><?php esc_html_e( 'Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_badge" value="<?php echo esc_attr( $expo_badge ); ?>"></div>
 								</div>
-								<div><label><?php esc_html_e( 'Defense Expo Title', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_title" value="<?php echo esc_attr( $expo_title ); ?>"></div>
-								<div><label><?php esc_html_e( 'Defense Expo Summary', 'defencepostind' ); ?></label><textarea name="dpi_expo_desc" rows="2"><?php echo esc_textarea( $expo_desc ); ?></textarea></div>
-								<div><label><?php esc_html_e( 'Expo CTA URL (blank = latest article)', 'defencepostind' ); ?></label><input type="url" name="dpi_expo_cta_url" value="<?php echo esc_attr( $expo_cta_url ); ?>"></div>
+								<div class="dpi-cmd-inputs-2">
+									<div><label><?php esc_html_e( 'CTA Button Label', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_cta_label" value="<?php echo esc_attr( $expo_cta_lbl ); ?>"></div>
+									<div><label><?php esc_html_e( 'CTA URL (blank = latest article)', 'defencepostind' ); ?></label><input type="url" name="dpi_expo_cta_url" value="<?php echo esc_attr( $expo_cta_url ); ?>"></div>
+								</div>
+								<div><label><?php esc_html_e( 'Headline / Title', 'defencepostind' ); ?></label><input type="text" name="dpi_expo_title" value="<?php echo esc_attr( $expo_title ); ?>"></div>
+								<div><label><?php esc_html_e( 'Summary', 'defencepostind' ); ?></label><textarea name="dpi_expo_desc" rows="2"><?php echo esc_textarea( $expo_desc ); ?></textarea></div>
 							</div>
 							<div class="dpi-cmd-form-foot">
-								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Header Defense Expo tab live.', 'defencepostind' ); ?></span>
-								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Defense Expo', 'defencepostind' ); ?></button>
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Header Spotlight #1 tab live.', 'defencepostind' ); ?></span>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Spotlight #1', 'defencepostind' ); ?></button>
+							</div>
+						</form>
+					</details>
+
+					<!-- Dropdown Card 3b: Header Spotlight #2 (Customizable Tab Next to Defense Expo) -->
+					<details class="dpi-cmd-acc-card" data-acc-group="site-controls">
+						<summary class="dpi-cmd-acc-head">
+							<div class="dpi-cmd-acc-title">
+								<span class="dashicons dashicons-awards"></span>
+								<span><?php echo esc_html( $spot2_tab_lbl ? $spot2_tab_lbl : __( 'Strategic Spotlight', 'defencepostind' ) ); ?></span>
+							</div>
+							<div class="dpi-cmd-acc-right">
+								<span class="dpi-cmd-acc-pill <?php echo $spot2_on ? 'is-live-pill-soft' : ''; ?>"><?php echo $spot2_on ? esc_html__( 'ON • Spotlight 2', 'defencepostind' ) : esc_html__( 'OFF', 'defencepostind' ); ?></span>
+								<span class="dashicons dashicons-arrow-down-alt2 dpi-cmd-acc-chev"></span>
+							</div>
+						</summary>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dpi-cmd-acc-body">
+							<input type="hidden" name="action" value="dpi_dashboard_controls_save">
+							<input type="hidden" name="dpi_control_tab" value="spot2">
+							<?php wp_nonce_field( 'dpi_dashboard_controls' ); ?>
+
+							<div class="dpi-cmd-field-stack">
+								<label class="dpi-cmd-toggle">
+									<input type="checkbox" name="dpi_spot2_enabled" value="1" <?php checked( $spot2_on ); ?>>
+									<span class="dpi-cmd-switch"></span>
+									<span><?php esc_html_e( 'Enable Spotlight Tab #2 on Header', 'defencepostind' ); ?></span>
+								</label>
+								<div class="dpi-cmd-inputs-2">
+									<div><label><?php esc_html_e( 'Header Tab Name', 'defencepostind' ); ?></label><input type="text" name="dpi_spot2_tab_label" value="<?php echo esc_attr( $spot2_tab_lbl ); ?>"></div>
+									<div><label><?php esc_html_e( 'Badge', 'defencepostind' ); ?></label><input type="text" name="dpi_spot2_badge" value="<?php echo esc_attr( $spot2_badge ); ?>"></div>
+								</div>
+								<div class="dpi-cmd-inputs-2">
+									<div><label><?php esc_html_e( 'CTA Button Label', 'defencepostind' ); ?></label><input type="text" name="dpi_spot2_cta_label" value="<?php echo esc_attr( $spot2_cta_lbl ); ?>"></div>
+									<div><label><?php esc_html_e( 'CTA URL (blank = /quizzes/)', 'defencepostind' ); ?></label><input type="url" name="dpi_spot2_cta_url" value="<?php echo esc_attr( $spot2_cta_url ); ?>"></div>
+								</div>
+								<div><label><?php esc_html_e( 'Headline / Title', 'defencepostind' ); ?></label><input type="text" name="dpi_spot2_title" value="<?php echo esc_attr( $spot2_title ); ?>"></div>
+								<div><label><?php esc_html_e( 'Summary', 'defencepostind' ); ?></label><textarea name="dpi_spot2_desc" rows="2"><?php echo esc_textarea( $spot2_desc ); ?></textarea></div>
+							</div>
+							<div class="dpi-cmd-form-foot">
+								<span class="dpi-cmd-muted"><?php esc_html_e( 'Updates Header Spotlight #2 tab live.', 'defencepostind' ); ?></span>
+								<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Spotlight #2', 'defencepostind' ); ?></button>
 							</div>
 						</form>
 					</details>
