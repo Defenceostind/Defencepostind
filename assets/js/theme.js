@@ -1351,17 +1351,22 @@
         var dx = px - cx;
         var dy = py - cy;
         var dist = Math.hypot(dx, dy);
-        // Horizontal: left half of viewport looks left, right half looks right (no contradictory near-dock flip)
-        var nx = Math.max(-1, Math.min(1, ((px / Math.max(1, window.innerWidth)) - 0.5) * 2));
-        if (dx > 0) {
-          nx = Math.max(nx, Math.min(1, dx / 36));
-        }
-        // Vertical: directly follows pointer above/below the mascot's eye line
-        var ny = Math.max(-1, Math.min(1, dy / Math.max(180, window.innerHeight * 0.45)));
-        var mag = Math.hypot(nx, ny);
-        if (mag > 1) {
-          nx /= mag;
-          ny /= mag;
+        // True eye-to-cursor vector from the mascot's own center (left of mascot = looks left, right = right)
+        var nx = 0;
+        var ny = 0;
+        if (dist > 0.5) {
+          if (dist < 180) {
+            nx = dx / 55;
+            ny = dy / 55;
+          } else {
+            nx = dx / Math.max(260, window.innerWidth * 0.45);
+            ny = dy / Math.max(180, window.innerHeight * 0.42);
+          }
+          var mag = Math.hypot(nx, ny);
+          if (mag > 1) {
+            nx /= mag;
+            ny /= mag;
+          }
         }
         setEyes(nx * (maxEx || 5.2), ny * (maxEy || 4.5));
         if (checkNear) {
