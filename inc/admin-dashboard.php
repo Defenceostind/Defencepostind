@@ -882,6 +882,18 @@ function defencepostind_get_dashboard_telemetry() {
 		);
 	}
 
+	// Include Uncategorized so uncategorized posts are visible & clickable right from the Desk bar.
+	$uncat_id   = (int) get_option( 'default_category', 1 );
+	$uncat_term = $uncat_id > 0 ? get_category( $uncat_id ) : get_category_by_slug( 'uncategorized' );
+	if ( $uncat_term && ! is_wp_error( $uncat_term ) ) {
+		$desk_stats[] = array(
+			'slug'  => $uncat_term->slug,
+			'label' => $uncat_term->name,
+			'id'    => (int) $uncat_term->term_id,
+			'count' => (int) $uncat_term->count,
+		);
+	}
+
 	return array(
 		'postsPublished' => isset( $post_counts->publish ) ? (int) $post_counts->publish : 0,
 		'postsDraft'     => ( isset( $post_counts->draft ) ? (int) $post_counts->draft : 0 ) + ( isset( $post_counts->future ) ? (int) $post_counts->future : 0 ),
@@ -1181,7 +1193,8 @@ function defencepostind_render_command_dashboard() {
 					<div class="dpi-cmd-acc-body">
 						<div class="dpi-cmd-desks">
 							<?php foreach ( $data['deskStats'] as $desk ) : ?>
-								<a href="<?php echo esc_url( $desk['id'] ? admin_url( 'edit.php?cat=' . $desk['id'] ) : admin_url( 'edit.php' ) ); ?>" class="dpi-cmd-desk-pill">
+								<?php $is_uncat_warn = ( 'uncategorized' === $desk['slug'] && (int) $desk['count'] > 0 ); ?>
+								<a href="<?php echo esc_url( $desk['id'] ? admin_url( 'edit.php?cat=' . $desk['id'] ) : admin_url( 'edit.php' ) ); ?>" class="dpi-cmd-desk-pill"<?php echo $is_uncat_warn ? ' style="border-color:#fca5a5;background:#fef2f2;color:#991b1b;"' : ''; ?>>
 									<span><?php echo esc_html( $desk['label'] ); ?></span>
 									<strong><?php echo (int) $desk['count']; ?></strong>
 								</a>
