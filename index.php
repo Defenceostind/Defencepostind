@@ -49,7 +49,7 @@ if ( ( is_home() || is_front_page() ) && ! is_paged() && function_exists( 'defen
 										<span class="hidden sm:inline"><?php echo esc_html( $dpi_hero_badge ); ?></span>
 										<span class="sm:hidden"><?php esc_html_e( 'Featured', 'defencepostind' ); ?></span>
 									</span>
-									<?php if ( 0 === $idx || has_tag( 'breaking', $hpost->ID ) ) : ?>
+									<?php if ( has_tag( 'breaking', $hpost->ID ) ) : ?>
 										<span class="bg-amber-400 text-neutral-950 px-2 py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest rounded-md flex items-center gap-1 shadow-sm animate-pulse">
 											<?php echo defencepostind_icon( 'flame', 'w-3 h-3' ); ?>
 											<span><?php esc_html_e( 'Breaking', 'defencepostind' ); ?></span>
