@@ -12,6 +12,7 @@
   var Button = wp.components.Button;
   var ToggleControl = wp.components.ToggleControl;
   var PluginPrePublishPanel = (wp.editor && wp.editor.PluginPrePublishPanel) || (wp.editPost && wp.editPost.PluginPrePublishPanel);
+  var PluginPostStatusInfo = (wp.editor && wp.editor.PluginPostStatusInfo) || (wp.editPost && wp.editPost.PluginPostStatusInfo);
   var PluginDocumentSettingPanel = (wp.editor && wp.editor.PluginDocumentSettingPanel) || (wp.editPost && wp.editPost.PluginDocumentSettingPanel);
 
   var cfg = window.dpiCatGuardConfig || {};
@@ -132,8 +133,9 @@
     editorDispatch.savePost = guardedSavePost;
   }
 
-  // 3. One-click "Pin to Hero Slider" panel in Post Settings sidebar (Admins & Editors)
-  if (PluginDocumentSettingPanel && ToggleControl && canFeatureHero) {
+  // 3. One-click "Pin to Hero Slider" toggle right in the top Status/Summary box (Admins & Editors)
+  var HeroHostPanel = PluginPostStatusInfo || PluginDocumentSettingPanel;
+  if (HeroHostPanel && ToggleControl && canFeatureHero) {
     registerPlugin('dpi-hero-slider-toggle', {
       render: function () {
         var heroState = useSelect(function (select) {
@@ -149,21 +151,25 @@
           return null;
         }
 
+        var panelProps = PluginPostStatusInfo
+          ? { className: 'dpi-hero-status-row' }
+          : { name: 'dpi-hero-slider-panel', title: __('Hero Slider (Featured)', 'defencepostind'), icon: 'star-filled' };
+
         return el(
-          PluginDocumentSettingPanel,
-          {
-            name: 'dpi-hero-slider-panel',
-            title: __('Hero Slider (Featured)', 'defencepostind'),
-            icon: 'star-filled'
-          },
-          el(ToggleControl, {
-            label: __('Pin to Hero Slider (Main Featured)', 'defencepostind'),
-            checked: heroState.sticky,
-            help: __('Shows this post in the top Hero Slider (max ' + heroMax + ' pinned — older pins auto-unpin). Excluded from duplicating right below the slider.', 'defencepostind'),
-            onChange: function (val) {
-              wp.data.dispatch('core/editor').editPost({ sticky: Boolean(val) });
-            }
-          })
+          HeroHostPanel,
+          panelProps,
+          el(
+            'div',
+            { style: { width: '100%', paddingTop: '6px' } },
+            el(ToggleControl, {
+              label: __('Pin to Hero Slider (Main Featured)', 'defencepostind'),
+              checked: heroState.sticky,
+              help: __('Max ' + heroMax + ' pinned (oldest auto-unpins). Excluded from duplicating below.', 'defencepostind'),
+              onChange: function (val) {
+                wp.data.dispatch('core/editor').editPost({ sticky: Boolean(val) });
+              }
+            })
+          )
         );
       }
     });
