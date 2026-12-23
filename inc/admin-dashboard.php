@@ -18,7 +18,7 @@ function defencepostind_record_user_last_login( $user_login, $user ) {
 	if ( ! $user instanceof WP_User || empty( $user->ID ) ) {
 		return;
 	}
-	update_user_meta( $user->ID, '_dpi_last_login', current_time( 'mysql' ) );
+	update_user_meta( $user->ID, '_dpi_last_login', current_time( 'mysql', true ) );
 	$cnt = (int) get_user_meta( $user->ID, '_dpi_login_count', true );
 	update_user_meta( $user->ID, '_dpi_login_count', $cnt + 1 );
 }
@@ -1414,8 +1414,8 @@ function defencepostind_render_command_dashboard() {
 					function ( $a, $b ) {
 						$la = (string) get_user_meta( $a->ID, '_dpi_last_login', true );
 						$lb = (string) get_user_meta( $b->ID, '_dpi_last_login', true );
-						$ta = '' !== $la ? strtotime( $la ) : strtotime( (string) $a->user_registered );
-						$tb = '' !== $lb ? strtotime( $lb ) : strtotime( (string) $b->user_registered );
+						$ta = '' !== $la ? strtotime( $la . ' UTC' ) : strtotime( (string) $a->user_registered . ' UTC' );
+						$tb = '' !== $lb ? strtotime( $lb . ' UTC' ) : strtotime( (string) $b->user_registered . ' UTC' );
 						return $tb - $ta;
 					}
 				);
@@ -1478,7 +1478,7 @@ function defencepostind_render_command_dashboard() {
 													<?php endif; ?>
 													<span>&bull;</span>
 													<?php if ( '' !== $last_log ) : ?>
-														<span style="color:#0f766e;font-weight:600;"><?php esc_html_e( 'Last login:', 'defencepostind' ); ?> <?php echo esc_html( mysql2date( 'M j, Y · g:i A', $last_log ) ); ?><?php echo $log_cnt > 1 ? ' (' . (int) $log_cnt . '×)' : ''; ?></span>
+														<span style="color:#0f766e;font-weight:600;"><?php esc_html_e( 'Last login:', 'defencepostind' ); ?> <?php echo esc_html( wp_date( 'M j, Y · g:i A T', strtotime( $last_log . ' UTC' ) ) ); ?><?php echo $log_cnt > 1 ? ' (' . sprintf( esc_html__( '%d logins', 'defencepostind' ), (int) $log_cnt ) . ')' : ''; ?></span>
 													<?php else : ?>
 														<span><?php esc_html_e( 'Joined:', 'defencepostind' ); ?> <?php echo esc_html( mysql2date( 'M j, Y', $ru->user_registered ) ); ?></span>
 													<?php endif; ?>
