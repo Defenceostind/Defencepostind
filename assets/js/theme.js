@@ -1342,14 +1342,6 @@
       var lastScrollY = window.scrollY || 0;
       var resetEyeTimer = null;
       var scrollEyeTimer = null;
-      var readTargetsCache = null;
-
-      var getReadTargets = function () {
-        if (readTargetsCache && readTargetsCache.length) return readTargetsCache;
-        var sel = '#dpi-article-body h2, #dpi-article-body h3, #dpi-article-body p, #dpi-article-body figure, #dpi-feed-container > article, .dpi-qa-card, main h2, main h3, main p, main figure';
-        readTargetsCache = Array.prototype.slice.call(document.querySelectorAll(sel));
-        return readTargetsCache;
-      };
 
       var lookAtPoint = function (px, py, checkNear, maxEx, maxEy) {
         var rect = supAvatar.getBoundingClientRect();
@@ -1359,17 +1351,13 @@
         var dx = px - cx;
         var dy = py - cy;
         var dist = Math.hypot(dx, dy);
-        // Map full viewport horizontally & vertically so eyes sweep left-to-right AND up-to-down smoothly
+        // Horizontal: left half of viewport looks left, right half looks right (no contradictory near-dock flip)
         var nx = Math.max(-1, Math.min(1, ((px / Math.max(1, window.innerWidth)) - 0.5) * 2));
-        var ny = Math.max(-1, Math.min(1, (dy / Math.max(180, window.innerHeight * 0.45))));
-        // Blend direct proximity vector when cursor is near the avatar for precise 360-degree tracking
-        if (dist < 220 && dist > 1) {
-          var blend = 1 - (dist / 220);
-          var nearX = Math.max(-1, Math.min(1, dx / 70));
-          var nearY = Math.max(-1, Math.min(1, dy / 70));
-          nx = nx * (1 - blend) + nearX * blend;
-          ny = ny * (1 - blend) + nearY * blend;
+        if (dx > 0) {
+          nx = Math.max(nx, Math.min(1, dx / 36));
         }
+        // Vertical: directly follows pointer above/below the mascot's eye line
+        var ny = Math.max(-1, Math.min(1, dy / Math.max(180, window.innerHeight * 0.45)));
         var mag = Math.hypot(nx, ny);
         if (mag > 1) {
           nx /= mag;
@@ -1403,46 +1391,20 @@
         var maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         var progress = Math.max(0, Math.min(1, curY / maxScroll));
 
-        // Base reading scan across the active viewport content (sweeps left-to-right like reading lines)
-        var scanX = (Math.sin(curY / 90) * 2.9) - 1.35;
-        var dirY = Math.abs(delta) > 1.5 ? (delta > 0 ? 1.4 : -1.4) : 0;
-        var baseY = -2.4 + (progress * 5.6) + dirY;
-
-        // Focus toward the content block (heading, paragraph, image, or card) currently in the reading line
-        var targets = getReadTargets();
-        var focusY = window.innerHeight * 0.42;
-        var bestEl = null;
-        var bestDist = Infinity;
-        for (var i = 0; i < targets.length; i++) {
-          var r = targets[i].getBoundingClientRect();
-          if (r.height < 18 || r.width < 60 || r.bottom < 70 || r.top > window.innerHeight - 40) continue;
-          var midY = r.top + (r.height / 2);
-          var d = Math.abs(midY - focusY);
-          if (d < bestDist) {
-            bestDist = d;
-            bestEl = r;
-          }
-        }
-
-        if (bestEl) {
-          // Sweep gently across the active content block's width as user reads down through it
-          var blockSpan = Math.max(1, bestEl.height);
-          var withinBlock = Math.max(0, Math.min(1, (focusY - bestEl.top) / blockSpan));
-          var readPointX = bestEl.left + (bestEl.width * (0.18 + (0.64 * ((withinBlock + ((Math.sin(curY / 110) + 1) * 0.25)) % 1))));
-          var readPointY = Math.max(80, Math.min(window.innerHeight - 60, bestEl.top + (bestEl.height * 0.5) + (dirY * 22)));
-          lookAtPoint(readPointX, readPointY, false, 4.6, 4.1);
-        } else {
-          setEyes(Math.max(-4.6, Math.min(4.6, scanX)), Math.max(-4.0, Math.min(4.2, baseY)));
-        }
+        // Smooth, shake-free gaze: glance calmly in scroll direction without oscillating on fast scroll
+        var dirY = delta > 2 ? 2.2 : (delta < -2 ? -2.2 : 0);
+        var readX = isCompactTouchMode() ? 0 : -1.5;
+        var readY = Math.max(-3.6, Math.min(3.6, dirY + ((progress - 0.5) * 2.0)));
+        setEyes(readX, readY);
 
         // Gently settle gaze back toward the page content shortly after scrolling pauses
         clearTimeout(scrollEyeTimer);
         scrollEyeTimer = setTimeout(function () {
           if (supDock.classList.contains('is-open') || supDock.classList.contains('is-sleeping') || supDock.classList.contains('is-smiling')) return;
           if (!isCompactTouchMode() && (Date.now() - lastMouseMoveTs) < 1100) return;
-          var settledY = -1.8 + (progress * 4.4);
-          setEyes(-1.6, Math.max(-3.0, Math.min(3.4, settledY)));
-        }, 700);
+          var settledY = -1.2 + (progress * 2.8);
+          setEyes(isCompactTouchMode() ? 0 : -1.3, Math.max(-2.8, Math.min(3.0, settledY)));
+        }, 420);
       };
 
       window.addEventListener('pointermove', function (e) {
