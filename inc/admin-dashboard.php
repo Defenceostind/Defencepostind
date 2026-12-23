@@ -994,6 +994,14 @@ function defencepostind_render_command_dashboard() {
 		$notice = __( 'Tactical Maintenance Mode DISABLED — public site is live & LiteSpeed Cache purged.', 'defencepostind' );
 	} elseif ( 'ads_saved' === $msg_key ) {
 		$notice = __( 'Ads & Placeholder settings updated & LiteSpeed Cache purged.', 'defencepostind' );
+	} elseif ( 'contact_cleared' === $msg_key ) {
+		$notice = __( 'Contact Inquiries log cleared.', 'defencepostind' );
+	} elseif ( 'contact_replied' === $msg_key ) {
+		$notice = __( 'Reply sent via WP Mail SMTP & saved under Contact Inquiries!', 'defencepostind' );
+	} elseif ( 'contact_replied_nosmtp' === $msg_key ) {
+		$notice = __( 'Reply saved in Dashboard, but WP Mail SMTP is still set to default PHP mail — configure SMTP so emails deliver to Gmail.', 'defencepostind' );
+	} elseif ( 'contact_reply_err' === $msg_key ) {
+		$notice = __( 'Could not send reply — please enter a non-empty message for a valid inquiry.', 'defencepostind' );
 	} elseif ( 'tag_created' === $msg_key ) {
 		$notice = __( 'Weapon System tag created & LiteSpeed Cache purged.', 'defencepostind' );
 	} elseif ( 'tag_exists' === $msg_key ) {
@@ -2885,11 +2893,13 @@ function defencepostind_render_command_dashboard() {
 		<!-- 5. Separate Collapsible Operations Dropdown Cards (All Collapsed by Default) -->
 		<div class="dpi-cmd-ops-stack">
 
-			<!-- Operations Dropdown 0: Contact Inquiries Inbox (Last 50 Logged Messages) -->
+			<!-- Operations Dropdown 0: Contact Inquiries Inbox (Last 50 Logged Messages + Inline WP Reply) -->
 			<?php
 			$contact_logs = get_option( 'dpi_contact_messages_log', array() );
 			$contact_logs = is_array( $contact_logs ) ? $contact_logs : array();
 			$contact_cnt  = count( $contact_logs );
+			$ct_smtp_opt  = get_option( 'wp_mail_smtp', array() );
+			$ct_mailer    = isset( $ct_smtp_opt['mail']['mailer'] ) ? (string) $ct_smtp_opt['mail']['mailer'] : 'mail';
 			?>
 			<details class="dpi-cmd-acc-card" id="dpi-ops-contact">
 				<summary class="dpi-cmd-acc-head">
@@ -2905,47 +2915,94 @@ function defencepostind_render_command_dashboard() {
 					</div>
 				</summary>
 				<div class="dpi-cmd-acc-body">
+					<?php if ( 'mail' === $ct_mailer ) : ?>
+						<div style="margin-bottom:10px;padding:8px 11px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+							<span><strong><?php esc_html_e( 'SMTP Not Configured:', 'defencepostind' ); ?></strong> <?php esc_html_e( 'WP Mail SMTP is using default PHP mail(), which Gmail drops. Connect Gmail App Password or Hostinger SMTP for real delivery.', 'defencepostind' ); ?></span>
+							<a href="<?php echo esc_url( admin_url( 'admin.php?page=wp-mail-smtp' ) ); ?>" class="button button-small"><?php esc_html_e( 'Setup WP Mail SMTP →', 'defencepostind' ); ?></a>
+						</div>
+					<?php endif; ?>
+
 					<div class="dpi-cmd-list dpi-cmd-list-vscroll">
 						<?php if ( empty( $contact_logs ) ) : ?>
 							<p class="dpi-cmd-muted"><?php esc_html_e( 'No Contact Us inquiries logged yet. Submissions are also emailed straight to your admin email.', 'defencepostind' ); ?></p>
 						<?php else : ?>
-							<?php foreach ( $contact_logs as $clog ) : ?>
+							<?php foreach ( $contact_logs as $c_idx => $clog ) : ?>
 								<?php
-								$c_topic  = isset( $clog['topic'] ) ? (string) $clog['topic'] : 'General Inquiry';
-								$c_name   = isset( $clog['name'] ) ? (string) $clog['name'] : '';
-								$c_email  = isset( $clog['email'] ) ? (string) $clog['email'] : '';
-								$c_subj   = isset( $clog['subject'] ) ? (string) $clog['subject'] : '(No subject)';
-								$c_time   = isset( $clog['time'] ) ? (string) $clog['time'] : '';
-								$c_body   = isset( $clog['excerpt'] ) ? (string) $clog['excerpt'] : '';
-								$c_mailed = ! empty( $clog['mailed'] );
-								$mailto   = is_email( $c_email ) ? 'mailto:' . rawurlencode( $c_email ) . '?subject=' . rawurlencode( 'Re: ' . $c_subj ) : '';
+								$c_topic   = isset( $clog['topic'] ) ? (string) $clog['topic'] : 'General Inquiry';
+								$c_name    = isset( $clog['name'] ) ? (string) $clog['name'] : '';
+								$c_email   = isset( $clog['email'] ) ? (string) $clog['email'] : '';
+								$c_subj    = isset( $clog['subject'] ) ? (string) $clog['subject'] : '(No subject)';
+								$c_time    = isset( $clog['time'] ) ? (string) $clog['time'] : '';
+								$c_body    = isset( $clog['excerpt'] ) ? (string) $clog['excerpt'] : '';
+								$c_mailed  = ! empty( $clog['mailed'] );
+								$c_replies = isset( $clog['replies'] ) && is_array( $clog['replies'] ) ? $clog['replies'] : array();
+								$mailto    = is_email( $c_email ) ? 'mailto:' . rawurlencode( $c_email ) . '?subject=' . rawurlencode( 'Re: ' . $c_subj ) : '';
 								?>
-								<div class="dpi-cmd-row" style="align-items:flex-start;">
-									<div class="dpi-cmd-row-main">
-										<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
-											<span class="dpi-qa-flag is-amber"><?php echo esc_html( $c_topic ); ?></span>
-											<strong style="font-size:12.5px;color:#0f172a;"><?php echo esc_html( $c_subj ); ?></strong>
-											<span class="dpi-qa-flag <?php echo $c_mailed ? 'is-green' : 'is-slate'; ?>"><?php echo $c_mailed ? esc_html__( 'Emailed ✓', 'defencepostind' ) : esc_html__( 'Logged Only', 'defencepostind' ); ?></span>
-										</div>
-										<div class="dpi-cmd-row-meta" style="margin-bottom:4px;">
-											<strong><?php echo esc_html( $c_name ); ?></strong>
-											<?php if ( '' !== $c_email ) : ?>
-												<span>&bull;</span>
-												<span><?php echo esc_html( $c_email ); ?></span>
+								<div class="dpi-cmd-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+									<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+										<div class="dpi-cmd-row-main" style="min-width:0;flex:1;">
+											<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+												<span class="dpi-qa-flag is-amber"><?php echo esc_html( $c_topic ); ?></span>
+												<strong style="font-size:12.5px;color:#0f172a;"><?php echo esc_html( $c_subj ); ?></strong>
+												<?php if ( ! empty( $c_replies ) ) : ?>
+													<span class="dpi-qa-flag is-green"><?php esc_html_e( 'Replied ✓', 'defencepostind' ); ?></span>
+												<?php else : ?>
+													<span class="dpi-qa-flag <?php echo ( $c_mailed && 'mail' !== $ct_mailer ) ? 'is-green' : 'is-slate'; ?>"><?php echo ( $c_mailed && 'mail' !== $ct_mailer ) ? esc_html__( 'Emailed ✓', 'defencepostind' ) : esc_html__( 'Logged', 'defencepostind' ); ?></span>
+												<?php endif; ?>
+											</div>
+											<div class="dpi-cmd-row-meta" style="margin-bottom:4px;">
+												<strong><?php echo esc_html( $c_name ); ?></strong>
+												<?php if ( '' !== $c_email ) : ?>
+													<span>&bull;</span>
+													<span><?php echo esc_html( $c_email ); ?></span>
+												<?php endif; ?>
+												<?php if ( '' !== $c_time ) : ?>
+													<span>&bull;</span>
+													<span><?php echo esc_html( $c_time ); ?></span>
+												<?php endif; ?>
+											</div>
+											<?php if ( '' !== $c_body ) : ?>
+												<p style="margin:0;font-size:12px;color:#334155;line-height:1.45;white-space:pre-line;"><?php echo esc_html( $c_body ); ?></p>
 											<?php endif; ?>
-											<?php if ( '' !== $c_time ) : ?>
-												<span>&bull;</span>
-												<span><?php echo esc_html( $c_time ); ?></span>
-											<?php endif; ?>
 										</div>
-										<?php if ( '' !== $c_body ) : ?>
-											<p style="margin:0;font-size:12px;color:#334155;line-height:1.45;white-space:pre-line;"><?php echo esc_html( $c_body ); ?></p>
+										<?php if ( '' !== $mailto ) : ?>
+											<div class="dpi-cmd-row-actions">
+												<a href="<?php echo esc_url( $mailto ); ?>" class="button button-small"><?php esc_html_e( 'Gmail ↗', 'defencepostind' ); ?></a>
+											</div>
 										<?php endif; ?>
 									</div>
-									<?php if ( '' !== $mailto ) : ?>
-										<div class="dpi-cmd-row-actions">
-											<a href="<?php echo esc_url( $mailto ); ?>" class="button button-small"><?php esc_html_e( 'Reply ↗', 'defencepostind' ); ?></a>
+
+									<?php if ( ! empty( $c_replies ) ) : ?>
+										<div style="display:flex;flex-direction:column;gap:5px;padding-left:10px;border-left:2px solid #ea580c;">
+											<?php foreach ( $c_replies as $rep ) : ?>
+												<div style="font-size:11.5px;color:#334155;background:#f8fafc;padding:6px 9px;border-radius:6px;border:1px solid #e2e8f0;">
+													<div style="font-size:10.5px;color:#64748b;margin-bottom:2px;">
+														<strong><?php echo esc_html( isset( $rep['by'] ) ? (string) $rep['by'] : 'Admin' ); ?></strong>
+														&bull; <?php echo esc_html( isset( $rep['time'] ) ? (string) $rep['time'] : '' ); ?>
+														&bull; <span style="color:<?php echo ! empty( $rep['mailed'] ) ? '#15803d' : '#b45309'; ?>;font-weight:700;"><?php echo ! empty( $rep['mailed'] ) ? esc_html__( 'Delivered via SMTP ✓', 'defencepostind' ) : esc_html__( 'Saved (SMTP not set)', 'defencepostind' ); ?></span>
+													</div>
+													<div style="white-space:pre-line;"><?php echo esc_html( isset( $rep['body'] ) ? (string) $rep['body'] : '' ); ?></div>
+												</div>
+											<?php endforeach; ?>
 										</div>
+									<?php endif; ?>
+
+									<?php if ( $can_manage && is_email( $c_email ) ) : ?>
+										<details style="margin-top:2px;">
+											<summary style="cursor:pointer;font-size:11.5px;font-weight:700;color:#ea580c;list-style:none;">
+												<?php echo ! empty( $c_replies ) ? esc_html__( '+ Send Another Reply from WP', 'defencepostind' ) : esc_html__( '↩ Reply Directly from WP', 'defencepostind' ); ?>
+											</summary>
+											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:8px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;display:flex;flex-direction:column;gap:7px;">
+												<input type="hidden" name="action" value="dpi_reply_contact_inquiry">
+												<input type="hidden" name="dpi_contact_idx" value="<?php echo (int) $c_idx; ?>">
+												<?php wp_nonce_field( 'dpi_reply_contact_inquiry' ); ?>
+												<input type="text" name="dpi_reply_subject" value="<?php echo esc_attr( 'Re: ' . $c_subj ); ?>" placeholder="<?php esc_attr_e( 'Reply subject', 'defencepostind' ); ?>" style="width:100%;">
+												<textarea name="dpi_reply_message" rows="3" required placeholder="<?php echo esc_attr( sprintf( __( 'Write your reply to %s (%s)...', 'defencepostind' ), $c_name, $c_email ) ); ?>" style="width:100%;"></textarea>
+												<div style="display:flex;justify-content:flex-end;">
+													<button type="submit" class="button button-primary button-small"><?php esc_html_e( 'Send Reply', 'defencepostind' ); ?></button>
+												</div>
+											</form>
+										</details>
 									<?php endif; ?>
 								</div>
 							<?php endforeach; ?>

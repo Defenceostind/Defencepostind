@@ -209,6 +209,72 @@ function defencepostind_handle_clear_contact_log() {
 add_action( 'admin_post_dpi_clear_contact_log', 'defencepostind_handle_clear_contact_log' );
 
 /**
+ * WP Admin handler to reply directly to a Contact Inquiry via wp_mail() & save reply history.
+ */
+function defencepostind_handle_reply_contact_inquiry() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Insufficient permissions.', 'defencepostind' ) );
+	}
+	check_admin_referer( 'dpi_reply_contact_inquiry' );
+
+	$idx       = isset( $_POST['dpi_contact_idx'] ) ? absint( $_POST['dpi_contact_idx'] ) : 0;
+	$reply_sub = isset( $_POST['dpi_reply_subject'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['dpi_reply_subject'] ) ) ) : '';
+	$reply_msg = isset( $_POST['dpi_reply_message'] ) ? trim( sanitize_textarea_field( wp_unslash( $_POST['dpi_reply_message'] ) ) ) : '';
+
+	$log = get_option( 'dpi_contact_messages_log', array() );
+	if ( ! is_array( $log ) || ! isset( $log[ $idx ] ) || '' === $reply_msg ) {
+		wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=contact_reply_err#dpi-ops-contact' ) );
+		exit;
+	}
+
+	$entry    = $log[ $idx ];
+	$to_email = isset( $entry['email'] ) ? sanitize_email( (string) $entry['email'] ) : '';
+	if ( ! is_email( $to_email ) ) {
+		wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=contact_reply_err#dpi-ops-contact' ) );
+		exit;
+	}
+
+	$site_name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+	$orig_subj = isset( $entry['subject'] ) ? (string) $entry['subject'] : 'Your Inquiry';
+	$orig_body = isset( $entry['excerpt'] ) ? (string) $entry['excerpt'] : '';
+	$subject   = '' !== $reply_sub ? $reply_sub : ( 'Re: ' . $orig_subj );
+	$admin_em  = sanitize_email( (string) get_option( 'admin_email' ) );
+
+	$mail_body = $reply_msg . "\n\n"
+		. "---\n"
+		. $site_name . " Editorial Desk\n"
+		. home_url( '/' ) . "\n\n"
+		. "Original Inquiry (" . ( isset( $entry['time'] ) ? (string) $entry['time'] : '' ) . "):\n"
+		. $orig_body . "\n";
+
+	$headers = array( 'Content-Type: text/plain; charset=UTF-8' );
+	if ( is_email( $admin_em ) ) {
+		$headers[] = 'Reply-To: ' . $site_name . ' <' . $admin_em . '>';
+	}
+
+	$smtp_opt      = get_option( 'wp_mail_smtp', array() );
+	$active_mailer = isset( $smtp_opt['mail']['mailer'] ) ? (string) $smtp_opt['mail']['mailer'] : 'mail';
+	$sent          = wp_mail( $to_email, $subject, $mail_body, $headers );
+
+	$u = wp_get_current_user();
+	if ( ! isset( $log[ $idx ]['replies'] ) || ! is_array( $log[ $idx ]['replies'] ) ) {
+		$log[ $idx ]['replies'] = array();
+	}
+	$log[ $idx ]['replies'][] = array(
+		'time'   => wp_date( 'M j, Y · g:i A T' ),
+		'by'     => $u && ! empty( $u->display_name ) ? $u->display_name : 'Admin',
+		'body'   => mb_substr( $reply_msg, 0, 1200 ),
+		'mailed' => ( $sent && 'mail' !== $active_mailer ) ? 1 : 0,
+	);
+	update_option( 'dpi_contact_messages_log', $log, false );
+
+	$flag = ( $sent && 'mail' !== $active_mailer ) ? 'contact_replied' : 'contact_replied_nosmtp';
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=' . $flag . '#dpi-ops-contact' ) );
+	exit;
+}
+add_action( 'admin_post_dpi_reply_contact_inquiry', 'defencepostind_handle_reply_contact_inquiry' );
+
+/**
  * Render the DefencePostInd Contact Us shortcode: [dpi_contact_form]
  *
  * @return string
