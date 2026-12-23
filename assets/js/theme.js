@@ -1402,14 +1402,13 @@
         var readY = Math.max(-3.6, Math.min(3.6, dirY + ((progress - 0.5) * 2.0)));
         setEyes(readX, readY);
 
-        // Gently settle gaze back toward the page content shortly after scrolling pauses
+        // Gently settle gaze straight ahead at the user when scrolling pauses for 2s
         clearTimeout(scrollEyeTimer);
         scrollEyeTimer = setTimeout(function () {
-          if (supDock.classList.contains('is-open') || supDock.classList.contains('is-sleeping') || supDock.classList.contains('is-smiling')) return;
-          if (!isCompactTouchMode() && (Date.now() - lastMouseMoveTs) < 1100) return;
-          var settledY = -1.2 + (progress * 2.8);
-          setEyes(isCompactTouchMode() ? 0 : -1.3, Math.max(-2.8, Math.min(3.0, settledY)));
-        }, 420);
+          if (supDock.classList.contains('is-open') || supDock.classList.contains('is-sleeping') || supDock.classList.contains('is-smiling') || supDock.classList.contains('is-dragging')) return;
+          if (!isCompactTouchMode() && (Date.now() - lastMouseMoveTs) < 2000) return;
+          setEyes(0, 0);
+        }, 2000);
       };
 
       window.addEventListener('pointermove', function (e) {
@@ -1420,6 +1419,13 @@
         if (!eyeRaf) {
           eyeRaf = window.requestAnimationFrame(updateEyes);
         }
+        // If cursor stops moving anywhere for 2.2s, look straight at the user
+        clearTimeout(resetEyeTimer);
+        resetEyeTimer = setTimeout(function () {
+          if (supDock.classList.contains('is-open') || supDock.classList.contains('is-sleeping') || supDock.classList.contains('is-smiling') || supDock.classList.contains('is-dragging')) return;
+          supDock.classList.remove('is-near');
+          setEyes(0, 0);
+        }, 2200);
       }, { passive: true });
 
       document.addEventListener('mouseleave', function () {
