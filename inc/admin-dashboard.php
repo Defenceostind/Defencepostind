@@ -665,7 +665,7 @@ function defencepostind_maybe_render_maintenance_screen() {
 			<div class="eta">&#128337; <?php echo esc_html( $eta ); ?></div>
 		<?php endif; ?>
 		<div class="foot">
-			&copy; <?php echo esc_html( wp_date( 'Y' ) ); ?> <strong style="color:#ffffff;">DEFENCE</strong><strong style="color:#f97316;">POSTIND</strong> <strong style="color:#ffffff;">(DPI)</strong>. <?php esc_html_e( 'All rights reserved.', 'defencepostind' ); ?>
+			&copy; <?php echo esc_html( wp_date( 'Y' ) ); ?> <strong style="color:#ffffff;">DEFENCE</strong><strong style="color:#f97316;">POSTIND</strong> <strong style="color:#ffffff;">(D</strong><strong style="color:#f97316;">PI</strong><strong style="color:#ffffff;">)</strong>. <?php esc_html_e( 'All rights reserved.', 'defencepostind' ); ?>
 		</div>
 	</main>
 </body>
