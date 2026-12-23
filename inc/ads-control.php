@@ -169,7 +169,7 @@ function defencepostind_ads_registry() {
 }
 
 /**
- * Fetch saved ad slot settings with clean defaults.
+ * Fetch saved ad slot & Global AdSense settings with clean defaults.
  *
  * @return array<string, mixed>
  */
@@ -178,12 +178,27 @@ function defencepostind_ads_get_settings() {
 	$saved    = is_array( $saved ) ? $saved : array();
 	$registry = defencepostind_ads_registry();
 
+	$g_raw  = ( isset( $saved['global'] ) && is_array( $saved['global'] ) ) ? $saved['global'] : array();
+	$global = array(
+		'adsense_enabled'     => ! empty( $g_raw['adsense_enabled'] ) ? 1 : 0,
+		'adsense_pub_id'      => isset( $g_raw['adsense_pub_id'] ) ? (string) $g_raw['adsense_pub_id'] : '',
+		'adsense_slot_banner' => isset( $g_raw['adsense_slot_banner'] ) ? (string) $g_raw['adsense_slot_banner'] : '',
+		'adsense_slot_rect'   => isset( $g_raw['adsense_slot_rect'] ) ? (string) $g_raw['adsense_slot_rect'] : '',
+		'adsense_slot_rail'   => isset( $g_raw['adsense_slot_rail'] ) ? (string) $g_raw['adsense_slot_rail'] : '',
+	);
+
 	$slots = array();
 	foreach ( $registry as $key => $meta ) {
 		$slot_saved    = ( isset( $saved['slots'][ $key ] ) && is_array( $saved['slots'][ $key ] ) ) ? $saved['slots'][ $key ] : array();
+		$existing_code = isset( $slot_saved['code'] ) ? (string) $slot_saved['code'] : '';
+		$existing_img  = isset( $slot_saved['sponsor_img'] ) ? (string) $slot_saved['sponsor_img'] : '';
+		$has_custom    = ( '' !== trim( $existing_code ) || '' !== trim( $existing_img ) );
 		$slots[ $key ] = array(
 			'placeholder' => isset( $slot_saved['placeholder'] ) ? (int) (bool) $slot_saved['placeholder'] : (int) $meta['default_ph'],
-			'code'        => isset( $slot_saved['code'] ) ? (string) $slot_saved['code'] : '',
+			'use_global'  => isset( $slot_saved['use_global'] ) ? (int) (bool) $slot_saved['use_global'] : ( $has_custom ? 0 : 1 ),
+			'sponsor_img' => $existing_img,
+			'sponsor_url' => isset( $slot_saved['sponsor_url'] ) ? (string) $slot_saved['sponsor_url'] : '',
+			'code'        => $existing_code,
 		);
 	}
 
@@ -195,12 +210,111 @@ function defencepostind_ads_get_settings() {
 
 	return array(
 		'cta_url' => $cta_url,
+		'global'  => $global,
 		'slots'   => $slots,
 	);
 }
 
 /**
- * Determine effective live status of a slot: 'widget' | 'code' | 'placeholder' | 'hidden'.
+ * Output Google AdSense script once in <head> when Global AdSense is active.
+ */
+function defencepostind_maybe_output_adsense_head() {
+	if ( is_admin() ) {
+		return;
+	}
+	$cfg    = defencepostind_ads_get_settings();
+	$global = $cfg['global'];
+	$pub_id = trim( (string) $global['adsense_pub_id'] );
+	if ( empty( $global['adsense_enabled'] ) || '' === $pub_id ) {
+		return;
+	}
+	printf(
+		'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=%s" crossorigin="anonymous"></script>' . "\n",
+		esc_attr( $pub_id )
+	);
+}
+add_action( 'wp_head', 'defencepostind_maybe_output_adsense_head', 5 );
+
+/**
+ * Resolve the Global AdSense HTML unit for a given layout ('banner' | 'rect' | 'rail').
+ *
+ * @param string $layout_kind Layout kind.
+ * @return string Empty string if Global AdSense is OFF or missing IDs.
+ */
+function defencepostind_build_global_adsense_html( $layout_kind = 'banner' ) {
+	$cfg    = defencepostind_ads_get_settings();
+	$global = $cfg['global'];
+	$pub_id = trim( (string) $global['adsense_pub_id'] );
+	if ( empty( $global['adsense_enabled'] ) || '' === $pub_id ) {
+		return '';
+	}
+
+	$unit_id = '';
+	if ( 'rail' === $layout_kind ) {
+		$unit_id = trim( (string) $global['adsense_slot_rail'] ) ?: trim( (string) $global['adsense_slot_banner'] );
+	} elseif ( 'rect' === $layout_kind ) {
+		$unit_id = trim( (string) $global['adsense_slot_rect'] ) ?: trim( (string) $global['adsense_slot_banner'] );
+	} else {
+		$unit_id = trim( (string) $global['adsense_slot_banner'] ) ?: trim( (string) $global['adsense_slot_rect'] );
+	}
+
+	if ( '' === $unit_id ) {
+		return '';
+	}
+
+	return sprintf(
+		'<ins class="adsbygoogle" style="display:block" data-ad-client="%1$s" data-ad-slot="%2$s" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script>',
+		esc_attr( $pub_id ),
+		esc_attr( $unit_id )
+	);
+}
+
+/**
+ * Resolve live HTML for a slot (Direct Sponsor Image -> Custom HTML -> Global AdSense).
+ *
+ * @param array<string,mixed> $slot        Slot settings array.
+ * @param string              $layout_kind 'banner' | 'rect' | 'rail'.
+ * @return array{type:string,html:string} type = 'sponsor' | 'code' | 'global' | 'none'.
+ */
+function defencepostind_resolve_slot_ad_output( $slot, $layout_kind = 'banner' ) {
+	$use_global  = ! empty( $slot['use_global'] );
+	$slot_active = ! empty( $slot['placeholder'] );
+	$sponsor_img = isset( $slot['sponsor_img'] ) ? trim( (string) $slot['sponsor_img'] ) : '';
+	$sponsor_url = isset( $slot['sponsor_url'] ) ? trim( (string) $slot['sponsor_url'] ) : '';
+	$custom_code = isset( $slot['code'] ) ? trim( (string) $slot['code'] ) : '';
+
+	if ( $use_global ) {
+		if ( $slot_active ) {
+			$global_html = defencepostind_build_global_adsense_html( $layout_kind );
+			if ( '' !== $global_html ) {
+				return array( 'type' => 'global', 'html' => $global_html );
+			}
+		}
+		return array( 'type' => 'none', 'html' => '' );
+	}
+
+	// Direct Sponsor / Custom mode (Use Global AdSense = OFF).
+	if ( '' !== $sponsor_img ) {
+		$img_tag = sprintf(
+			'<img src="%s" alt="%s" loading="lazy" style="width:100%%;height:auto;border-radius:10px;display:block;">',
+			esc_url( $sponsor_img ),
+			esc_attr__( 'Sponsored Advertisement', 'defencepostind' )
+		);
+		$html = '' !== $sponsor_url
+			? sprintf( '<a href="%s" target="_blank" rel="noopener sponsored" style="display:block;width:100%%;">%s</a>', esc_url( $sponsor_url ), $img_tag )
+			: $img_tag;
+		return array( 'type' => 'sponsor', 'html' => $html );
+	}
+
+	if ( '' !== $custom_code ) {
+		return array( 'type' => 'code', 'html' => $custom_code );
+	}
+
+	return array( 'type' => 'none', 'html' => '' );
+}
+
+/**
+ * Determine effective live status of a slot: 'widget' | 'sponsor' | 'code' | 'global' | 'placeholder' | 'hidden'.
  *
  * @param string $slot_key Slot key from registry.
  * @return string
@@ -218,8 +332,9 @@ function defencepostind_ads_slot_status( $slot_key ) {
 	if ( '' !== $meta['sidebar_id'] && 'primary-sidebar' !== $meta['sidebar_id'] && is_active_sidebar( $meta['sidebar_id'] ) ) {
 		return 'widget';
 	}
-	if ( '' !== trim( $slot['code'] ) ) {
-		return 'code';
+	$resolved = defencepostind_resolve_slot_ad_output( $slot, $meta['layout'] );
+	if ( 'none' !== $resolved['type'] ) {
+		return $resolved['type'];
 	}
 	if ( ! empty( $slot['placeholder'] ) ) {
 		return 'placeholder';
@@ -228,7 +343,7 @@ function defencepostind_ads_slot_status( $slot_key ) {
 }
 
 /**
- * Render an ad slot (Priority: Dedicated WP Widget -> Custom Ad Code -> Optional Placeholder -> Nothing).
+ * Render an ad slot (Priority: Dedicated WP Widget -> Global AdSense or Direct Sponsor -> Optional Placeholder -> Nothing).
  *
  * @param string $slot_key Slot key from defencepostind_ads_registry().
  * @return string Rendered HTML (or empty string if disabled/hidden).
@@ -249,9 +364,10 @@ function defencepostind_render_ad_slot( $slot_key ) {
 		return ob_get_clean();
 	}
 
-	// 2. Custom AdSense / Sponsor HTML code saved in Dashboard -> Ads & Monetization.
-	if ( '' !== trim( $slot['code'] ) ) {
-		return '<div class="dpi-ad-slot-live dpi-ad-slot-' . esc_attr( $slot_key ) . '">' . $slot['code'] . '</div>';
+	// 2. Global AdSense (when Use Global = ON) OR Direct Sponsor Image / Custom HTML (when Use Global = OFF).
+	$resolved = defencepostind_resolve_slot_ad_output( $slot, $meta['layout'] );
+	if ( '' !== $resolved['html'] ) {
+		return '<div class="dpi-ad-slot-live dpi-ad-slot-' . esc_attr( $slot_key ) . '">' . $resolved['html'] . '</div>';
 	}
 
 	// 3. Optional branded "Book Ad Slot" Placeholder (only when enabled!).
@@ -350,7 +466,7 @@ function defencepostind_render_ad_slot( $slot_key ) {
 }
 
 /**
- * Handle saving Unified Ads & Placeholders settings from WP Admin Dashboard.
+ * Handle saving Unified Ads, Global AdSense & Direct Sponsor settings from WP Admin Dashboard.
  */
 function defencepostind_handle_dashboard_ads_save() {
 	if ( ! current_user_can( 'manage_options' ) ) {
@@ -360,17 +476,24 @@ function defencepostind_handle_dashboard_ads_save() {
 
 	$registry = defencepostind_ads_registry();
 	$current  = defencepostind_ads_get_settings();
-	$new_data = array( 'slots' => array() );
+	$new_data = array(
+		'global' => $current['global'],
+		'slots'  => array(),
+	);
 
-	// Quick action: Enable All or Disable All placeholders (site-wide + post-embedded dedicated slots).
+	// Quick action: Enable All or Disable All slots (site-wide + post-embedded dedicated slots), preserving codes & sponsors.
 	$bulk_op      = isset( $_POST['dpi_ads_bulk'] ) ? sanitize_key( wp_unslash( $_POST['dpi_ads_bulk'] ) ) : '';
 	$inline_slots = function_exists( 'defencepostind_inline_ads_get_all' ) ? defencepostind_inline_ads_get_all() : array();
 	if ( 'enable_all' === $bulk_op || 'disable_all' === $bulk_op ) {
 		$flag = 'enable_all' === $bulk_op ? 1 : 0;
 		foreach ( $registry as $key => $meta ) {
+			$cur_slot                 = isset( $current['slots'][ $key ] ) ? $current['slots'][ $key ] : array();
 			$new_data['slots'][ $key ] = array(
 				'placeholder' => $flag,
-				'code'        => isset( $current['slots'][ $key ]['code'] ) ? $current['slots'][ $key ]['code'] : '',
+				'use_global'  => isset( $cur_slot['use_global'] ) ? (int) (bool) $cur_slot['use_global'] : 1,
+				'sponsor_img' => isset( $cur_slot['sponsor_img'] ) ? (string) $cur_slot['sponsor_img'] : '',
+				'sponsor_url' => isset( $cur_slot['sponsor_url'] ) ? (string) $cur_slot['sponsor_url'] : '',
+				'code'        => isset( $cur_slot['code'] ) ? (string) $cur_slot['code'] : '',
 			);
 		}
 		update_option( 'dpi_ads_settings_v1', $new_data, false );
@@ -381,7 +504,7 @@ function defencepostind_handle_dashboard_ads_save() {
 			update_option( DPI_INLINE_ADS_OPTION, $inline_slots, false );
 		}
 		do_action( 'litespeed_purge_all' );
-		wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=ads_saved' ) );
+		wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=ads_saved#dpi-ops-ads' ) );
 		exit;
 	}
 
@@ -389,16 +512,36 @@ function defencepostind_handle_dashboard_ads_save() {
 		set_theme_mod( 'dpi_ad_cta_url', esc_url_raw( wp_unslash( $_POST['dpi_ad_cta_url'] ) ) );
 	}
 
+	// Global AdSense Autopilot Config.
+	$raw_pub = isset( $_POST['dpi_global_adsense_pub'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['dpi_global_adsense_pub'] ) ) ) : '';
+	if ( '' !== $raw_pub && 0 !== strpos( $raw_pub, 'ca-pub-' ) ) {
+		$digits  = preg_replace( '/\D/', '', $raw_pub );
+		$raw_pub = '' !== $digits ? ( 'ca-pub-' . $digits ) : '';
+	}
+	$new_data['global'] = array(
+		'adsense_enabled'     => ! empty( $_POST['dpi_global_adsense_enabled'] ) ? 1 : 0,
+		'adsense_pub_id'      => preg_replace( '/[^a-zA-Z0-9\-]/', '', $raw_pub ),
+		'adsense_slot_banner' => isset( $_POST['dpi_global_slot_banner'] ) ? preg_replace( '/\D/', '', wp_unslash( $_POST['dpi_global_slot_banner'] ) ) : '',
+		'adsense_slot_rect'   => isset( $_POST['dpi_global_slot_rect'] ) ? preg_replace( '/\D/', '', wp_unslash( $_POST['dpi_global_slot_rect'] ) ) : '',
+		'adsense_slot_rail'   => isset( $_POST['dpi_global_slot_rail'] ) ? preg_replace( '/\D/', '', wp_unslash( $_POST['dpi_global_slot_rail'] ) ) : '',
+	);
+
 	$can_raw_html = current_user_can( 'unfiltered_html' );
 	foreach ( $registry as $key => $meta ) {
-		$ph_on = ! empty( $_POST[ 'dpi_ad_ph_' . $key ] ) ? 1 : 0;
-		$code  = '';
+		$ph_on       = ! empty( $_POST[ 'dpi_ad_ph_' . $key ] ) ? 1 : 0;
+		$use_global  = ! empty( $_POST[ 'dpi_ad_global_' . $key ] ) ? 1 : 0;
+		$sponsor_img = isset( $_POST[ 'dpi_ad_sp_img_' . $key ] ) ? esc_url_raw( wp_unslash( $_POST[ 'dpi_ad_sp_img_' . $key ] ) ) : '';
+		$sponsor_url = isset( $_POST[ 'dpi_ad_sp_url_' . $key ] ) ? esc_url_raw( wp_unslash( $_POST[ 'dpi_ad_sp_url_' . $key ] ) ) : '';
+		$code        = '';
 		if ( isset( $_POST[ 'dpi_ad_code_' . $key ] ) ) {
 			$raw  = (string) wp_unslash( $_POST[ 'dpi_ad_code_' . $key ] );
 			$code = $can_raw_html ? trim( $raw ) : trim( wp_kses_post( $raw ) );
 		}
 		$new_data['slots'][ $key ] = array(
 			'placeholder' => $ph_on,
+			'use_global'  => $use_global,
+			'sponsor_img' => $sponsor_img,
+			'sponsor_url' => $sponsor_url,
 			'code'        => $code,
 		);
 	}
@@ -409,15 +552,18 @@ function defencepostind_handle_dashboard_ads_save() {
 	if ( ! empty( $inline_slots ) && defined( 'DPI_INLINE_ADS_OPTION' ) ) {
 		foreach ( $inline_slots as $ik => $iv ) {
 			$inline_slots[ $ik ]['placeholder'] = ! empty( $_POST[ 'dpi_inline_ph_' . $ik ] ) ? 1 : 0;
+			$inline_slots[ $ik ]['use_global']  = ! empty( $_POST[ 'dpi_inline_global_' . $ik ] ) ? 1 : 0;
+			$inline_slots[ $ik ]['sponsor_img'] = isset( $_POST[ 'dpi_inline_sp_img_' . $ik ] ) ? esc_url_raw( wp_unslash( $_POST[ 'dpi_inline_sp_img_' . $ik ] ) ) : '';
+			$inline_slots[ $ik ]['sponsor_url'] = isset( $_POST[ 'dpi_inline_sp_url_' . $ik ] ) ? esc_url_raw( wp_unslash( $_POST[ 'dpi_inline_sp_url_' . $ik ] ) ) : '';
 			if ( isset( $_POST[ 'dpi_inline_code_' . $ik ] ) ) {
-				$raw_in                       = (string) wp_unslash( $_POST[ 'dpi_inline_code_' . $ik ] );
-				$inline_slots[ $ik ]['code']  = $can_raw_html ? trim( $raw_in ) : trim( wp_kses_post( $raw_in ) );
+				$raw_in                      = (string) wp_unslash( $_POST[ 'dpi_inline_code_' . $ik ] );
+				$inline_slots[ $ik ]['code'] = $can_raw_html ? trim( $raw_in ) : trim( wp_kses_post( $raw_in ) );
 			}
 		}
 		update_option( DPI_INLINE_ADS_OPTION, $inline_slots, false );
 	}
 	do_action( 'litespeed_purge_all' );
-	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=ads_saved' ) );
+	wp_safe_redirect( admin_url( 'index.php?dpi_dash_msg=ads_saved#dpi-ops-ads' ) );
 	exit;
 }
 add_action( 'admin_post_dpi_dashboard_ads_save', 'defencepostind_handle_dashboard_ads_save' );

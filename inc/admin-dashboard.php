@@ -3020,20 +3020,25 @@ function defencepostind_render_command_dashboard() {
 			<!-- Operations Dropdown 1: G23 Unified Ads & Placeholders Control Center -->
 			<?php
 			$ads_reg          = function_exists( 'defencepostind_ads_registry' ) ? defencepostind_ads_registry() : array();
-			$ads_cfg          = function_exists( 'defencepostind_ads_get_settings' ) ? defencepostind_ads_get_settings() : array( 'cta_url' => '', 'slots' => array() );
+			$ads_cfg          = function_exists( 'defencepostind_ads_get_settings' ) ? defencepostind_ads_get_settings() : array( 'cta_url' => '', 'global' => array(), 'slots' => array() );
+			$ads_global       = isset( $ads_cfg['global'] ) && is_array( $ads_cfg['global'] ) ? $ads_cfg['global'] : array();
+			$ads_global_on    = ! empty( $ads_global['adsense_enabled'] ) && '' !== trim( isset( $ads_global['adsense_pub_id'] ) ? (string) $ads_global['adsense_pub_id'] : '' );
 			$inline_ads_all   = function_exists( 'defencepostind_inline_ads_get_all' ) ? defencepostind_inline_ads_get_all() : array();
 			$ads_active_count = 0;
 			$ads_ph_count     = 0;
 			foreach ( $ads_reg as $ak => $am ) {
 				$st_k = function_exists( 'defencepostind_ads_slot_status' ) ? defencepostind_ads_slot_status( $ak ) : 'hidden';
-				if ( 'widget' === $st_k || 'code' === $st_k ) {
+				if ( in_array( $st_k, array( 'widget', 'sponsor', 'code', 'global' ), true ) ) {
 					++$ads_active_count;
 				} elseif ( 'placeholder' === $st_k ) {
 					++$ads_ph_count;
 				}
 			}
 			foreach ( $inline_ads_all as $ik => $iv ) {
-				if ( '' !== trim( isset( $iv['code'] ) ? (string) $iv['code'] : '' ) ) {
+				$has_in_sp   = '' !== trim( isset( $iv['sponsor_img'] ) ? (string) $iv['sponsor_img'] : '' );
+				$has_in_code = '' !== trim( isset( $iv['code'] ) ? (string) $iv['code'] : '' );
+				$has_in_glob = ! empty( $iv['use_global'] ) && $ads_global_on;
+				if ( $has_in_sp || $has_in_code || $has_in_glob ) {
 					++$ads_active_count;
 				} elseif ( ! empty( $iv['placeholder'] ) ) {
 					++$ads_ph_count;
@@ -3068,14 +3073,47 @@ function defencepostind_render_command_dashboard() {
 							<input type="hidden" name="action" value="dpi_dashboard_ads_save">
 							<?php wp_nonce_field( 'dpi_dashboard_ads_save' ); ?>
 
+							<!-- Global AdSense Autopilot Config -->
+							<div style="padding:12px 14px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;display:flex;flex-direction:column;gap:10px;">
+								<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+									<div>
+										<strong style="font-size:13px;color:#0f172a;"><?php esc_html_e( 'Global AdSense Autopilot', 'defencepostind' ); ?></strong>
+										<p style="margin:2px 0 0;font-size:11.5px;color:#475569;"><?php esc_html_e( 'Set your AdSense Publisher ID and default Slot IDs once. Any slot with "Use Global AdSense" ON automatically loads AdSense; turn it OFF on any slot to switch that slot to Direct Sponsor or Placeholder.', 'defencepostind' ); ?></p>
+									</div>
+									<label class="dpi-cmd-toggle" style="margin:0;">
+										<input type="checkbox" name="dpi_global_adsense_enabled" value="1" <?php checked( ! empty( $ads_global['adsense_enabled'] ) ); ?>>
+										<span class="dpi-cmd-switch"></span>
+										<span style="font-weight:700;color:#15803d;"><?php esc_html_e( 'Master Global AdSense ON', 'defencepostind' ); ?></span>
+									</label>
+								</div>
+								<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;">
+									<div>
+										<label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;"><?php esc_html_e( 'Publisher ID (ca-pub-...)', 'defencepostind' ); ?></label>
+										<input type="text" name="dpi_global_adsense_pub" value="<?php echo esc_attr( isset( $ads_global['adsense_pub_id'] ) ? (string) $ads_global['adsense_pub_id'] : '' ); ?>" placeholder="ca-pub-xxxxxxxxxxxxxxxx" style="width:100%;">
+									</div>
+									<div>
+										<label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;"><?php esc_html_e( 'Default Banner Slot ID', 'defencepostind' ); ?></label>
+										<input type="text" name="dpi_global_slot_banner" value="<?php echo esc_attr( isset( $ads_global['adsense_slot_banner'] ) ? (string) $ads_global['adsense_slot_banner'] : '' ); ?>" placeholder="e.g. 1234567890" style="width:100%;">
+									</div>
+									<div>
+										<label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;"><?php esc_html_e( 'Default Rectangle Slot ID', 'defencepostind' ); ?></label>
+										<input type="text" name="dpi_global_slot_rect" value="<?php echo esc_attr( isset( $ads_global['adsense_slot_rect'] ) ? (string) $ads_global['adsense_slot_rect'] : '' ); ?>" placeholder="e.g. 2345678901" style="width:100%;">
+									</div>
+									<div>
+										<label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;"><?php esc_html_e( 'Default Side Rail Slot ID', 'defencepostind' ); ?></label>
+										<input type="text" name="dpi_global_slot_rail" value="<?php echo esc_attr( isset( $ads_global['adsense_slot_rail'] ) ? (string) $ads_global['adsense_slot_rail'] : '' ); ?>" placeholder="e.g. 3456789012" style="width:100%;">
+									</div>
+								</div>
+							</div>
+
 							<div class="dpi-stk-head-bar" style="background:#f8fafc;border-color:#e2e8f0;">
 								<div style="min-width:0;flex:1;">
 									<label style="display:block;font-size:11.5px;font-weight:700;color:#0f172a;margin-bottom:3px;"><?php esc_html_e( '"Book Ad Slot" CTA URL (used on enabled placeholders)', 'defencepostind' ); ?></label>
 									<input type="url" name="dpi_ad_cta_url" value="<?php echo esc_attr( get_theme_mod( 'dpi_ad_cta_url', '' ) ); ?>" placeholder="<?php echo esc_attr( home_url( '/contact/' ) ); ?>" style="width:100%;max-width:460px;">
 								</div>
 								<div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">
-									<button type="submit" name="dpi_ads_bulk" value="enable_all" class="button button-small"><?php esc_html_e( 'Enable All Placeholders', 'defencepostind' ); ?></button>
-									<button type="submit" name="dpi_ads_bulk" value="disable_all" class="button button-small"><?php esc_html_e( 'Disable All Placeholders', 'defencepostind' ); ?></button>
+									<button type="submit" name="dpi_ads_bulk" value="enable_all" class="button button-small"><?php esc_html_e( 'Enable All Slots', 'defencepostind' ); ?></button>
+									<button type="submit" name="dpi_ads_bulk" value="disable_all" class="button button-small"><?php esc_html_e( 'Disable All Slots', 'defencepostind' ); ?></button>
 								</div>
 							</div>
 
@@ -3083,19 +3121,26 @@ function defencepostind_render_command_dashboard() {
 								<?php foreach ( $ads_reg as $slot_key => $meta ) : ?>
 									<?php
 									$slot_state = function_exists( 'defencepostind_ads_slot_status' ) ? defencepostind_ads_slot_status( $slot_key ) : 'hidden';
-									$slot_val   = isset( $ads_cfg['slots'][ $slot_key ] ) ? $ads_cfg['slots'][ $slot_key ] : array( 'placeholder' => 0, 'code' => '' );
+									$slot_val   = isset( $ads_cfg['slots'][ $slot_key ] ) ? $ads_cfg['slots'][ $slot_key ] : array( 'placeholder' => 0, 'use_global' => 0, 'sponsor_img' => '', 'sponsor_url' => '', 'code' => '' );
 									$badge_cls  = 'is-slate';
 									$badge_lbl  = __( 'Hidden', 'defencepostind' );
 									if ( 'widget' === $slot_state ) {
 										$badge_cls = 'is-green';
 										$badge_lbl = __( 'Live Widget', 'defencepostind' );
+									} elseif ( 'sponsor' === $slot_state ) {
+										$badge_cls = 'is-green';
+										$badge_lbl = __( 'Direct Sponsor ✓', 'defencepostind' );
 									} elseif ( 'code' === $slot_state ) {
 										$badge_cls = 'is-green';
 										$badge_lbl = __( 'Live Code', 'defencepostind' );
+									} elseif ( 'global' === $slot_state ) {
+										$badge_cls = 'is-green';
+										$badge_lbl = __( 'Global AdSense', 'defencepostind' );
 									} elseif ( 'placeholder' === $slot_state ) {
 										$badge_cls = 'is-amber';
 										$badge_lbl = __( 'Placeholder ON', 'defencepostind' );
 									}
+									$has_custom = '' !== trim( isset( $slot_val['sponsor_img'] ) ? (string) $slot_val['sponsor_img'] : '' ) || '' !== trim( isset( $slot_val['code'] ) ? (string) $slot_val['code'] : '' );
 									?>
 									<div class="dpi-ads-slot-card">
 										<div class="dpi-ads-slot-top">
@@ -3113,12 +3158,22 @@ function defencepostind_render_command_dashboard() {
 										<label class="dpi-cmd-toggle" style="margin-top:8px;">
 											<input type="checkbox" name="dpi_ad_ph_<?php echo esc_attr( $slot_key ); ?>" value="1" <?php checked( ! empty( $slot_val['placeholder'] ) ); ?>>
 											<span class="dpi-cmd-switch"></span>
-											<span><?php esc_html_e( 'Show Ad Placeholder (when no live ad is placed)', 'defencepostind' ); ?></span>
+											<span><?php esc_html_e( 'Enable This Ad Slot', 'defencepostind' ); ?></span>
+										</label>
+
+										<label class="dpi-cmd-toggle" style="margin-top:6px;">
+											<input type="checkbox" name="dpi_ad_global_<?php echo esc_attr( $slot_key ); ?>" value="1" <?php checked( ! empty( $slot_val['use_global'] ) ); ?>>
+											<span class="dpi-cmd-switch"></span>
+											<span><?php esc_html_e( 'Use Global AdSense (OFF = Direct Sponsor / Placeholder)', 'defencepostind' ); ?></span>
 										</label>
 
 										<details class="dpi-ads-code-details">
-											<summary><?php echo '' !== trim( $slot_val['code'] ) ? esc_html__( '✓ Edit Custom AdSense / Sponsor HTML', 'defencepostind' ) : esc_html__( '+ Paste AdSense / Sponsor HTML Code (Optional)', 'defencepostind' ); ?></summary>
-											<textarea name="dpi_ad_code_<?php echo esc_attr( $slot_key ); ?>" rows="3" placeholder="<?php esc_attr_e( 'Paste AdSense unit or sponsor banner HTML here (overrides placeholder automatically)...', 'defencepostind' ); ?>"><?php echo esc_textarea( $slot_val['code'] ); ?></textarea>
+											<summary><?php echo $has_custom ? esc_html__( '✓ Direct Sponsor / Custom HTML Configured', 'defencepostind' ) : esc_html__( '+ Direct Sponsor / Custom HTML (When Global is OFF)', 'defencepostind' ); ?></summary>
+											<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+												<input type="url" name="dpi_ad_sp_img_<?php echo esc_attr( $slot_key ); ?>" value="<?php echo esc_attr( isset( $slot_val['sponsor_img'] ) ? (string) $slot_val['sponsor_img'] : '' ); ?>" placeholder="<?php esc_attr_e( 'Direct Sponsor Banner Image URL (from Media Library)', 'defencepostind' ); ?>" style="width:100%;">
+												<input type="url" name="dpi_ad_sp_url_<?php echo esc_attr( $slot_key ); ?>" value="<?php echo esc_attr( isset( $slot_val['sponsor_url'] ) ? (string) $slot_val['sponsor_url'] : '' ); ?>" placeholder="<?php esc_attr_e( 'Direct Sponsor Click URL (https://...)', 'defencepostind' ); ?>" style="width:100%;">
+												<textarea name="dpi_ad_code_<?php echo esc_attr( $slot_key ); ?>" rows="3" placeholder="<?php esc_attr_e( 'Optional Custom HTML / AdSense unit override...', 'defencepostind' ); ?>"><?php echo esc_textarea( isset( $slot_val['code'] ) ? (string) $slot_val['code'] : '' ); ?></textarea>
+											</div>
 										</details>
 									</div>
 								<?php endforeach; ?>
@@ -3145,12 +3200,26 @@ function defencepostind_render_command_dashboard() {
 									<div class="dpi-ads-grid">
 										<?php foreach ( $inline_ads_all as $ik => $iv ) : ?>
 											<?php
-											$in_pid   = isset( $iv['post_id'] ) ? absint( $iv['post_id'] ) : 0;
-											$in_code  = isset( $iv['code'] ) ? (string) $iv['code'] : '';
-											$in_ph    = ! empty( $iv['placeholder'] );
-											$in_size  = isset( $iv['size_label'] ) ? (string) $iv['size_label'] : 'Responsive';
-											$in_title = $in_pid ? get_the_title( $in_pid ) : '';
-											$in_badge = '' !== trim( $in_code ) ? array( 'is-green', __( 'Live Code', 'defencepostind' ) ) : ( $in_ph ? array( 'is-amber', __( 'Placeholder ON', 'defencepostind' ) ) : array( 'is-slate', __( 'Hidden', 'defencepostind' ) ) );
+											$in_pid    = isset( $iv['post_id'] ) ? absint( $iv['post_id'] ) : 0;
+											$in_code   = isset( $iv['code'] ) ? (string) $iv['code'] : '';
+											$in_sp_img = isset( $iv['sponsor_img'] ) ? (string) $iv['sponsor_img'] : '';
+											$in_sp_url = isset( $iv['sponsor_url'] ) ? (string) $iv['sponsor_url'] : '';
+											$in_ph     = ! empty( $iv['placeholder'] );
+											$in_glob   = ! empty( $iv['use_global'] );
+											$in_size   = isset( $iv['size_label'] ) ? (string) $iv['size_label'] : 'Responsive';
+											$in_title  = $in_pid ? get_the_title( $in_pid ) : '';
+											if ( '' !== trim( $in_sp_img ) ) {
+												$in_badge = array( 'is-green', __( 'Direct Sponsor ✓', 'defencepostind' ) );
+											} elseif ( '' !== trim( $in_code ) ) {
+												$in_badge = array( 'is-green', __( 'Live Code', 'defencepostind' ) );
+											} elseif ( $in_glob && $ads_global_on ) {
+												$in_badge = array( 'is-green', __( 'Global AdSense', 'defencepostind' ) );
+											} elseif ( $in_ph ) {
+												$in_badge = array( 'is-amber', __( 'Placeholder ON', 'defencepostind' ) );
+											} else {
+												$in_badge = array( 'is-slate', __( 'Hidden', 'defencepostind' ) );
+											}
+											$in_has_custom = '' !== trim( $in_sp_img ) || '' !== trim( $in_code );
 											?>
 											<div class="dpi-ads-slot-card">
 												<div class="dpi-ads-slot-top">
@@ -3174,12 +3243,22 @@ function defencepostind_render_command_dashboard() {
 												<label class="dpi-cmd-toggle" style="margin-top:8px;">
 													<input type="checkbox" name="dpi_inline_ph_<?php echo esc_attr( $ik ); ?>" value="1" <?php checked( $in_ph ); ?>>
 													<span class="dpi-cmd-switch"></span>
-													<span><?php esc_html_e( 'Show Ad Placeholder (when no live ad is placed)', 'defencepostind' ); ?></span>
+													<span><?php esc_html_e( 'Enable This Ad Slot', 'defencepostind' ); ?></span>
+												</label>
+
+												<label class="dpi-cmd-toggle" style="margin-top:6px;">
+													<input type="checkbox" name="dpi_inline_global_<?php echo esc_attr( $ik ); ?>" value="1" <?php checked( $in_glob ); ?>>
+													<span class="dpi-cmd-switch"></span>
+													<span><?php esc_html_e( 'Use Global AdSense (OFF = Direct Sponsor / Placeholder)', 'defencepostind' ); ?></span>
 												</label>
 
 												<details class="dpi-ads-code-details">
-													<summary><?php echo '' !== trim( $in_code ) ? esc_html__( '✓ Edit Custom AdSense / Sponsor HTML', 'defencepostind' ) : esc_html__( '+ Paste AdSense / Sponsor HTML Code (Optional)', 'defencepostind' ); ?></summary>
-													<textarea name="dpi_inline_code_<?php echo esc_attr( $ik ); ?>" rows="3" placeholder="<?php esc_attr_e( 'Paste AdSense unit or sponsor banner HTML here (overrides placeholder automatically)...', 'defencepostind' ); ?>"><?php echo esc_textarea( $in_code ); ?></textarea>
+													<summary><?php echo $in_has_custom ? esc_html__( '✓ Direct Sponsor / Custom HTML Configured', 'defencepostind' ) : esc_html__( '+ Direct Sponsor / Custom HTML (When Global is OFF)', 'defencepostind' ); ?></summary>
+													<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+														<input type="url" name="dpi_inline_sp_img_<?php echo esc_attr( $ik ); ?>" value="<?php echo esc_attr( $in_sp_img ); ?>" placeholder="<?php esc_attr_e( 'Direct Sponsor Banner Image URL (from Media Library)', 'defencepostind' ); ?>" style="width:100%;">
+														<input type="url" name="dpi_inline_sp_url_<?php echo esc_attr( $ik ); ?>" value="<?php echo esc_attr( $in_sp_url ); ?>" placeholder="<?php esc_attr_e( 'Direct Sponsor Click URL (https://...)', 'defencepostind' ); ?>" style="width:100%;">
+														<textarea name="dpi_inline_code_<?php echo esc_attr( $ik ); ?>" rows="3" placeholder="<?php esc_attr_e( 'Optional Custom HTML / AdSense unit override...', 'defencepostind' ); ?>"><?php echo esc_textarea( $in_code ); ?></textarea>
+													</div>
 												</details>
 											</div>
 										<?php endforeach; ?>

@@ -289,17 +289,23 @@ function defencepostind_render_inline_ad( $attrs, $post_id = 0 ) {
 		$slot_key  = defencepostind_inline_ad_key( $post_id, $raw_id );
 		$slot_attr = $slot_key;
 		$all       = defencepostind_inline_ads_get_all();
-		if ( isset( $all[ $slot_key ] ) ) {
-			$placeholder_on = ! empty( $all[ $slot_key ]['placeholder'] ) ? 1 : 0;
-			$ad_code        = isset( $all[ $slot_key ]['code'] ) ? trim( (string) $all[ $slot_key ]['code'] ) : '';
-			if ( ! empty( $all[ $slot_key ]['label'] ) && empty( $attrs['label'] ) ) {
-				$label = (string) $all[ $slot_key ]['label'];
-			}
+		$slot_data = isset( $all[ $slot_key ] ) && is_array( $all[ $slot_key ] )
+			? $all[ $slot_key ]
+			: array( 'placeholder' => 1, 'use_global' => 1, 'sponsor_img' => '', 'sponsor_url' => '', 'code' => '' );
+		$placeholder_on = ! empty( $slot_data['placeholder'] ) ? 1 : 0;
+		if ( ! empty( $slot_data['label'] ) && empty( $attrs['label'] ) ) {
+			$label = (string) $slot_data['label'];
 		}
 	} else {
-		$shared_slot    = isset( $cfg['slots']['mid_article'] ) ? $cfg['slots']['mid_article'] : array( 'placeholder' => 1, 'code' => '' );
-		$placeholder_on = ! empty( $shared_slot['placeholder'] ) ? 1 : 0;
-		$ad_code        = isset( $shared_slot['code'] ) ? trim( (string) $shared_slot['code'] ) : '';
+		$slot_data      = isset( $cfg['slots']['mid_article'] ) ? $cfg['slots']['mid_article'] : array( 'placeholder' => 1, 'use_global' => 1, 'sponsor_img' => '', 'sponsor_url' => '', 'code' => '' );
+		$placeholder_on = ! empty( $slot_data['placeholder'] ) ? 1 : 0;
+	}
+
+	if ( function_exists( 'defencepostind_resolve_slot_ad_output' ) ) {
+		$resolved = defencepostind_resolve_slot_ad_output( $slot_data, $dims['kind'] );
+		$ad_code  = $resolved['html'];
+	} else {
+		$ad_code = isset( $slot_data['code'] ) ? trim( (string) $slot_data['code'] ) : '';
 	}
 
 	$w_css     = 0 === $dims['width'] ? '100%' : $dims['width'] . 'px';
@@ -452,6 +458,7 @@ function defencepostind_sync_post_inline_ads( $post_id, $post ) {
 
 		$prev = isset( $existing[ $slot_key ] ) && is_array( $existing[ $slot_key ] ) ? $existing[ $slot_key ] : array();
 
+		$has_prev_custom = ! empty( $prev['code'] ) || ! empty( $prev['sponsor_img'] );
 		$updated[ $slot_key ] = array(
 			'key'         => $slot_key,
 			'post_id'     => (int) $post_id,
@@ -463,6 +470,9 @@ function defencepostind_sync_post_inline_ads( $post_id, $post ) {
 			'kind'        => $dims['kind'],
 			'align'       => $align,
 			'placeholder' => isset( $prev['placeholder'] ) ? (int) (bool) $prev['placeholder'] : 1,
+			'use_global'  => isset( $prev['use_global'] ) ? (int) (bool) $prev['use_global'] : ( $has_prev_custom ? 0 : 1 ),
+			'sponsor_img' => isset( $prev['sponsor_img'] ) ? (string) $prev['sponsor_img'] : '',
+			'sponsor_url' => isset( $prev['sponsor_url'] ) ? (string) $prev['sponsor_url'] : '',
 			'code'        => isset( $prev['code'] ) ? (string) $prev['code'] : '',
 			'updated_at'  => current_time( 'mysql' ),
 		);
