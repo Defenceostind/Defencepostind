@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.13.9' );
+define( 'DPI_THEME_VERSION', '2.13.10' );
 
 /**
  * Send hardened HTTP security headers (safe for Google OAuth, AdSense, embeds & WP Customizer).
@@ -1196,3 +1196,29 @@ function defencepostind_get_sidebar_weapon_tags() {
 	}
 	return $items;
 }
+
+/**
+ * Enqueue Pre-Publish Category Guard in the Block Editor for blog posts.
+ * Warns writers before publishing a post as "Uncategorized" with Cancel / Publish choice.
+ */
+function defencepostind_enqueue_category_guard_editor() {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( $screen && 'post' !== $screen->post_type ) {
+		return;
+	}
+	wp_enqueue_script(
+		'dpi-category-guard',
+		get_template_directory_uri() . '/assets/js/dpi-category-guard.js',
+		array( 'wp-plugins', 'wp-element', 'wp-components', 'wp-data', 'wp-i18n', 'wp-editor', 'wp-edit-post' ),
+		DPI_THEME_VERSION,
+		true
+	);
+	wp_localize_script(
+		'dpi-category-guard',
+		'dpiCatGuardConfig',
+		array(
+			'uncatId' => (int) get_option( 'default_category', 1 ),
+		)
+	);
+}
+add_action( 'enqueue_block_editor_assets', 'defencepostind_enqueue_category_guard_editor' );
