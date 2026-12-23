@@ -830,6 +830,12 @@
   font-weight: 700;
   color: var(--qa-success);
 }
+.dpi-qa-best.is-pass {
+  color: var(--qa-success);
+}
+.dpi-qa-best.is-retry {
+  color: var(--qa-warn);
+}
 .dpi-qa-empty {
   grid-column: 1 / -1;
   background: var(--qa-bg);

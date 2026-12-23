@@ -780,10 +780,10 @@
             '<span class="dpi-qa-meta-item">' + iconSvg('list') + ' ' + q.questions.length + ' Qs</span>' +
             '<span class="dpi-qa-meta-item">' + iconSvg('clock') + ' ' + esc(timerLabel(q)) + '</span>' +
             '<span class="dpi-qa-meta-item">' + iconSvg('shield') + ' ' + (q.revealMode === 'exam' ? 'Exam Mode' : 'Instant Mode') + '</span>' +
-            '<span class="dpi-qa-meta-item dpi-qa-meta-attempts">' + iconSvg('users') + ' ' + esc(attemptsLabel(q.attemptsCount)) + '</span>' +
+            ( (parseInt(q.attemptsCount, 10) || 0) >= 5 ? '<span class="dpi-qa-meta-item dpi-qa-meta-attempts">' + iconSvg('users') + ' ' + esc(attemptsLabel(q.attemptsCount)) + '</span>' : '' ) +
             '</div>' +
             '<div class="dpi-qa-card-foot">' +
-            '<span class="dpi-qa-best">' + (best ? 'Best: ' + best.bestPct + '% (' + best.correct + '/' + best.total + ')' : 'Pass: ' + q.passPercent + '%') + '</span>' +
+            '<span class="dpi-qa-best' + (best ? (best.bestPct >= q.passPercent ? ' is-pass' : ' is-retry') : '') + '">' + (best ? 'Best: ' + best.bestPct + '% (' + best.correct + '/' + best.total + ')' : 'Pass: ' + q.passPercent + '%') + '</span>' +
             footRight +
             '</div>' +
             '</div>' +
