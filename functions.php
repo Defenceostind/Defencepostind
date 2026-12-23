@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.14.4' );
+define( 'DPI_THEME_VERSION', '2.14.5' );
 
 /**
  * Send hardened HTTP security headers (safe for Google OAuth, AdSense, embeds & WP Customizer).
@@ -29,6 +29,65 @@ function defencepostind_send_security_headers() {
 	}
 }
 add_action( 'send_headers', 'defencepostind_send_security_headers', 10 );
+
+/**
+ * Tightened Login, XML-RPC & Enumeration Hardening (v2.14.5).
+ */
+add_filter( 'xmlrpc_enabled', '__return_false' );
+add_filter( 'xmlrpc_methods', '__return_empty_array' );
+remove_action( 'wp_head', 'wp_generator' );
+add_filter( 'the_generator', '__return_empty_string' );
+
+/**
+ * Block obvious bot probe usernames & rate-limit repeated failed logins per IP.
+ *
+ * @param WP_User|WP_Error|null $user     Authenticated user or error.
+ * @param string                $username Submitted username/email.
+ * @return WP_User|WP_Error|null
+ */
+function defencepostind_harden_login_authenticate( $user, $username ) {
+	if ( '' === trim( (string) $username ) ) {
+		return $user;
+	}
+
+	$probe_names = array( 'adminof', 'wordpress support', 'administrator', 'root', 'wp-admin', 'test', 'guest' );
+	if ( in_array( strtolower( trim( (string) $username ) ), $probe_names, true ) ) {
+		return new WP_Error( 'dpi_login_blocked', __( 'Invalid login credentials.', 'defencepostind' ) );
+	}
+
+	$raw_ip = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] )
+		? sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) )
+		: ( isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '' );
+	if ( '' !== $raw_ip ) {
+		$key  = 'dpi_lf_' . md5( $raw_ip );
+		$hits = (int) get_transient( $key );
+		if ( $hits >= 4 ) {
+			return new WP_Error(
+				'dpi_too_many_attempts',
+				__( 'Too many failed login attempts from your IP. Please wait 30 minutes or sign in with Google.', 'defencepostind' )
+			);
+		}
+	}
+
+	return $user;
+}
+add_filter( 'authenticate', 'defencepostind_harden_login_authenticate', 1, 2 );
+
+/**
+ * Record failed login attempts per IP for strict 30-minute lockout.
+ */
+function defencepostind_record_failed_login_ip() {
+	$raw_ip = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] )
+		? sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) )
+		: ( isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '' );
+	if ( '' === $raw_ip ) {
+		return;
+	}
+	$key  = 'dpi_lf_' . md5( $raw_ip );
+	$hits = (int) get_transient( $key );
+	set_transient( $key, $hits + 1, 30 * MINUTE_IN_SECONDS );
+}
+add_action( 'wp_login_failed', 'defencepostind_record_failed_login_ip' );
 
 /**
  * Archive Page Query Filters: Category (?dpi_cat=), Sort (?dpi_sort=oldest|views), Keyword (?dpi_q=).
