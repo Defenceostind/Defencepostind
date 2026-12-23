@@ -56,22 +56,22 @@ if ( ! $dpi_quiz_page ) {
 					<span class="text-[11px] font-medium text-slate-600 dark:text-slate-400 hidden sm:inline"><?php esc_html_e( 'Follow Us:', 'defencepostind' ); ?></span>
 					<div class="flex items-center gap-1">
 						<?php if ( '' !== trim( (string) $dpi_facebook ) ) : ?>
-							<a href="<?php echo esc_url( $dpi_facebook ); ?>" target="_blank" rel="noreferrer" aria-label="Facebook" class="p-1 hover:text-blue-600 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 rounded transition-colors">
+							<a href="<?php echo esc_url( $dpi_facebook ); ?>" target="_blank" rel="noreferrer" aria-label="Facebook" class="dpi-footer-social-fb p-1 rounded transition-colors">
 								<?php echo defencepostind_icon( 'facebook', 'w-3 h-3' ); ?>
 							</a>
 						<?php endif; ?>
 						<?php if ( '' !== trim( (string) $dpi_twitter ) ) : ?>
-							<a href="<?php echo esc_url( $dpi_twitter ); ?>" target="_blank" rel="noreferrer" aria-label="Twitter" class="p-1 hover:text-sky-500 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 rounded transition-colors">
+							<a href="<?php echo esc_url( $dpi_twitter ); ?>" target="_blank" rel="noreferrer" aria-label="Twitter" class="dpi-footer-social-tw p-1 rounded transition-colors">
 								<?php echo defencepostind_icon( 'twitter', 'w-3 h-3' ); ?>
 							</a>
 						<?php endif; ?>
 						<?php if ( '' !== trim( (string) $dpi_youtube ) ) : ?>
-							<a href="<?php echo esc_url( $dpi_youtube ); ?>" target="_blank" rel="noreferrer" aria-label="YouTube" class="p-1 hover:text-red-600 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 rounded transition-colors">
+							<a href="<?php echo esc_url( $dpi_youtube ); ?>" target="_blank" rel="noreferrer" aria-label="YouTube" class="dpi-footer-social-yt p-1 rounded transition-colors">
 								<?php echo defencepostind_icon( 'youtube', 'w-3.5 h-3.5' ); ?>
 							</a>
 						<?php endif; ?>
 						<?php if ( '' !== trim( (string) $dpi_instagram ) ) : ?>
-							<a href="<?php echo esc_url( $dpi_instagram ); ?>" target="_blank" rel="noreferrer" aria-label="Instagram" class="p-1 hover:text-pink-600 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 rounded transition-colors">
+							<a href="<?php echo esc_url( $dpi_instagram ); ?>" target="_blank" rel="noreferrer" aria-label="Instagram" class="dpi-footer-social-ig p-1 rounded transition-colors">
 								<?php echo defencepostind_icon( 'instagram', 'w-3 h-3' ); ?>
 							</a>
 						<?php endif; ?>
