@@ -3,7 +3,7 @@ Theme Name: DefencePostInd
 Theme URI: https://defencepostind.com
 Author: DefencePostInd Editorial & Engineering
 Description: Pixel-faithful DefencePostInd WordPress theme — Indian Defence, Aerospace, Naval & Strategic Intelligence portal with full support for blogs, multi-author roles, WordPress quiz plugins, dark/light tactical mode, bookmarks, live weather telemetry, and widgetized ad slots.
-Version: 2.14.3
+Version: 2.14.4
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
@@ -2164,9 +2164,9 @@ body.dpi-quiz-running .dpi-support-dock {
   top: 50%;
   transform: translateY(-50%) translateX(8px) scale(0.95);
   width: max-content;
-  max-width: 245px;
-  padding: 7px 11px;
-  border-radius: 12px;
+  max-width: 260px;
+  padding: 7px 14px;
+  border-radius: 22px;
   background: #ffffff;
   border: 1px solid #fed7aa;
   color: #0f172a;
@@ -2209,12 +2209,6 @@ body.dpi-quiz-running .dpi-support-dock {
   opacity: 1;
   visibility: visible;
   transform: translateY(-50%) translateX(0) scale(1);
-}
-@media (hover: hover) and (pointer: fine) {
-  .dpi-support-dock:hover .dpi-sup-speech {
-    opacity: 0 !important;
-    visibility: hidden !important;
-  }
 }
 @keyframes dpi-sup-blink {
   0%, 92%, 100% { transform: scaleY(1); }
@@ -2317,7 +2311,8 @@ body.dpi-quiz-running .dpi-support-dock {
     width: max-content;
     max-width: min(215px, calc(100vw - 56px));
     font-size: 11px;
-    padding: 6px 10px;
+    padding: 6px 12px;
+    border-radius: 20px;
     white-space: normal;
   }
   .dpi-support-dock.is-greeting .dpi-sup-eye {
