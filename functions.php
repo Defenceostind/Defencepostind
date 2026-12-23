@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPI_THEME_VERSION', '2.14.2' );
+define( 'DPI_THEME_VERSION', '2.14.3' );
 
 /**
  * Send hardened HTTP security headers (safe for Google OAuth, AdSense, embeds & WP Customizer).
@@ -798,35 +798,11 @@ function defencepostind_render_support_dock() {
 	<div id="dpi-support-dock" class="dpi-support-dock" role="complementary" aria-label="<?php esc_attr_e( 'Support DefencePostInd', 'defencepostind' ); ?>">
 		<div id="dpi-support-speech" class="dpi-sup-speech" aria-live="polite" aria-hidden="true"></div>
 
-		<div id="dpi-support-popover" class="dpi-sup-popover" role="dialog" aria-label="<?php esc_attr_e( 'Support DefencePostInd on Buy Me a Coffee', 'defencepostind' ); ?>" aria-hidden="true">
-			<button type="button" class="dpi-sup-pop-close" aria-label="<?php esc_attr_e( 'Close support card', 'defencepostind' ); ?>">&times;</button>
-			<div class="dpi-sup-pop-head">
-				<span class="dpi-sup-pop-ico" aria-hidden="true">
-					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-						<path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
-						<path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-						<line x1="6" x2="6" y1="2" y2="4"/>
-						<line x1="10" x2="10" y1="2" y2="4"/>
-						<line x1="14" x2="14" y1="2" y2="4"/>
-					</svg>
-				</span>
-				<div class="dpi-sup-pop-copy">
-					<strong class="dpi-sup-pop-title"><?php esc_html_e( 'Fuel Independent OSINT', 'defencepostind' ); ?></strong>
-					<span class="dpi-sup-pop-sub"><?php esc_html_e( 'Support DefencePostInd with a coffee', 'defencepostind' ); ?></span>
-				</div>
-			</div>
-			<a class="dpi-sup-pop-cta" href="<?php echo esc_url( $cfg['url'] ); ?>" target="_blank" rel="noopener noreferrer">
-				<span><?php esc_html_e( 'Buy Me a Coffee', 'defencepostind' ); ?></span>
-				<span aria-hidden="true">&#8599;</span>
-			</a>
-		</div>
-
 		<a id="dpi-support-pill"
 			class="dpi-support-pill"
 			href="<?php echo esc_url( $cfg['url'] ); ?>"
 			target="_blank"
 			rel="noopener noreferrer"
-			aria-expanded="false"
 			title="<?php esc_attr_e( 'Support DefencePostInd on Buy Me a Coffee', 'defencepostind' ); ?>">
 			<span class="dpi-sup-avatar" aria-hidden="true">
 				<span class="dpi-sup-zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></span>

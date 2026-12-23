@@ -1277,19 +1277,11 @@
   var supPill = document.getElementById('dpi-support-pill');
   if (supDock && supPill) {
     var supAvatar = supDock.querySelector('.dpi-sup-avatar');
-    var supPopover = document.getElementById('dpi-support-popover');
-    var supCloseBtn = supDock.querySelector('.dpi-sup-pop-close');
     var supReduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var SUP_POS_KEY = 'dpi_support_top_px_v2';
 
     var isCompactTouchMode = function () {
       return window.innerWidth < 640 || (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
-    };
-
-    var setSupPopoverOpen = function (open) {
-      supDock.classList.toggle('is-open', !!open);
-      supPill.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (supPopover) supPopover.setAttribute('aria-hidden', open ? 'false' : 'true');
     };
 
     var setEyes = function (ex, ey) {
@@ -1493,7 +1485,6 @@
       if (!movedBeyondThreshold && Math.abs(dy) > threshold) {
         movedBeyondThreshold = true;
         supDock.classList.add('is-dragging');
-        setSupPopoverOpen(false);
       }
       if (movedBeyondThreshold) {
         var nextTop = clampSupTop(dragStartTop + dy);
@@ -1519,37 +1510,14 @@
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
 
-    // Click behavior: Desktop opens Buy Me a Coffee directly; Mobile toggles interactive coffee card
+    // Click behavior: Both desktop & mobile open Buy Me a Coffee link directly (with celebration smile)
     supPill.addEventListener('click', function (e) {
       if (Date.now() < suppressClickUntil) {
         e.preventDefault();
         e.stopPropagation();
         return;
       }
-      if (isCompactTouchMode()) {
-        e.preventDefault();
-        setSupPopoverOpen(!supDock.classList.contains('is-open'));
-      }
-    });
-
-    if (supCloseBtn) {
-      supCloseBtn.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        setSupPopoverOpen(false);
-      });
-    }
-
-    document.addEventListener('click', function (e) {
-      if (supDock.classList.contains('is-open') && !supDock.contains(e.target)) {
-        setSupPopoverOpen(false);
-      }
-    });
-
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && supDock.classList.contains('is-open')) {
-        setSupPopoverOpen(false);
-      }
+      triggerCelebrationSmile();
     });
 
     // Mascot Life-Cycle: First-Visit Greeting, Reading/Idle Sleep, Wake-Up on Page Change & Deep-Read Cheer
@@ -1683,14 +1651,21 @@
     scheduleIdleSleep();
     scheduleStayNap();
 
-    // Wake up immediately when hovering or tapping the mascot directly
-    supPill.addEventListener('pointerenter', function () {
-      hideSpeech();
+    // Show compact tooltip on hover (desktop) & wake up immediately when hovering/tapping
+    supPill.addEventListener('pointerenter', function (e) {
       if (isSleeping) {
         wakeUp('', false);
       } else {
         scheduleIdleSleep();
         scheduleStayNap();
+      }
+      if (e.pointerType !== 'touch' && !isCompactTouchMode() && !supDock.classList.contains('is-smiling')) {
+        showSpeech('Fuel Independent OSINT \u2022 Buy Me a Coffee \u2615', 4500);
+      }
+    });
+    supPill.addEventListener('pointerleave', function () {
+      if (!supDock.classList.contains('is-smiling')) {
+        hideSpeech();
       }
     });
     supPill.addEventListener('pointerdown', function () {
@@ -1733,19 +1708,6 @@
         supDock.classList.remove('is-smiling');
       }, 4200);
     };
-
-    var supCtaBtn = supDock.querySelector('.dpi-sup-pop-cta');
-    if (supCtaBtn) {
-      supCtaBtn.addEventListener('click', function () {
-        setSupPopoverOpen(false);
-        triggerCelebrationSmile();
-      });
-    }
-    supPill.addEventListener('click', function () {
-      if (!isCompactTouchMode() && Date.now() >= suppressClickUntil) {
-        triggerCelebrationSmile();
-      }
-    });
 
     // End-of-article reading cheer (fires once PER article, even if mascot took a reading nap)
     var articleBodyEl = document.getElementById('dpi-article-body');
