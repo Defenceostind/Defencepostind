@@ -2967,7 +2967,7 @@ function defencepostind_render_command_dashboard() {
 										</div>
 										<?php if ( '' !== $mailto ) : ?>
 											<div class="dpi-cmd-row-actions">
-												<a href="<?php echo esc_url( $mailto ); ?>" class="button button-small"><?php esc_html_e( 'Gmail ↗', 'defencepostind' ); ?></a>
+												<a href="<?php echo esc_url( $mailto ); ?>" class="button button-small"><?php esc_html_e( 'Email App ↗', 'defencepostind' ); ?></a>
 											</div>
 										<?php endif; ?>
 									</div>
